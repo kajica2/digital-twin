@@ -149,3 +149,50 @@ gap: the "(Ah-ah...)" response line was missing from the second song.
 
 The pack is also inside `npm run prompt:check`'s scope, so the rule that a
 prompt may not name the subject's race applies to the song prompts too.
+
+### The episode songs (one per episode)
+
+`lib/heartmula/assets/lyrics/` holds the Serbian lyrics. Two were there
+before — "Ne može biti to" (the episode song) and "Flames don't warm me"
+(English, not this series). **Seven are new**, one per episode that had no
+song of its own:
+
+| file | episode | the hook |
+|---|---|---|
+| `cvor.txt` | Ep. 1 — the tug of war over the blanket | "Ćebe je naš most" |
+| `zeka.txt` | Ep. 2 — the search for the rabbit | "Traži, traži" |
+| `crtez-na-staklu.txt` | Ep. 9–10 — the drawings on the glass | "Vidimo se sutra" |
+| `prica-bez-kraja.txt` | Ep. 17–18 — the story without an end | "Priča bez kraja" |
+| `senka-na-zidu.txt` | Ep. 16 — the shadow on the wall | "Ima neko i u sobi" |
+| `prvi-sneg.txt` | Ep. 19–20 — the first snow | "Prvi sneg" |
+| `laku-noc.txt` | Ep. 21 — the finale | "Samo kiša" |
+
+The format is what HeartMuLa reads (`read_lyrics` in
+`lib/heartmula/src/heartmula_twin/cli.py` keeps the headers): `[Verse]`,
+`[Pre-Chorus]`, `[Chorus]`, `[Outro]` — the chorus twice, because a song
+that never returns to its hook is a verse with an ending.
+
+**The words are checked, not trusted.** `tools/check-sr-lyrics.py`
+spell-checks every Serbian lyric against the LibreOffice `sr-Latn`
+hunspell dictionary (the `sr` one is Cyrillic; the lyrics are Latin):
+
+```bash
+python3 tools/check-sr-lyrics.py
+```
+
+The dictionary is not in the repo — it is a local install:
+
+```bash
+brew install hunspell
+curl -sLO https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sr/sr-Latn.aff
+curl -sLO https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sr/sr-Latn.dic
+cp sr-Latn.aff sr-Latn.dic ~/Library/Spelling/
+```
+
+**A word being in the dictionary is not proof the word is right here.**
+It is proof the word is a word. The grammar — case, gender, whether a
+verb agrees with a child — is still the author's ear.
+
+`lib/kisna-soba-lyrics.test.js` guards the rest, and it needs no
+dictionary: the section format, the cast being named, no two lyrics
+sharing a chorus, and every chorus opening on its episode's title.
