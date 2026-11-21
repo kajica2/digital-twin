@@ -11,7 +11,7 @@
     <title>How To — Digital Twin</title>
     <meta name="description" content="How to run everything in the digital-twin repo: Twin OS, the CLIP Interrogator, the Refael MP4 Maker, the chart pipeline, the song indexer, the e2e tests, and the LaunchAgents.">
     <meta property="og:title" content="How To — Digital Twin">
-    <meta property="og:description" content="One repo, fifteen pages, four live watchers, zero frameworks. Here's how to run all of it.">
+    <meta property="og:description" content="One repo, thirty-five pages, four live watchers, zero frameworks. Here's how to run all of it.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://kajica2.github.io/digital-twin/pages/how-to.html">
     <link rel="canonical" href="https://kajica2.github.io/digital-twin/pages/how-to.html">
@@ -281,7 +281,7 @@
         <div class="hero-badge">User Guide · sprint 0.20</div>
         <h1>How to run <em>everything</em>.</h1>
         <p class="hero-desc">
-            One repo, fifteen pages, four live watchers, zero frameworks. This page is the
+            One repo, thirty-five pages, four live watchers, zero frameworks. This page is the
             operator's manual: how to serve the site, use the Twin OS, run the CLIP
             Interrogator and Refael, drive the chart pipeline and song indexer, run the
             tests, and understand what the LaunchAgents are doing on this machine.
@@ -336,8 +336,35 @@ node lib/serve.js --port 5180
                 <tr><td><code>pages/floating-toolset.html</code></td><td>The floating toolset — a draggable TODAY / NOW PLAYING / CODE / PATTERNS panel; drop-in on any page via <code>lib/floating-toolset.js</code>. Reference: <a href="../docs/FLOATING-TOOLSET.md">docs/FLOATING-TOOLSET.md</a>.</td></tr>
                 <tr><td><code>pages/integrations.html</code></td><td>Connect external services — enter API keys and cookies for Midjourney, Instagram, YouTube. Styled like Desktop Commander's welcome page.</td></tr>
                 <tr><td><code>pages/persona-social-pack.html</code></td><td>Persona Social Pack — a URL of persona descriptions in, three hashtag tiers + YouTube metadata + four social posts per persona out. Built by <code>lib/persona-social-pack.js</code>; reference: <a href="../docs/PERSONA-SOCIAL-PACK.md">docs/PERSONA-SOCIAL-PACK.md</a>.</td></tr>
+                <tr><td><code>pages/index.html</code></td><td>The repo's front door — the meta-layer landing, with the twin's own pages one click away.</td></tr>
+                <tr><td><code>pages/dashboard.html</code></td><td>The twin's dashboard — the live counters over the repo's own state.</td></tr>
+                <tr><td><code>pages/gallery.html</code></td><td>The gallery — every image the twin owns, from one catalogue.</td></tr>
+                <tr><td><code>pages/tools.html</code></td><td>Creator Tools Hub — the entry to the small one-purpose tools.</td></tr>
+                <tr><td><code>pages/super-admin.html</code></td><td>SWR Control Center — the operator's console for the agent fleet.</td></tr>
+                <tr><td><code>pages/vhs-gif-maker.html</code></td><td>VHS GIF Maker — a video into a GIF, with the tape artefacts.</td></tr>
+                <tr><td><code>pages/garageband-mixer.html</code></td><td>GarageBand Mixer — the iPad's audio app in the browser.</td></tr>
+                <tr><td><code>pages/suno-prompts.html</code></td><td>Suno Reference Prompts — the style registry, read from the repo's own JSON.</td></tr>
+                <tr><td><code>pages/instagram-autopilot.html</code></td><td>Instagram Autopilot — the poster and the composer, on one page.</td></tr>
+                <tr><td><code>pages/images-to-mov.html</code></td><td>Images → MOV — a frame sequence into a QuickTime movie.</td></tr>
+                <tr><td><code>pages/midjourney-dashboard.html</code></td><td>Midjourney Dashboard — the feed, the jobs, and what each one cost.</td></tr>
+                <tr><td><code>pages/mj-style-prefix.html</code></td><td>MJ Prompt Studio — compose a prompt, then see the exact command that goes out.</td></tr>
+                <tr><td><code>pages/email-watermark.html</code></td><td>Email Watermarked Image — a plate for the newsletter.</td></tr>
+                <tr><td><code>pages/kpac-archive.html</code></td><td>kpac.org through the Wayback Machine — an archive of the site.</td></tr>
+                <tr><td><code>pages/hf-viral.html</code></td><td>The viral-plate page.</td></tr>
+                <tr><td><code>pages/sacred-geometry-cymatic.html</code></td><td>Sacred Geometry / Cymatic Journey — the geometry drawn from the frequencies.</td></tr>
+                <tr><td><code>pages/terazije-postcard.html</code></td><td>Terazije Square — a postcard, in Serbian.</td></tr>
+                <tr><td><code>pages/leaf-skeleton.html</code></td><td>Leaf Skeleton — the botanical vector study.</td></tr>
+                <tr><td><code>pages/leaf-skeleton-macro.html</code></td><td>Leaf Skeleton → City Evolution — the skeleton grown into a skyline.</td></tr>
+                <tr><td><code>pages/from-nothing-to-tools.html</code></td><td>From nothing — five scenes of building your own tools.</td></tr>
             </table>
         </div>
+
+        <p class="lede" style="margin-top:16px">The pages that are <em>tools</em> — a
+          page you open to do one thing — carry a reference doc beside them, and
+          the tools that need a Python backend own a directory under
+          <code>lib/</code>. The pages that are <em>surfaces</em> — the shell, the
+          narrative, the catalogue — have no separate doc: they are the thing
+          itself.</p>
     </section>
 
     <!-- 02 Twin OS -->

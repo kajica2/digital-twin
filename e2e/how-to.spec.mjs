@@ -72,18 +72,69 @@ try {
   // drifted once — the map grew from 12 rows to 14 and the hero still said
   // "twelve" — so the number is now checked against the map itself rather
   // than trusted.
+  //
+  // The count is spelled out in words in the hero, and the map is 35 rows
+  // now — past "twenty", which is where a hand-written word table ran
+  // out. So the word is turned into a number here instead, and the table
+  // is generated rather than typed: a typed table is a table that stops
+  // at some number and then the check silently stops comparing.
   const pageCount = await page.evaluate(() => {
     const rows = document.querySelectorAll('#quickstart table tr td code');
     const rows2 = document.querySelectorAll('table tr td code');
     const mapRows = Array.from(rows2).filter(c => /^\s*pages\//.test(c.textContent || '')).length;
     const hero = document.querySelector('.hero-desc')?.innerText || '';
-    const m = hero.match(/One repo, (\w+) pages/);
+    const m = hero.match(/One repo, ([\w-]+) pages/);
     return { rows: mapRows, hero: m ? m[1] : null, tables: rows.length };
   });
-  const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
-  const heroNum = WORDS[String(pageCount.hero || '').toLowerCase()];
+
+  // The number word → number, generated for whatever the hero says.
+  function wordsToNumber(word) {
+    const ones = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven',
+      'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen',
+      'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+    const tens = { twenty: 20, thirty: 30, forty: 40, fifty: 50,
+      sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+    const w = String(word || '').toLowerCase();
+    if (ones.includes(w)) return ones.indexOf(w);
+    if (w in tens) return tens[w];
+    // "thirty-five" — a hyphenated compound.
+    const parts = w.split('-');
+    if (parts.length === 2 && tens[parts[0]] !== undefined && ones.includes(parts[1])) {
+      return tens[parts[0]] + ones.indexOf(parts[1]);
+    }
+    return NaN;
+  }
+
+  const heroNum = wordsToNumber(pageCount.hero);
+  check('the hero page count is a number word', Number.isFinite(heroNum),
+    `hero says "${pageCount.hero}"`);
   check('the hero page count matches the page map', heroNum === pageCount.rows,
     `hero says "${pageCount.hero}" (=${heroNum}), the map lists ${pageCount.rows}`);
+
+  // And the map must cover every page the repo actually has. A page that
+  // exists but is not on the map is a page nobody can find from the
+  // manual — and that is exactly what happened: the map listed 15 of 34.
+  //
+  // The spec reads the directory, because the page list is a fact about
+  // the working tree, not about the served HTML.
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const pagesDir = path.join(process.cwd(), '..', 'pages');
+  const onDisk = fs.readdirSync(pagesDir)
+    .filter(f => f.endsWith('.html'))
+    .map(f => `pages/${f}`);
+  const mapNames = await page.evaluate(() => {
+    const i = document.querySelector('#quickstart');
+    const t = i ? i.querySelector('table') : null;
+    if (!t) return [];
+    return Array.from(t.querySelectorAll('tr td code'))
+      .map(c => (c.textContent || '').trim())
+      .filter(n => n.startsWith('pages/'));
+  });
+  const missing = onDisk.filter(p => !mapNames.includes(p));
+  check('the map covers every page in pages/',
+    missing.length === 0,
+    missing.length ? `not on the map: ${missing.join(', ')}` : `${onDisk.length} pages, all mapped`);
 
   const sections = await page.evaluate(() => Array.from(document.querySelectorAll('section[id]')).map(s => s.id));
   check('all 9 sections present', SECTIONS.every(id => sections.includes(id)), sections.join(', '));
