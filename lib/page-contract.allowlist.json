@@ -1,0 +1,11 @@
+{
+  "agent-dashboard.html": "covered indirectly — ct-verify.mjs asserts the cognitive-twin page's dashboard iframe resolves to a served, non-dot path (it 404ed for a year before that check existed)",
+  "from-nothing-to-tools.html": "a static narrative page — no interaction, no fetch, nothing a browser test could break",
+  "hf-viral.html": "a static one-off plate page — no interaction, no fetch",
+  "kpac-archive.html": "a static Wayback archive view — the data is the Wayback API, which the page does not own",
+  "leaf-skeleton.html": "a static botanical vector study — one SVG, no logic",
+  "leaf-skeleton-macro.html": "a static botanical vector study — one SVG, no logic",
+  "sacred-geometry-cymatic.html": "a static generative-art page — the geometry is drawn in SVG, and there is no state to assert",
+  "super-admin.html": "an operator console for the SWR fleet — it talks to the agent hub, which is local state; a CI browser test would assert nothing",
+  "terazije-postcard.html": "a static postcard in Serbian — one image, no logic"
+}
