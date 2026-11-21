@@ -494,6 +494,90 @@ Two rules the registry follows, both measured:
   to be ignored; the camera clause names the camera's *place* and the
   objects that must be in the picture.
 
+## Run the Felt Bunny story
+
+A two-frame story registry — `lib/felt-bunny.json` — built from the
+artist's own Midjourney job (`aeebaf75`, index 2): a chibi
+needle-felted wool rabbit on a pale studio floor. The source cell is
+the **character anchor**, carried as `--edit`, because this account
+refuses `--cref` (measured — the flag itself is refused, not the
+pairing).
+
+```bash
+# the registry
+npm run felt-bunny:list
+
+# one frame's exact composed prompt
+npm run felt-bunny:frame -- 2
+
+# the generated pack and reference
+npm run felt-bunny:pack
+npm run felt-bunny:doc
+
+# render both frames (see below for why the defaults are emptied)
+node lib/mj-web.js --prompt-file assets/mural-prompts/felt-bunny.md \
+    --all-prompts --defaults '' --output mj-output/felt-bunny
+```
+
+The story is two beats: the bunny **alone** with nothing in its paws,
+and then the **paper boat** in its paws with the light warmed. Both
+frames come back as `v8-2_edit_diffusion` jobs at 2:3, four cells each;
+the cell in each release is chosen by eye and recorded in the
+registry.
+
+`--defaults ''` is empty on purpose. The config's master suffix ends
+with `--edit https://s.mj.run/3Hv2HR2n3Zs` — the artist's own identity
+anchor — and Midjourney honours the **last** of a duplicated flag, so
+without the override the master's anchor replaces the story's. The
+`--edit` slot is now resolved exactly once, like `--ar` and `--s`.
+
+The release lives in `assets/releases/felt-bunny/` — the two frames as
+JPG at native 896×1344, the contact sheet and the manifest. The MP4 is
+gitignored and built on demand:
+
+```bash
+node bin/images-to-mp4.mjs assets/releases/felt-bunny/frames/01.jpg \
+    assets/releases/felt-bunny/frames/02.jpg \
+    --out assets/releases/felt-bunny/felt-bunny-cut.mp4 \
+    --mode cut --size 896x1344 --each 3
+```
+
+Two shots, three seconds each, one hard cut. The reference is
+[`docs/FELT-BUNNY.md`](docs/FELT-BUNNY.md).
+
+## Cut the subject out of a picture
+
+The twin had recognition (CLIP) and no extraction. `lib/subject/` is the
+extraction half: a saliency matte, a transparent PNG, and — when you name
+the object — a CLIP check that what came out is the thing you asked for.
+
+```bash
+# the setup (uv project; the weights are 176 MB more, into the project)
+uv sync --project lib/subject
+
+# cut the subject out
+npm run subject:extract -- frame.jpg --out bunny.png
+
+# name it, and see whether the cut-out is the thing you named
+npm run subject:extract -- frame.jpg --out bunny.png \
+    --prompt "a needle-felted wool rabbit toy" \
+    --contrast "an empty plain studio backdrop"
+```
+
+Three things worth knowing:
+
+- **The order is extract → measure → recognize.** The CLIP score is
+  computed on the **extracted subject**, not on the whole picture, so it
+  is about the thing that was actually cut out.
+- **CLIP ranks; it does not measure.** The report is a ranking and a
+  margin over the runner-up, never a verdict.
+- **Every run writes a sidecar** with the engine, the box, the coverage
+  and the scores — the measurements are the evidence.
+
+The bunny cut out of the Felt Bunny release frames is in
+`assets/releases/felt-bunny/subject/`. The reference is
+[`docs/SUBJECT-EXTRACT.md`](docs/SUBJECT-EXTRACT.md).
+
 ## Run the Suno mutator
 
 Send a Suno link, get custom variants of the song behind it — the same

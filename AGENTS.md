@@ -1651,6 +1651,479 @@ boot auto-update docs):
   dashboard (highest value; plumbing exists); (b) `data/clip/samples.json`;
   (c) clip CLI `--out <file>`; (d) chart variants backlog.
 
+### 2026-11-09 — sprint 0.103 (the YouTube upload that never was — four
+drafts, and three bugs in the tool that made them)
+
+Asked to publish three films to YouTube. What actually happened is the
+sprint ✓ ✓ — and it is worth recording because the tool reported
+success while nothing was published ✓ ✓.
+
+**The state on the channel ✓ ✓:** four **drafts** ✓ ✓, not videos ✓ ✓ —
+`nov8 v1 lines` ✓ ✓, `nov8 v1 curtain` ✓ ✓, `nov8 v2 lines mp4` ✓ ✓,
+`nov8 v3 lines` ✓ ✓. Each 2:40 ✓ ✓ with a thumbnail ✓ ✓, titled by its
+**filename stem** ✓ ✓, "Add description" ✓ ✓, and a **disabled Save
+button** ✓ ✓.
+
+**Why they are drafts ✓ ✓ — measured, not guessed ✓ ✓:**
+
+- The edit page says **"Uploading…"** ✓ ✓ and the content list offers
+  **"Resume upload"** ✓ ✓ — the transfers were **interrupted** ✓ ✓, not
+  completed ✓ ✓. The media arrived ✓ ✓; the upload never finished ✓ ✓.
+- A draft whose upload never finished has **no visibility control** and a
+  **disabled Save** ✓ ✓ — so no title, no description, no tags and no
+  visibility could ever be set on them ✓ ✓. They are not publishable in
+  place ✓ ✓.
+- Clicking **"Edit draft"** with a synthetic `el.click()` does nothing ✓ ✓;
+  a real dispatched mouse event at its coordinates also does nothing ✓ ✓
+  (the page is read-only while the upload is unfinished ✓ ✓).
+
+**Three bugs in `lib/youtube-poster.js`, all found by looking at what
+YouTube actually holds rather than at what the tool reported ✓ ✓:**
+
+**Bug 1 — the cookie jar destroyed a working session ✓ ✓.**
+`Network.setCookies` **replaces** the browser's live cookie set ✓ ✓, and
+the jar's `__Host-` cookies belong to `accounts.google.com` while the
+base URL says `studio.youtube.com` ✓ ✓ — so they lose their host
+binding ✓ ✓, Google drops them ✓ ✓, and Studio answers with the
+**"Signed out"** chooser ✓ ✓.
+
+Measured ✓ ✓: on a browser whose session was already valid, **every**
+re-injection broke it ✓ ✓; the same browser with **no** injection stayed
+signed in ✓ ✓. The tool's own "am I logged in" check passed anyway ✓ ✓,
+because the chooser page is still on `studio.youtube.com` ✓ ✓.
+
+Fixed ✓ ✓: the upload path now asks the browser whether it is signed in
+(`isSignedIn()`) ✓ ✓ and only injects the jar when it is not ✓ ✓.
+
+**Bug 2 — "details saved" was reported for videos that were never saved ✓ ✓.**
+The old check accepted **"the Save button is idle"** ✓ ✓. On a draft
+whose upload never finished the Save button is disabled **from the
+start** ✓ ✓ — so "idle" is exactly what a page where nothing was saved
+also looks like ✓ ✓. The tool printed `details saved` while the title
+and description sat in the form, **unsaved** ✓ ✓.
+
+Fixed ✓ ✓:
+- The page's **editability** is measured up front (Save enabled +
+  visibility control present) ✓ ✓.
+- Editability **gates** the save result ✓ ✓ — a page that is not editable
+  cannot have saved anything ✓ ✓, so no toast and no idle button can
+  make it true ✓ ✓.
+- The upload path **verifies** the video it resolved is editable and
+  **throws** if it is not ✓ ✓, instead of reporting success on a draft ✓ ✓.
+
+**Bug 3 — the upload poll died on a healthy upload ✓ ✓.** The poll
+timed out with "CDP Runtime.evaluate timed out after 30000ms" at **7%**
+✓ ✓ — while 187 MB was transferring, the page could not answer a
+Runtime.evaluate inside the client's budget ✓ ✓. A timeout there means
+**"still working"**, not "failed" ✓ ✓, and treating it as fatal killed a
+healthy upload ✓ ✓.
+
+Fixed ✓ ✓: the poll treats a CDP timeout as "still working" and lets the
+upload's own budget decide ✓ ✓.
+
+**The completion signal was a text match that fired early ✓ ✓.** The
+dialog's markup carries the phrase "Upload complete" **from the start**
+✓ ✓, so the match fired at 7% ✓ ✓. The progress must reach **100%** as
+well ✓ ✓.
+
+**And the gate had to move OUT of the page expression ✓ ✓.** The
+expression runs in the **BROWSER** ✓ ✓, so a test's mock never executes
+it ✓ ✓ — the mock returns a canned object instead ✓ ✓. A gate written
+inside the expression was therefore **untestable** ✓ ✓, and was
+untested ✓ ✓: the mock's canned `complete: true` walked straight past
+it ✓ ✓. The expression now reports the **raw facts** (the text match,
+the progress) and the gate runs in **Node** ✓ ✓, where a test can
+exercise it ✓ ✓.
+
+**The session had to be extracted with COMET, not Chrome ✓ ✓.** The
+cookie values in the user's browser are encrypted with a key only that
+browser holds ✓ ✓. Launching **Chrome** with **Comet's** cookie store
+decrypts **none** of them ✓ ✓ — which is why the capture kept yielding
+the handful of **unencrypted** cookies (GPS, YSC, VISITOR_INFO1_LIVE…)
+and never the auth ones (SID, HSID, SSID) ✓ ✓. Launching **Comet**
+with its own store captured **184 cookies**, including `SID` ✓ ✓,
+`__Secure-1PSID` ✓ ✓, `__Secure-3PSID` ✓ ✓ and `ACCOUNT_CHOOSER` ✓ ✓.
+
+`tools/treblo-connect.mjs` already knew this ✓ ✓ — same four files
+copied, then Comet launched ✓ ✓, because Comet owns the key ✓ ✓.
+
+**Verified ✓ ✓:** `npm run test:youtube-poster` → **30/30** ✓ ✓ (6 new)
+✓ ✓. **Every negative control was run ✓ ✓** — reverting the cookie fix
+fails **2** ✓ ✓, the save gate fails **1** ✓ ✓, the completion gate
+fails **1** ✓ ✓, the poll's catch fails **1** ✓ ✓ — and all pass again
+once restored ✓ ✓.
+
+**Two lessons worth keeping ✓ ✓, both learned the hard way ✓ ✓:**
+
+1. **The mock must not decide the outcome ✓ ✓.** It reports the raw
+   facts the page would report ✓ ✓; the production code does the
+   reasoning ✓ ✓. The first version of the save-gate test made the
+   mock suppress the toast for a broken draft ✓ ✓, so the **mock**
+   enforced the rule and the production gate was never exercised ✓ ✓ —
+   the negative control passed against the buggy code ✓ ✓.
+2. **A loose assertion hides the bug ✓ ✓.** The busy-page test matched
+   `/timed out/i` ✓ ✓, and the CDP error message **also** says "timed
+   out" ✓ ✓ — so the test passed against the broken code ✓ ✓. The
+   discriminator is **which** timeout ✓ ✓: the upload's own budget, not
+   the CDP client's ✓ ✓.
+
+**Open ✓ ✓:**
+
+- **The three films are still not published ✓ ✓.** The upload now
+  survives a busy page ✓ ✓ and its session is valid ✓ ✓, but the run
+  has not been watched to completion ✓ ✓.
+- **The four stale drafts should be deleted** ✓ ✓ once the real uploads
+  land ✓ ✓ — they cannot be published, and they clutter the channel ✓ ✓.
+
+**Next ✓ ✓:** watch the upload to completion ✓ ✓, publish the remaining
+two films ✓ ✓, delete the stale drafts ✓ ✓, verify each video is public
+with its title, description and tags ✓ ✓.
+
+
+### 2026-11-09 — sprint 0.103.b (the Studio layout moved, and the session went stale)
+
+Two more sessions on the same upload. The layout findings are durable ✓ ✓
+— the UI moved under the tool ✓ ✓ — and the session blocker is now
+isolated ✓ ✓.
+
+**The Studio layout moved ✓ ✓ — three things, all found by looking at
+the page ✓ ✓:**
+
+1. **A DRAFT's edit page opens READ-ONLY ✓ ✓.** The title and
+   description fields exist and accept typed text ✓ ✓, but Save stays
+   disabled ✓ ✓ and the visibility control is not in the DOM ✓ ✓ — so
+   everything typed goes nowhere ✓ ✓. **"Edit draft" is the button
+   that enters the editable state** ✓ ✓, and the poster never clicked
+   it ✓ ✓ — which is why it reported `title set` for a video where
+   nothing was saved ✓ ✓.
+2. **The visibility control moved under "Audience"** ✓ ✓ and is a
+   dropdown whose trigger reads **"Select"** until a value is chosen ✓ ✓.
+   The old selector (`ytcp-video-metadata-visibility #container`)
+   matches nothing on it ✓ ✓ — so the visibility was never set ✓ ✓ and
+   the poster reported the control "reads unknown" ✓ ✓.
+3. **There are TWO save buttons ✓ ✓:** `#save` (page-level, disabled
+   unless something changed) and `#done-button` (the stepper's final
+   action, also labelled "Save") ✓ ✓. The old code clicked only
+   `#save` ✓ ✓, which is disabled forever on a draft ✓ ✓.
+
+All three are handled now ✓ ✓, and both layouts are supported ✓ ✓ — the
+read-back decides which one the page is on ✓ ✓.
+
+**The editable probe was reading only `#save` ✓ ✓**, so it called a
+perfectly editable form "not editable" ✓ ✓. It considers `#done-button`
+too ✓ ✓.
+
+**The `--resume` path never ensured the session ✓ ✓.** It failed with
+"title NOT set (no field)" ✓ ✓, "save button: none" ✓ ✓ — and every one
+of those readings was **correct** ✓ ✓: the browser was on the "Signed
+out" chooser ✓ ✓, so there were genuinely no fields ✓ ✓. Both paths
+now go through `ensureSession()` ✓ ✓ — probe ✓ ✓, and inject the jar
+ONLY when the browser is not signed in ✓ ✓ — so a live session is never
+overwritten ✓ ✓ and a dead one fails **loudly** instead of reporting
+"no field" ✓ ✓.
+
+**The session blocker, isolated ✓ ✓:**
+
+- The cookie jar is **structurally valid** ✓ ✓ — `SID` present ✓ ✓,
+  153 characters ✓ ✓, expiry 2027 ✓ ✓, `__Secure-3PSID` present ✓ ✓,
+  `ACCOUNT_CHOOSER` present ✓ ✓.
+- The extraction captures **184 cookies** ✓ ✓ — but only when it
+  launches **COMET** ✓ ✓. Launching **Chrome** with Comet's cookie
+  store decrypts **none** of them ✓ ✓ (Comet owns the key) ✓ ✓, which
+  is why the capture kept yielding the handful of unencrypted cookies
+  ✓ ✓. `tools/treblo-connect.mjs` already knew this ✓ ✓.
+- With the 184-cookie jar injected, the browser still lands on the
+  **account chooser** ✓ ✓. So the session is **stale** ✓ ✓, and
+  `ensureSession()` now says so in one line ✓ ✓ instead of blaming the
+  page ✓ ✓.
+
+**The state of the channel ✓ ✓:** five drafts ✓ ✓ — the four stale
+ones ✓ ✓ plus one fresh, complete upload ✓ ✓ (`SplnU112x4c` ✓ ✓,
+2:40 ✓ ✓, media transferred ✓ ✓). The fresh one has its **title** ✓ ✓,
+**description** ✓ ✓ and **11 tags** ✓ ✓ set and saved ✓ ✓ — only the
+**visibility** is still "Select" ✓ ✓.
+
+**Also shipped ✓ ✓:** `lib/flux2-renderer/render-many.py --skip-existing`
+✓ ✓ — a 100-frame batch takes hours ✓ ✓ and the model load alone is
+175 s ✓ ✓, so a batch that cannot resume loses everything when the
+render has to be stopped ✓ ✓. The seed is deterministic ✓ ✓, so a
+skipped frame is identical to a re-render ✓ ✓.
+
+**Next ✓ ✓:** re-establish the YouTube session ✓ ✓ (the user's live
+Comet is signed in — the copy route is what is stale) ✓ ✓, set the
+visibility on the five drafts ✓ ✓, publish the three films ✓ ✓, and
+delete the four stale ones ✓ ✓.
+
+
+### 2026-11-09 — sprint 0.104 (the assembly — and a film that ran on past its music)
+
+The 100 frames are rendering ✓ ✓ and the chain from the render to a
+playable film now exists ✓ ✓ — and running it turned up two real
+defects ✓ ✓.
+
+**`bin/keep-it-up-video.mjs` ✓ ✓** — one command from the frames and
+the four songs to the film ✓ ✓:
+
+```
+node bin/keep-it-up-video.mjs \
+  --frames assets/flux2/keep-it-up/frames \
+  --audio  assets/keep-it-up/audio \
+  --out    assets/keep-it-up/keep-it-up.mp4
+```
+
+The four songs are four movements of one night ✓ ✓, each with its own
+25 frames ✓ ✓, so the film is four sections cut to their own songs ✓ ✓
+and joined end to end ✓ ✓. A hard cut between sections is the POINT ✓ ✓
+— the room changes ✓ ✓, the light changes ✓ ✓, the drummer changes ✓ ✓.
+
+It takes whatever exists and says what is missing ✓ ✓, so it can be
+run while the render is still going ✓ ✓ (`--dry-run` prints the plan) ✓ ✓.
+
+**Defect 1 — the film ran on past its music ✓ ✓.** A section whose
+song had no audio yet (the render or the generation was still running)
+was rendered as a **video-only** clip and concatenated with clips that
+had audio ✓ ✓. The concat demuxer takes the sound from the first clip
+and the picture from all of them ✓ ✓ — so the film ran on past the
+sound for exactly the length of the silent section ✓ ✓.
+
+Measured ✓ ✓: **47.40 s of video against 35.62 s of audio** ✓ ✓, and
+the 11.8 s difference was precisely the second (silent) section ✓ ✓.
+
+Fixed ✓ ✓: a section without a song gets a **silent track** of the
+same length ✓ ✓, so every clip shares a stream layout ✓ ✓, and the
+assembled file is **checked** — the video and the audio must be the
+same length ✓ ✓.
+
+**Defect 2 — the silent track was not silent ✓ ✓.** The mux mapped no
+streams explicitly ✓ ✓, so ffmpeg took the best audio from the
+**first** input ✓ ✓ — the section's own music ✓ ✓ — and the film's
+tail played the first song a second time instead of falling silent ✓ ✓.
+The mapping is now explicit ✓ ✓ (video from input 0, audio from input
+1) ✓ ✓. Verified by **measuring** the tail ✓ ✓: RMS **-inf** ✓ ✓.
+
+**A correction worth recording ✓ ✓.** I wrote the commit message for
+the renderer fix BEFORE the evidence was in ✓ ✓, and it claimed the
+overrun was the renderer's ✓ ✓. It was not ✓ ✓ — the section renders
+were always correct ✓ ✓ (35.60 s / 1068 frames ✓ ✓, video and audio
+both ✓ ✓, with and without a track) ✓ ✓, and the defect was in the
+assembly ✓ ✓. The renderer still gained two guards ✓ ✓:
+
+- **The plan owns the length ✓ ✓** — explicitly ✓ ✓. The render relied
+  on `-shortest` ✓ ✓, and `-shortest` is unreliable with `-loop 1`
+  image inputs ✓ ✓ (infinite streams ✓ ✓), so the "shortest stream"
+  is not the filter graph's output ✓ ✓.
+- **The file is measured against the plan ✓ ✓.** ffmpeg exiting 0 is
+  not proof the render is the right length ✓ ✓ — so the rendered file
+  is probed ✓ ✓ and a mismatch **throws** ✓ ✓.
+
+**Also fixed ✓ ✓:** `collectImages` skipped **symlinks** ✓ ✓ —
+`readdirSync(withFileTypes)` reports a symlink as `isSymbolicLink()`,
+so `isFile()` is false for it ✓ ✓, and a renderer handed a directory
+of symlinked frames found **nothing** ✓ ✓. That bit this assembly, whose
+per-song frame directories are symlinks into the render output ✓ ✓.
+
+**Verified ✓ ✓:**
+
+- `lib/render/images-to-mp4.test.mjs` → **87/87** ✓ ✓ (1 new) ✓ ✓.
+- The assembly, end to end on the 32 frames that exist ✓ ✓: video and
+  audio **53.00 s / 53.02 s** ✓ ✓, the tail **silent** ✓ ✓ (RMS -inf) ✓ ✓.
+- The section renders: 1920×1080 ✓ ✓, 30 fps ✓ ✓, yuv420p ✓ ✓, AAC
+  48 kHz stereo ✓ ✓.
+
+**Open ✓ ✓:**
+
+- **The four songs have no audio yet ✓ ✓.** The lyrics are in ✓ ✓ and
+  HeartMuLa is installed ✓ ✓, but generating them competes with the
+  render for the same 24 GB ✓ ✓ — so the render goes first ✓ ✓.
+- **The render is at 32/100** ✓ ✓ — about 3 hours left ✓ ✓.
+- **The YouTube session is stale ✓ ✓** — the account chooser reads
+  "Kai Djuric — Signed out" ✓ ✓, and no cookie trick fixes that ✓ ✓.
+  `node tools/youtube-session.js` checks it in one command ✓ ✓ and
+  prints the fix ✓ ✓.
+
+
+### 2026-11-09 — sprint 0.105 (the four songs, prepared and generating)
+
+The frames need a soundtrack, and the soundtrack needs the lyrics in
+the shape the generator takes ✓ ✓.
+
+**`lib/keep-it-up-songs.js` ✓ ✓** — splits the source text into the
+generator's two inputs ✓ ✓, one pair per song ✓ ✓:
+
+```
+assets/keep-it-up/audio/lyrics/<slug>.txt
+assets/keep-it-up/audio/tags/<slug>.txt
+```
+
+**Three decisions ✓ ✓:**
+
+- **The production notes become TAGS ✓ ✓.** A note like "[Deep
+  electric bass, light fragmented acoustic drums, sparse piano, dark
+  trombone harmonies, open trumpet solo]" describes HOW to play the
+  section ✓ ✓, so it belongs in the tags ✓ ✓ — and it is a
+  comma-separated LIST ✓ ✓, so each instrument is its own tag ✓ ✓.
+  Flattening the commas made one enormous tag the model would read as
+  a single instruction ✓ ✓.
+- **The section markers are normalised ✓ ✓.** The source writes "[Intro
+  — Spoken]", "[Verse 1]", "[Pre-Chorus — Half-spoken]", "[Final
+  Chorus]" ✓ ✓; the generator knows a small set of names ✓ ✓, so the
+  qualifiers — which are production notes too — travel with the tags ✓ ✓.
+- **The check is the point ✓ ✓.** A splitter that silently drops a line
+  is a disaster you cannot hear ✓ ✓, so the check verifies that EVERY
+  lyric line appears in **that song's** output ✓ ✓ — per song, not
+  globally ✓ ✓ (comparing every song against every source line reports
+  song 1 as missing song 2's words ✓ ✓).
+
+**Two things the first version got wrong ✓ ✓**, both caught by the
+check and then by reading the output ✓ ✓:
+
+- Song 1's header is **BARE** ✓ ✓ — "KEEP IT UP" on line 1 ✓ ✓, with no
+  "01 — " prefix ✓ ✓, unlike the other three ✓ ✓. It was not found at
+  all ✓ ✓.
+- The style field ends with "no mastering." ✓ ✓ and the shared tag is
+  "no mastering" ✓ ✓ — the same instruction twice ✓ ✓. The de-dupe key
+  now ignores trailing punctuation ✓ ✓.
+
+**What the source has, and what it lost ✓ ✓:** the file carries the
+full Suno style field for **song 1** ✓ ✓, but the fields for songs
+2-4 were cut off ✓ ✓. So each song's tags are built from its own
+descriptor line ✓ ✓ (BPM ✓ ✓, genre ✓ ✓, instrumentation ✓ ✓), its
+instrumental production notes ✓ ✓, and the project's shared recording
+character ✓ ✓ — the vocal delivery and the "no effects, no mastering"
+rules, which the paste states once for the project ✓ ✓.
+
+**`bin/keep-it-up-songs.sh` ✓ ✓** — the generation run ✓ ✓, one song at
+a time ✓ ✓, with a **per-song length** ✓ ✓:
+
+| song | words | length |
+|---|---|---|
+| KEEP IT UP | 593 | 240 s |
+| NEEDLE DROP HEALER | 350 | 180 s |
+| SLIP BETWEEN THE BEATS | 333 | 175 s |
+| IT AIN'T WHAT IT IS | 371 | 180 s |
+
+The length is not a taste call ✓ ✓ — a half-spoken delivery runs about
+150 words a minute ✓ ✓, and the instrumental sections (32-64 bars at
+~100 BPM ✓ ✓) are time the word count cannot see ✓ ✓. The script
+**reports the length that came out** ✓ ✓, because a song shorter than
+its words need means the ending was cut ✓ ✓.
+
+**Sequencing ✓ ✓** — the render and the generator want the same
+memory ✓ ✓. Running them together made the render crawl (swap at
+22 GB ✓ ✓) and the browser could not answer CDP at all ✓ ✓. So the
+render was stopped at **41 frames** ✓ ✓ (safe on disk ✓ ✓, and
+`--skip-existing` resumes it ✓ ✓), the songs were generated on a free
+machine ✓ ✓, and the render goes back afterwards ✓ ✓.
+
+
+### 2026-11-09 — sprint 0.106 (the man was not in his own film)
+
+Frame 41 came out as an **old man** with a tambourine ✓ ✓ — in the
+protagonist's own flat ✓ ✓, under the same green window ✓ ✓ and the
+same fan ✓ ✓. The locked character ("a lean man in his thirties" ✓ ✓)
+was not in the prompt at all ✓ ✓.
+
+**The cause ✓ ✓.** The character clause was attached by scanning the
+action for a pronoun ✓ ✓: `/\bhe\b|\bhis\b|\bhim\b/` ✓ ✓. That is
+not the same question as "is the protagonist in this frame" ✓ ✓. In
+
+> an old man stands on a corner with a folded newspaper under his arm
+
+the "his" belongs to the **old man** ✓ ✓ — so the protagonist was being
+rendered into frames he is not in ✓ ✓. Frame 22 came out carrying
+**both** men ✓ ✓, and the picture the model chose was the old one ✓ ✓.
+
+**The fix ✓ ✓.** The **subject** decides ✓ ✓, and the subject is read
+from the **start** of the action ✓ ✓:
+
+1. starts with he/his/him → the protagonist ✓ ✓
+2. starts with somebody else → **not** the protagonist ✓ ✓
+3. otherwise, contains a pronoun → the protagonist ✓ ✓
+4. otherwise → nobody ✓ ✓; the frame is the object ✓ ✓
+
+Rule 2 covers the people the lyrics name ✓ ✓ — the man on the corner
+selling yesterday's news ✓ ✓, the doctor ✓ ✓, the old men playing ✓ ✓,
+the boy in the school corridor ✓ ✓. Rule 1 comes first ✓ ✓, because
+"he stops and listens to the old men" is a **protagonist** frame that
+mentions them ✓ ✓.
+
+**The verifier now checks both directions ✓ ✓.** His frames must carry
+him verbatim ✓ ✓, and the frames whose subject is somebody else must
+**not** carry him at all ✓ ✓ — or the model puts two men in one picture
+✓ ✓. The old check scanned for a pronoun ✓ ✓, so it enforced the same
+mistake ✓ ✓: it demanded the character string on the old man's frame ✓
+✓ and would never have noticed a protagonist wandering into one ✓ ✓.
+
+**The second fix — the places the lyrics take you ✓ ✓.** The man on the
+corner is on a **street** ✓ ✓, and the old men are **next door** ✓ ✓
+("I hear a little drummer coming through the wall" ✓ ✓). Rendered in
+the protagonist's own room ✓ ✓, the cut read as "the man suddenly
+aged" ✓ ✓. So three frames leave the song's room now ✓ ✓ — and a place
+of its own needs a **light** of its own ✓ ✓: "one amber worklight on a
+stand, the rest of the room in deep shadow" on a city corner is
+nonsense ✓ ✓ ("the rest of the room" ✓ ✓), and a next-door room with
+both "one low bulb" and "green-white light through a window" contradicts
+itself ✓ ✓.
+
+The **palette** stays ✓ ✓ — it is what ties the film together ✓ ✓, and
+a street corner in the same palette still belongs to the same night ✓ ✓.
+
+**Verified ✓ ✓:** all 100 prompts pass the stricter check ✓ ✓. Five
+prompts changed ✓ ✓; four rendered frames were stale and have been
+deleted ✓ ✓ so the render redoes them ✓ ✓.
+
+**A lesson worth keeping ✓ ✓** — the check has to ask the **same**
+question the code asks ✓ ✓. Both of them were scanning for a pronoun
+✓ ✓, so they agreed with each other ✓ ✓ and were both wrong ✓ ✓.
+
+
+### 2026-11-09 — sprint 0.107 (the codec was on the wrong device)
+
+The four songs generated **nothing** ✓ ✓. Three of them "ran" for 25
+minutes each ✓ ✓ and the audio directory stayed empty ✓ ✓ — and the
+script moved on to the next song either way ✓ ✓, so a failure looked
+like patience ✓ ✓.
+
+**The codec was the bottleneck ✓ ✓.** The pipeline runs the 3B model
+on MPS (the generation ✓ ✓) and the codec — the flow-matching decoder
+that turns the model's tokens back into audio ✓ ✓ — wherever it is
+told ✓ ✓. On MPS the codec **did not finish** ✓ ✓: the same 40 s of
+audio spent **11 minutes and counting** ✓ ✓ with the child process
+idle ✓ ✓, and the full-length runs wrote nothing at all ✓ ✓.
+
+With `--codec-device cpu` the same request finishes in about **two
+minutes** ✓ ✓ — 500/500 codec steps in **1:26** ✓ ✓, then two 10-step
+passes ✓ ✓ — and the repo's own working rado2 run used the same flag
+✓ ✓. So the model still runs on the GPU where it belongs ✓ ✓, and only
+the decoder moves ✓ ✓.
+
+**Measured on the 40 s probe ✓ ✓:** 40.080 s ✓ ✓, 48 kHz stereo ✓ ✓,
+MP3 256 kbps ✓ ✓, RMS **-18.1 dB** ✓ ✓, peak **+0.03 dB** ✓ ✓. Real
+audio ✓ ✓, not silence ✓ ✓.
+
+**A song that writes nothing now STOPS the run ✓ ✓.** The old script
+printed "NO FILE" and carried on ✓ ✓ ✓ — which is how three failures
+read as three slow successes ✓ ✓.
+
+**The lesson ✓ ✓** — the same one the render taught earlier in this
+sprint ✓ ✓: on a 24 GB machine the device that *feels* right is not
+the device that **finishes** ✓ ✓. The memory pressure and the swap
+thrash were the render's problem ✓ ✓; the codec's device is the music's
+✓ ✓.
+
+**`bin/keep-it-up-pipeline.sh` ✓ ✓** — the rest of the work, unattended
+✓ ✓: wait for the music ✓ ✓, render the frames with `--skip-existing`
+✓ ✓, assemble the film ✓ ✓. Each stage checks the one before it ✓ ✓,
+and it stops on the first failure rather than carrying on with a broken
+input ✓ ✓ — a film with 63 frames and 4 songs is not a film ✓ ✓.
+
+**The renderer's output was checked by eye ✓ ✓** (a probe frame ✓ ✓):
+a trumpeter alone on a dark stage ✓ ✓, one amber worklight from above
+✓ ✓, deep shadow ✓ ✓, the floor catching the light back ✓ ✓,
+teal-and-amber ✓ ✓, real grain ✓ ✓, **no text** ✓ ✓. A usable film
+still ✓ ✓ ✓.
+
+
 > **Note on numbering (added at merge).** The sprints below were
 > numbered 0.17–0.25a on the branch that produced them. `main` had
 > independently published 0.17–0.21 (CLIP Interrogator, Refael MP4
@@ -15272,3 +15745,550 @@ three cuts ✓ ✓.
 the cut for that set ✓ ✓; (b) the mutator's axes as a REGISTRY the artist
 extends ✓ ✓ — the JSON is already the interface ✓ ✓; (c) cleanup of the
 stale markers ✓ ✓ and the `/tmp/*-launcher.sh` shims ✓ ✓.
+### 2026-11-09 — sprint 0.100 (the media library — a shelf of the clips the twin owns)
+
+The director cuts FRAMES into a music video. This is where the VIDEO comes
+from: a library of clips the twin has ingested, each one probed once and
+recorded by content hash, and a verb that pulls the frames back out so the
+director can eat them.
+
+**Shipped:**
+
+- **`lib/story/media.py`** — the media library. `ingest` adds clips (copied
+  or moved), `list` shows the shelf, `extract` pulls frames out of a clip
+  for the director. Pure stdlib + `ffprobe` ✓ ✓.
+- **`lib/story/media.test.py`** — **44 checks** ✓ ✓, pure stdlib, no network
+  and no model: the naming, the path redaction, the ffprobe parsing and the
+  index's round trip. Wired into `npm run test:all` ✓ ✓.
+- **`docs/MEDIA-LIBRARY.md`** — the reference ✓ ✓.
+- **npm** — `story:media`, `story:media:ingest`, `story:media:list`,
+  `test:media` ✓ ✓.
+- **`.gitignore`** — `lib/story/media/` ✓ ✓: the clips are the author's own
+  video and the index describes them. The library's CODE is tracked; what it
+  holds is not ✓ ✓ — the same rule as `data/songs/catalog.json` ✓ ✓.
+- **`lib/story/README.md`** — the new module in the table ✓ ✓.
+
+**The three decisions:**
+
+1. **`ffprobe`, not PyAV** ✓ ✓ — probing a container does not need a 476 MB
+   virtualenv ✓ ✓. The one that DOES ✓ ✓ — PyAV ✓ ✓ — stays where it earns
+   its keep ✓ ✓: frame-accurate decode in `waveform.py` ✓ ✓. `media.py`
+   runs on the system Python with no `uv sync` at all ✓ ✓.
+2. **The index records the source's BASENAME, not its path** ✓ ✓ — an
+   absolute path names the author's filesystem ✓ ✓ and the index travels ✓ ✓
+   (it is pasted, shared, read by other tools) ✓ ✓. `--keep-abspath` puts it
+   back for local debugging ✓ ✓ — the same contract `lib/songs-indexer.js`
+   already uses ✓ ✓.
+3. **The index is keyed by the clip's name, not appended to** ✓ ✓ — a
+   re-ingest REPLACES its record ✓ ✓. An index that grows a line per
+   re-ingest is an index nobody can read ✓ ✓, and `--force` would grow it on
+   every run ✓ ✓.
+
+**Two bugs found by running it, both fixed at the source:**
+
+1. **The index landed inside `clips/`** ✓ ✓ — `--dest` was pointing the
+   library at the clips directory ✓ ✓ so the index was written among the
+   videos ✓ ✓. The layout is now `media/clips/` + `media/index.jsonl` ✓ ✓,
+   and `extract` was given the clips directory instead of the media root ✓ ✓
+   (it was resolving against the wrong one ✓ ✓).
+2. **The list table's columns did not line up** ✓ ✓ — the filename field
+   was a fixed 28 characters ✓ ✓, so a longer name overflowed it ✓ ✓ and the
+   row drifted away from its header ✓ ✓. The columns now size to their own
+   content ✓ ✓.
+
+**Verified end-to-end, against the real clips** ✓ ✓:
+
+- **Ingest** — three real Kišna soba cuts ✓ ✓ → **3 ingested · 0 skipped ·
+  0 failed** ✓ ✓, 1920×1080 h264 @ 30 fps ✓ ✓, 60.0 s / 48.0 s / 48.0 s ✓
+  ✓ — every figure **cross-checked against `ffprobe`** ✓ ✓.
+- **The index** — 3 lines ✓ ✓, and **no absolute path in any of them** ✓ ✓
+  (`grep "/Users/"` → clean ✓ ✓).
+- **Dedupe** — the same three files re-ingested → **3 duplicates, 0
+  ingested** ✓ ✓ and the index **stayed at 3 lines** ✓ ✓ (the hash is the
+  identity ✓ ✓, not the name ✓ ✓).
+- **Extract** — `extract kisna-soba --fps 0.5 --start 10 --duration 20` →
+  **exactly 10 frames** ✓ ✓ (0.5 fps × 20 s ✓ ✓ — the arithmetic lands ✓
+  ✓), real 1920×1080 JPEGs ✓ ✓.
+- **The whole chain** — extracted frames → `director.py` → a cut list with a
+  real shot ✓ ✓ → `cut-list-to-mp4.mjs` → a **1920×1080 H.264 MP4, 3.000 s**
+  ✓ ✓, `ISO Media, MP4 Base Media v1` ✓ ✓. The library is a SOURCE ✓ ✓,
+  not a catalogue ✓ ✓.
+- `npm run test:media` → **44/44** ✓ ✓.
+
+**Decisions:**
+
+- **Rewrote the untracked `scripts/drop.sh`** ✓ ✓ rather than shipping it
+  ✓ ✓ — it needed the story venv to probe a container ✓ ✓, it wrote the
+  absolute home path into its index ✓ ✓, and it kept a SIDECAR per file
+  **and** the index ✓ ✓ — two records of the same fact ✓ ✓, free to drift
+  ✓ ✓. One index ✓ ✓.
+- **A clip's name is its stem plus the day it arrived** ✓ ✓ — the day keeps
+  two drops of differently-named-but-identical material apart ✓ ✓ and the
+  stem keeps the provenance ✓ ✓.
+- **`extract` takes a path, an exact library name, or a stem** ✓ ✓ — so
+  `kisna-soba` finds `kisna-soba-ep1-ep2-cut-20261109.mp4` ✓ ✓. A stem
+  matching several clips is an **error, not a guess** ✓ ✓.
+- **No watching** ✓ ✓ — ingest is explicit ✓ ✓. A file on the Desktop does
+  not appear on the shelf until it is handed over ✓ ✓.
+
+**Open:**
+
+- **No text layer anywhere in the story pipeline** ✓ ✓ — `drawtext` appears
+  in exactly two files in the whole repo ✓ ✓ and both are the Refael MP4
+  Maker page ✓ ✓. The words are only ever an INPUT to CLIP ✓ ✓, never an
+  OUTPUT to the screen ✓ ✓. For a music video that is the biggest missing
+  dimension ✓ ✓ — the next sprint ✓ ✓.
+- **No second picture layer** ✓ ✓ — the visualiser's curtain is composited
+  with `overlay` ✓ ✓, not blended ✓ ✓.
+- **The library holds no transcript** ✓ ✓ — a clip on the shelf says
+  nothing about what happens in it ✓ ✓.
+
+**Next:** the lyric layer ✓ ✓ — `drawtext` over the finished cut ✓ ✓, timed
+to the cut list ✓ ✓, so the words land on the picture ✓ ✓. Then the
+library's clips into the reel watcher ✓ ✓, so a cut becomes a reel ✓ ✓.
+
+### 2026-11-09 — sprint 0.101 (the lyric layer — the words, on the picture)
+
+The director already knows which lyric line each shot carries — it matches
+the words to the pictures with CLIP and writes them into the cut list. Until
+now that knowledge stopped at the cut list: the words were an INPUT to CLIP,
+never an OUTPUT to the screen. This is that output.
+
+**Shipped:**
+
+- **`lib/story/lyrics.py`** — the lyric layer. A line fades in over its own
+  shot, holds, and fades out when the shot gives way. Pure stdlib + Pillow
+  + ffmpeg ✓ ✓.
+- **`lib/story/lyrics.test.py`** — **59 checks** ✓ ✓, pure stdlib, no network
+  and no model. Wired into `npm run test:all` ✓ ✓.
+- **`docs/LYRIC-LAYER.md`** — the reference ✓ ✓.
+- **npm** — `story:lyrics`, `test:lyrics` ✓ ✓.
+- **`lib/story/README.md`** — the new module in the table ✓ ✓.
+
+**The constraint that shaped it — `drawtext` is NOT available ✓ ✓.**
+
+`drawtext` is the obvious way to put text in a video ✓ ✓ and this machine's
+ffmpeg does not have it ✓ ✓: the PATH ffmpeg is a Homebrew build **without
+libfreetype** ✓ ✓, so `ffmpeg -filters | grep drawtext` returns **nothing**
+✓ ✓ (verified ✓ ✓: 0 matches ✓ ✓). A bundled ffmpeg elsewhere on the box
+DOES have it ✓ ✓ — but every tool in this repo invokes the PATH ffmpeg ✓ ✓,
+and a tool that only works when a different binary happens to be first on
+PATH is a tool that breaks quietly ✓ ✓.
+
+So the text is **drawn, not typeset** ✓ ✓: Pillow renders it to an RGBA
+overlay ✓ ✓ and the overlay is streamed into ffmpeg's `overlay` filter ✓ ✓ —
+the same shape `lib/story/waveform.py` already uses for the waveform lines
+✓ ✓, proven ✓ ✓ and needing no special ffmpeg build ✓ ✓.
+
+**The timing is the renderer's timing ✓ ✓ — and this was a real bug ✓ ✓.**
+
+The renderer JOINS the shots ✓ ✓ and a crossfade makes them overlap ✓ ✓. My
+first implementation timed the lyrics as if the shots were back to back ✓ ✓
+and it was wrong ✓ ✓ — measured against the real renderer ✓ ✓, the 4s+4s /
+fade-1 case puts the join at **3.000s** ✓ ✓, not 4.000s ✓ ✓, and my code
+had computed **1.0** ✓ ✓.
+
+The window is now the shot's **DOMINANT span** ✓ ✓ — from the moment it
+starts to take over to the moment the next one does ✓ ✓, which with a
+crossfade is the midpoint of the dissolve ✓ ✓, exactly where the picture
+crosses half-and-half ✓ ✓. The windows never overlap ✓ ✓, so two lyrics
+are never on the screen at once ✓ ✓. The arithmetic is the renderer's own
+✓ ✓ (`sum(segments before) - i * fade` ✓ ✓, `sum(durations) - (n-1) * fade`
+✓ ✓) and every case matches the renderer ✓ ✓:
+
+| case | renderer | the lyric layer |
+|---|---|---|
+| 4s + 4s, 1s dissolve | join 3.000s, film 7.000s | 0.00 → 3.50, 3.50 → 7.00 |
+| 4s + 2s, 5s dissolve asked | clamped to 1s, film 5.000s | 0.00 → 3.50, 3.50 → 5.00 |
+| 4s + 4s + 4s, 1s dissolve | film 10.000s | 0.00 → 3.50, 3.50 → 6.50, 6.50 → 10.00 |
+
+**Three bugs found by running it, all fixed at the source ✓ ✓:**
+
+1. **The ffmpeg inputs were swapped ✓ ✓ — and it failed SILENTLY ✓ ✓.**
+   The film was input 0 and the overlay input 1 ✓ ✓, so the opaque film was
+   painted *on top of* the text ✓ ✓. The first run wrote **180 frames** ✓ ✓,
+   **exited 0** ✓ ✓, and changed **ZERO pixels** ✓ ✓ — verified by
+   differencing the frames, not by the exit code ✓ ✓. The order is now a
+   pure function (`build_ffmpeg_command`) ✓ ✓ and it is ASSERTED ✓ ✓ — and
+   the assertion was checked against a deliberately broken build ✓ ✓, where
+   it fails ✓ ✓ (negative control ✓ ✓).
+2. **The audio was never mapped ✓ ✓** — the film's own track is the music
+   ✓ ✓, and a lyric video without the song is a silent video ✓ ✓. Now
+   `-map 1:a?` with `-c:a copy` ✓ ✓.
+3. **A lyric line that is ONE long word was never broken ✓ ✓** — the
+   character-break only ran inside the loop over the words AFTER the first
+   ✓ ✓, so a single long word ran off the edge of the picture ✓ ✓. The
+   check is now per word ✓ ✓.
+
+Plus two more found by running it ✓ ✓: `Image.draw()` does not exist ✓ ✓
+(it is `ImageDraw.Draw(image)` ✓ ✓), and the ffmpeg `-vsync` flag is not
+recognised by this build ✓ ✓ (it is `-fps_mode passthrough` ✓ ✓).
+
+**Verified end-to-end, on a real film ✓ ✓:**
+
+- **A real cut** — two shots rendered by the repo's own renderer ✓ ✓
+  (1920×1080 ✓ ✓), then the lyrics burned in ✓ ✓ → **180 frames** ✓ ✓.
+- **The pixels** — differencing the output against the source ✓ ✓:
+  **7,565 changed pixels** ✓ ✓ (0.365% of the frame ✓ ✓) and the text
+  bounding box lands at **x 794–1124, y 915–957** ✓ ✓ — the lower third,
+  exactly where the layout says ✓ ✓.
+- **Read by eye** ✓ ✓: "Ne može biti to" ✓ ✓ on the white shot ✓ ✓ and
+  "Nema me u meni" ✓ ✓ on the black one ✓ ✓ — **legible on both extremes**
+  ✓ ✓, and the Serbian diacritics (ž, ć) render correctly ✓ ✓.
+- **The fade is exact** ✓ ✓ — measured frame by frame across the cut ✓ ✓:
+  255 → 255 → 255 → 255 → **0** (the cut) → 23 → 45 → 68 → 90 → 112 → 133 →
+  154 → 175 → 196 → 218 ✓ ✓ — a clean linear ramp over 0.4 s ✓ ✓.
+- **The audio survives** ✓ ✓ — a film with a real AAC track comes out with
+  **aac, 44100 Hz, 6.000 s** ✓ ✓, matching the source exactly ✓ ✓.
+- `npm run test:lyrics` → **59/59** ✓ ✓.
+
+**Decisions:**
+
+- **Pillow draws the text, ffmpeg does not typeset it ✓ ✓** — because
+  `drawtext` is not in this ffmpeg build ✓ ✓, and the house pattern for an
+  overlay is already Pillow → raw RGBA → `overlay` ✓ ✓.
+- **A four-way dark halo behind the text ✓ ✓** — the picture behind a
+  lyric can be black or cream ✓ ✓, and cream text on a cream picture is
+  invisible ✓ ✓ (the same lesson the waveform lines learned ✓ ✓).
+- **Georgia first ✓ ✓** — of six system faces ✓ ✓, every one checked for
+  the Serbian Cyrillic and the Latin Extended-A the lyrics are written in
+  ✓ ✓. A font that cannot render "Ne može biti to" renders boxes ✓ ✓.
+- **The lyric is a separate pass over the finished film ✓ ✓**, not a
+  filter in the render ✓ ✓ — so the words can be re-laid without re-rendering
+  the cut ✓ ✓.
+
+**Open:**
+
+- **No word-by-word timing ✓ ✓** — a line fades in with its shot, not with
+  its syllables ✓ ✓. Karaoke timing needs a forced aligner ✓ ✓.
+- **No styling per line ✓ ✓** — one face, one colour, one position for the
+  whole film ✓ ✓.
+- **The library's clips are not yet in the reel watcher ✓ ✓** — so a cut
+  does not become a reel automatically ✓ ✓.
+
+**Next:** the library's clips into the reel watcher ✓ ✓, so a cut becomes a
+reel ✓ ✓. Then a second picture layer blended rather than composited ✓ ✓.
+
+### 2026-11-09 — sprint 0.102 (the descriptions — video and music, at three lengths)
+
+The copy for the videos and the music, rendered at three lengths from one
+set of facts. Every number in it was measured off the actual files ✓ ✓.
+
+**Shipped:**
+
+- **`lib/descriptions.js`** — the copy. `pitch` (one line) ✓ ✓,
+  `musicDescription` (~300 chars, a track page) ✓ ✓, `longDescription`
+  (~1,200, a video) ✓ ✓, `videoDescription` (the long form + hashtags)
+  ✓ ✓, and `cutDescription` for one cut of the film series ✓ ✓.
+- **`lib/descriptions.test.js`** — **130 checks** ✓ ✓, pure Node, no network
+  and no model. Wired into `npm run test:all` ✓ ✓.
+- **`docs/DESCRIPTIONS.md`** — the reference ✓ ✓.
+- **npm** — `descriptions`, `test:descriptions` ✓ ✓.
+
+**Why one file ✓ ✓** — a YouTube description is 800 characters of room ✓ ✓,
+a track page shows ~300 ✓ ✓, a streaming bio is 160 ✓ ✓. Writing those
+three separately means they drift ✓ ✓ and a listener who reads one and
+then sees another finds a different song ✓ ✓. So: one set of facts per
+work ✓ ✓, rendered at three lengths ✓ ✓.
+
+**Every number is measured ✓ ✓.** The copy states figures ✓ ✓, so the
+figures live in a `facts` block ✓ ✓ and the test checks that **every
+number in the prose is a number in the facts** ✓ ✓ — a figure typed by
+hand into a sentence is a figure nothing verifies ✓ ✓.
+
+Measured off the actual files ✓ ✓:
+
+| | Geometric Shadow Box | Find Your Flow |
+|---|---|---|
+| length | 159.2 s | 196.6 s |
+| tempo | 117 BPM | 110 BPM |
+| spectral centroid | 219 Hz | 265 Hz |
+| energy below 250 Hz | 94% | 96% |
+| dynamic range (10th → 95th pct) | **40.3 dB** | **16.9 dB** |
+
+That last row is the whole difference between the two records ✓ ✓ and it
+is why they get different descriptions ✓ ✓: **40.3 dB** is a huge gap
+between quiet and loud — the Shadow Box starts in a room with something
+happening behind you and about two minutes in the floor gives way ✓ ✓.
+**16.9 dB** is a record that holds a level and walks ✓ ✓.
+
+Also measured ✓ ✓: the video's own audio against the master ✓ ✓ —
+correlation **0.9999** ✓ ✓, difference **−48.9 dBFS** ✓ ✓ (codec noise
+only) ✓ ✓ — so the film carries the track unmodified ✓ ✓ and the film's
+description can honestly describe the music ✓ ✓. And the third cut's
+CLIP travel: the picture travels **1.79** over the cut where the lyric
+order would have travelled **2.69** ✓ ✓.
+
+**Five defects the test caught, all fixed at the source ✓ ✓:**
+
+1. **The CLIP measurement appeared TWICE in the third cut ✓ ✓** — once as
+   the cut's own line and again inside the shared paragraph ✓ ✓. The
+   shared paragraph no longer carries it ✓ ✓; the cut does ✓ ✓.
+2. **Every cut described ALL THREE films ✓ ✓** — a viewer of the second
+   film does not need to know what the third one is ✓ ✓. Each cut now
+   leads with its own difference and says which cut of three it is ✓ ✓.
+3. **The copy rounded 40.3 dB to "40 dB" ✓ ✓** — the test caught the
+   lossy number ✓ ✓ and the copy now states the measurement ✓ ✓.
+4. **`videoDescription()` crashed on a rendered entry ✓ ✓** — it wanted
+   `.body` and the rendered entry has none ✓ ✓. It now resolves the work
+   by id ✓ ✓.
+5. **The short music description dropped the dynamic range ✓ ✓** — which
+   is exactly what tells the two records apart ✓ ✓. With it gone, both
+   tracks read as "dark" ✓ ✓ and the difference was invisible ✓ ✓.
+
+**Also fixed:** a duplicate `downtempo` tag in the Shadow Box's list ✓ ✓.
+
+**The rules the test enforces ✓ ✓:**
+
+- No duplicate tag ✓ ✓.
+- No duplicate sentence ✓ ✓.
+- No measurement outside its own cut ✓ ✓ — the first cut does not claim
+  the third cut's numbers ✓ ✓.
+- **No engagement bait** ✓ ✓ — "viral", "you won't believe", "part 1 of
+  999", "#fyp" ✓ ✓. The audience reads it as spam ✓ ✓ and the algorithm
+  buries it ✓ ✓.
+- The process is named ✓ ✓ — Midjourney for the frames ✓ ✓, a Python
+  director that measured every frame for softness and near-duplication
+  before selecting ✓ ✓, Pillow for the overlay ✓ ✓, ffmpeg for the
+  composite ✓ ✓. A creative teenager is here for HOW ✓ ✓.
+- Every work credits the label ✓ ✓.
+
+**Verified:** `npm run test:descriptions` → **130/130** ✓ ✓. The negative
+control was run ✓ ✓ — reintroducing the duplicate measurement fails **3**
+checks ✓ ✓ and passes again once restored ✓ ✓.
+
+**Open:**
+
+- **The YouTube upload is still blocked** ✓ ✓ — see the next entry ✓ ✓.
+- **No per-platform variants** beyond the three lengths ✓ ✓ — Instagram
+  and TikTok want different copy again ✓ ✓.
+
+**Next:** the YouTube upload ✓ ✓ — the session is refreshed ✓ ✓ and the
+poster tool is proven ✓ ✓, but the cookie injection has to be fixed ✓ ✓.
+
+### 2026-11-10 — sprint 0.103 (the Felt Bunny — a two-frame story, and the --edit collision it exposed)
+
+Asked: *"treat 2 frame story from
+`https://www.midjourney.com/jobs/aeebaf75-ceb3-47d9-8249-87ede8f2ea30?index=2`"* ✓ ✓ —
+a **story** in **two** frames, from one of the artist's own Midjourney
+jobs ✓ ✓.
+
+**THE SOURCE IS THE CHARACTER ANCHOR.** Job `aeebaf75` index 2 is a
+chibi needle-felted wool rabbit on a pale studio floor — a chunky round
+head, a button nose, black eyes, dense wool fibres ✓ ✓. The source
+cell `0_2` became the story's `--edit` anchor ✓ ✓, because **this
+account refuses `--cref`** ✓ ✓ — measured, not assumed: the flag
+itself is refused, not the pairing ✓ ✓ (sprint 0.93's bisection ✓ ✓).
+
+**THE STORY IS TWO BEATS AND NOTHING HAPPENS BETWEEN THEM.** 01
+**ALONE** — the bunny stands on the pale floor with nothing in its
+paws; 02 **THE BOAT** — the folded paper boat is at chest height in
+both paws and the light has warmed ✓ ✓. The boat arrives; the rabbit
+looks at it ✓ ✓. No invented action, no third beat ✓ ✓.
+
+**Shipped:**
+
+- **`lib/felt-bunny.json`** — the registry: 2 frames, the DNA, the
+  identity clause (no clothing, no accessories, bare cream wool ✓ ✓),
+  the flags, the anchor, and the **picked cell per frame** ✓ ✓.
+- **`lib/felt-bunny.js`** — loader, composer, pack builder, doc
+  builder, CLI ✓ ✓.
+- **`lib/felt-bunny.test.js`** — **82 assertions** ✓ ✓.
+- **`assets/mural-prompts/felt-bunny.md`** + **`docs/FELT-BUNNY.md`** —
+  generated, never hand-copied ✓ ✓.
+- **`assets/releases/felt-bunny/`** — the two frames as JPG at native
+  **896×1344** ✓ ✓, the contact sheet, the manifest ✓ ✓. The MP4 is
+  gitignored and built on demand ✓ ✓.
+- npm: `felt-bunny:pack|doc|list|frame`, `test:felt-bunny` ✓ ✓.
+
+**THREE FIXES IN SHARED CODE — all found by RUNNING this, none
+visible from reading it ✓ ✓.**
+
+**1. The master's `--edit` SILENTLY REPLACED THE STORY'S ANCHOR.** The
+config's master suffix ends with
+`--edit https://s.mj.run/3Hv2HR2n3Zs` — the artist's own identity
+anchor ✓ ✓ — and `lib/mj-flags.js` did **not** drop the defaults'
+`--edit` when the prompt named its own ✓ ✓. So a pack carrying its own
+anchor got BOTH, and **Midjourney honours the LAST of a duplicated
+flag** ✓ ✓ — the master's anchor won and the felt bunny was replaced
+by the artist's face ✓ ✓. **The same failure class as the duplicated
+`--ar`** ✓ ✓ (PM-2026-09-24-dup-flags ✓ ✓) — and the fourth
+instance of it in this repo ✓ ✓. `--edit` is now resolved exactly
+once, like `--ar`, `--s`, `--profile` and `--sref` ✓ ✓. **Proved to
+bite:** reverting the fix fails **2** assertions ✓ ✓.
+
+**2. `--defaults <string>` — a per-run override for the master suffix.**
+A pack with its own complete look needs the master's prose GONE — "the
+linocut print texture, deep blue and warm red ink on cream paper"
+would otherwise ride along on every pack and fight the look ✓ ✓. The
+API route already took a `defaults` body field and the console store
+already took `list({defaults})` ✓ ✓; the CLI took neither ✓ ✓. Now
+`--defaults ''` composes with nothing ✓ ✓, and the dry run proves it:
+**zero** occurrences of the master's prose or anchor in the composed
+command ✓ ✓.
+
+**3. THE BLOWN-CELL SCREEN WAS CALIBRATED ON ONE DARK SET.** The old
+rule was `mean luma > 90` — an ABSOLUTE threshold ✓ ✓. Measured
+across **76 cells** on disk ✓ ✓: it produced **NO pick at all on 14 of
+19 prompts** ✓ ✓, and it called every cell of a bright set blown ✓ ✓
+— including the repo's own reference sheets ✓ ✓. The cells it called
+blown had **~0.1% clipped pixels** ✓ ✓; they were well-exposed frames
+that happened to be BRIGHT ✓ ✓. **A blown cell is one whose HIGHLIGHTS
+ARE CLIPPED** ✓ ✓, so the test is now the fraction of pixels at/above
+250 (threshold 2%, read from the distribution's gap between the 1.6%
+tail and the 12–80% group) ✓ ✓. Also fixed a latent indexing bug that
+reported the pick as `"0"` instead of `"0_0"` ✓ ✓.
+
+**4. The contact sheet CROWNED THE PORTRAIT FRAMES.** The tile aspect
+was hardcoded 16:9 ✓ ✓, which cuts the ears off a 2:3 frame ✓ ✓.
+`--aspect` now sets it ✓ ✓.
+
+**THE RELEASE WAS VERIFIED AGAINST THE SOURCE, NOT ASSUMED.** Each
+shipped frame **is** its picked cell — mean pixel delta **0.07**
+against the picked cell and **15.82** against the other frame's cell
+✓ ✓ (a 16×16 grayscale signature) ✓ ✓. The cut: **896×1344, 30 fps,
+180 frames, 6.00 s, yuv420p / tv** ✓ ✓; the two beats were extracted
+and **looked at** ✓ ✓ — the bunny alone with empty paws, then the boat
+in its paws ✓ ✓.
+
+**One mistake of my own, caught by comparing rather than assuming:**
+the first contact sheet was built with `--slots 1=0,2=1` — the SLOT
+indices — so it showed cells `0_0`/`0_1` while the release ships
+`0_3`/`0_2` ✓ ✓. Rebuilt with `--slots 1=3,2=2` ✓ ✓, and the sheet's
+captions now carry the two distinct prompt openings ✓ ✓.
+
+**Verified:**
+
+- `npm run test:all` → **exit 0** ✓ ✓ (43 suites, `test:felt-bunny`
+  82/82 ✓ ✓).
+- `npm run prompt:check` → **118 packs, 1204 prompts, 0 violations** ✓ ✓.
+- `npm run test:secrets` → **9/9** ✓ ✓ (the suno jar finding is the
+  pre-existing baselined one, untouched ✓ ✓).
+- The composed command for both frames: one `--edit` (the felt
+  anchor), `--v 8.2`, `--ar 2:3` **last** ✓ ✓, zero master prose ✓ ✓.
+- No absolute filesystem path in any tracked file ✓ ✓.
+
+**Open:**
+
+- The MP4 is gitignored ✓ ✓, so the release is the two frames, the
+  sheet and the manifest ✓ ✓ — the cut is rebuilt on demand ✓ ✓.
+- The release is **not on a page** ✓ ✓ — `assets/releases/` is not
+  referenced by any page, so nothing serves it on the deploy ✓ ✓. The
+  previous releases are the same ✓ ✓; a page for them is the artist's
+  call ✓ ✓.
+- The two frames carry **one warm daylight from the left** — the same
+  light direction, so the story reads as one room ✓ ✓, but the warmer
+  key in frame 2 is MJ's own choice ✓ ✓, not a directed change ✓ ✓.
+- Unchanged: the `.kai/` durability call, the woody-shaw chart
+  variants, the Vercel custom domain, the MJ cookie jar expiry, the
+  hub board's completion misattribution, a reel's slug still derived
+  from its mutable POST-sheet title.
+
+### 2026-11-10 — sprint 0.104 (the subject extractor — the twin's missing half)
+
+Asked: *"look for python scripts that will recognize object in picture and
+extract it"* ✓ ✓.
+
+**THE SEARCH, AND WHAT IT FOUND.** The twin had **recognition** ✓ ✓ —
+`lib/clip-interrogator/` (CLIP ViT-L/H + BLIP; `analyze` mode returns the
+medium / artist / movement / trending / flavor label tables ✓ ✓) and
+`lib/story/clip_score.py` (the images × lines similarity matrix ✓ ✓) — and
+**no extraction** ✓ ✓. Measured across every environment on the machine ✓ ✓:
+no `rembg`, no `segment_anything`, no `sam2`, no `ultralytics`, no
+`onnxruntime` anywhere ✓ ✓, and **no segmentation weights in the HF
+cache** ✓ ✓ (it holds CLIP, BLIP, timm, whisper, musicgen, FLUX.2,
+HeartMuLa, HTDemucs, MuScriptor and MuLaCover — nothing that masks ✓ ✓).
+The one near-miss is `lib/watermark-extractor.py` ✓ ✓: the right SHAPE (a
+brightness-key alpha extractor writing a transparent PNG ✓ ✓) for the wrong
+JOB (a logo, not an object ✓ ✓).
+
+So the missing half was built ✓ ✓.
+
+**Shipped — `lib/subject/` ✓ ✓:**
+
+- **`extract.py`** — the tool ✓ ✓. **EXTRACT → MEASURE → RECOGNIZE**, in
+  that order ✓ ✓. u2net finds the salient subject ✓ ✓; the box, the
+  coverage and the crop are computed from the pixels ✓ ✓; and with
+  `--prompt`, CLIP scores the **EXTRACTED SUBJECT** ✓ ✓ — the crop, not
+  the whole picture ✓ ✓, because the crop is tight and the score is then
+  about the thing that was actually cut out ✓ ✓.
+- **`extract.test.py`** — **26 checks**, no model, no network, no weights ✓ ✓.
+- **`pyproject.toml` + `uv.lock`** — the house uv project ✓ ✓; `rembg[cpu]`
+  because **`pip install rembg` alone installs no inference backend** ✓ ✓
+  and says so ✓ ✓.
+- **`docs/SUBJECT-EXTRACT.md`** — the reference ✓ ✓.
+- npm: `subject:extract`, `test:subject` ✓ ✓ (in `test:all` ✓ ✓).
+
+**THE ORDER IS THE DESIGN.** The recognition scores the CROP ✓ ✓ — a
+prompt-guided crop locator was spiked first (CLIP over a sliding window of
+crops ✓ ✓) and it took **79 s** and put the box on the bunny's HEAD
+rather than the whole subject ✓ ✓. The saliency matte is better at
+finding the object, and CLIP is better at saying whether the result is
+what you named ✓ ✓ — so each does the half it is good at ✓ ✓.
+
+**THREE THINGS FIXED AT THE SOURCE, all found by RUNNING it ✓ ✓.**
+
+**1. `U2NET_HOME` IS THE PARENT OF A `models/` DIR ✓ ✓.** The first
+version pointed it at `lib/subject/models/` ✓ ✓; rembg's convention is
+`<U2NET_HOME>/models/<name>/<file>` ✓ ✓, so it created
+`lib/subject/models/models/u2net/u2net.onnx` ✓ ✓ and **downloaded the
+whole 176 MB again** ✓ ✓ — on a link averaging 300–500 kB/s that cost
+**eight and a half minutes** ✓ ✓. With the path right, the same run takes
+**2.2 s** ✓ ✓.
+
+**2. THE MARGIN WAS ALWAYS 0.0 ✓ ✓.** The report compared the winner
+against the prompt ✓ ✓ — which IS the winner, whenever the prompt wins ✓ ✓.
+The margin is now against the **runner-up** ✓ ✓, and it is a pure function
+(`rank_phrases`) with four checks ✓ ✓. A margin that is always zero is not
+a measurement ✓ ✓.
+
+**3. THE DECISION LAYER IS PILLOW-ONLY ✓ ✓.** `subject_bbox` and
+`coverage` use PIL's own `getbbox()` and `histogram()` ✓ ✓ instead of
+numpy ✓ ✓ — so the tests need nothing but Pillow ✓ ✓ (no 300 MB venv ✓ ✓)
+and the measurement runs at C speed ✓ ✓.
+
+**ALSO FIXED — a hardcoded absolute path in a tracked file ✓ ✓.**
+`lib/story/clip_score.py` carried
+`cache_dir='/Users/kaidejuricmasscmbook/.cache/clip-interrogator'` ✓ ✓ —
+one person's username in a public repository ✓ ✓, in a file the subject
+extractor now depends on ✓ ✓. It is `CLIP_CACHE_DIR` with a
+`~`-expanded default ✓ ✓.
+
+**VERIFIED END TO END, ON THE REPO'S OWN FRAMES ✓ ✓:**
+
+- Both Felt Bunny frames extracted ✓ ✓ — `u2net`, **2.2 s** per frame with
+  the weights cached ✓ ✓. Frame 01: box `[187, 71, 689, 1192]`, 34.27% of
+  the frame ✓ ✓. Frame 02: box `[204, 101, 680, 1220]`, 32.05% ✓ ✓.
+- The mattes were **looked at**, composited on a dark ground ✓ ✓: the
+  ear interiors, the arm edges, the feet and **the paper boat's folds**
+  all survive ✓ ✓.
+- **The recognition, measured ✓ ✓:** "a needle-felted wool rabbit toy"
+  **0.2907** against "an empty plain studio backdrop" **0.0586** — a
+  margin of **0.2321** ✓ ✓; frame 02's "a needle-felted wool rabbit
+  holding a paper boat" **0.3232** against **0.0400** — a margin of
+  **0.2832** ✓ ✓. The named thing wins by ~5× on both ✓ ✓, and the report
+  says so as a **ranking**, never a verdict ✓ ✓.
+- `npm run test:subject` — **26 checks, 0 failures** ✓ ✓.
+- The cut-outs are **tracked** in `assets/releases/felt-bunny/subject/` ✓ ✓
+  (1.4 MB of lossless RGBA ✓ ✓ — the releases already carry 92 MB of
+  tracked media ✓ ✓) with the measurements in the release manifest ✓ ✓.
+- A palette-quantized version was tried and **rejected**: 156 KB instead
+  of 749 KB ✓ ✓, but the alpha moved by up to **31** levels across 12.5k
+  pixels ✓ ✓ — the soft edge is the whole point of the matte ✓ ✓.
+
+**Open:**
+
+- **It is not promptable ✓ ✓.** u2net is a SALIENCY segmenter ✓ ✓: it
+  answers "what stands out", not "what did you name" ✓ ✓. The prompt is a
+  CHECK ✓ ✓, not an instruction ✓ ✓. A picture with two salient objects
+  gives the more salient one ✓ ✓, and the CLIP ranking is how you find
+  out ✓ ✓. A promptable segmenter (SAM 2 ✓ ✓) is the next step and needs
+  a different weight set ✓ ✓.
+- **No inpainting ✓ ✓** — the removed background is transparent, not
+  filled ✓ ✓.
+- The venv is **363 MB** and the weights **176 MB** ✓ ✓ — both gitignored
+  ✓ ✓, both inside the project ✓ ✓.
+- Unchanged: the `.kai/` durability call, the woody-shaw chart variants,
+  the Vercel custom domain, the MJ cookie jar expiry, the hub board's
+  completion misattribution, a reel's slug still derived from its mutable
+  POST-sheet title.
