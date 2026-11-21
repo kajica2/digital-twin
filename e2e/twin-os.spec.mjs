@@ -276,7 +276,53 @@ async function main() {
         'with no state file the panel says how to make the counters real');
     }
 
-    // --- 5b. Storefront — the one front door for finished work ---
+    // --- 5b. Media — the shelf, as a redacted manifest ---
+    //
+    // The library is local; only its manifest travels. The manifest must
+    // carry no absolute path — it is fetched by a browser, and a path
+    // in it leaks the author's filesystem shape.
+    const media = await page.evaluate(() => ({
+      hasSection: !!document.querySelector('[data-media]'),
+      loadingHidden: document.querySelector('[data-media-loading]')?.hidden ?? false,
+      emptyHidden: document.querySelector('[data-media-empty]')?.hidden ?? false,
+      gridHidden: document.querySelector('[data-media-grid]')?.hidden ?? false,
+      cards: document.querySelectorAll('[data-media-card]').length,
+      firstName: (document.querySelector('[data-media-card] .media-name')?.textContent || '').trim(),
+      firstMeta: (document.querySelector('[data-media-card] .media-meta')?.textContent || '').trim(),
+    }));
+    assert(media.hasSection, 'the Twin panel has a Media section');
+    // Exactly one state is visible — loading, empty, or the grid.
+    const visibleStates = [!media.loadingHidden, !media.emptyHidden, !media.gridHidden].filter(Boolean).length;
+    assert(visibleStates === 1,
+      `exactly one media state is visible (got ${visibleStates}: loading=${!media.loadingHidden}, empty=${!media.emptyHidden}, grid=${!media.gridHidden})`);
+
+    const manifestResp = await fetch(`${BASE}/data/twin/media-manifest.json`).catch(() => null);
+    const manifestExists = !!manifestResp && manifestResp.status === 200;
+    if (manifestExists) {
+      const raw = await manifestResp.text();
+      assert(!raw.includes('/Users/'),
+        'the media manifest carries no absolute home path');
+      const manifest = JSON.parse(raw);
+      assert(Array.isArray(manifest.clips),
+        'the media manifest carries a clips array');
+      if (manifest.clips.length) {
+        assert(media.cards === manifest.clips.length,
+          `the grid shows every clip (${media.cards} vs ${manifest.clips.length})`);
+        assert(!media.gridHidden, 'the grid is visible when there are clips');
+        assert(media.firstName === manifest.clips[0].name,
+          `the first card names the first clip (${media.firstName} vs ${manifest.clips[0].name})`);
+        assert(media.firstMeta.length > 0, 'the first card carries its measurements');
+      } else {
+        assert(!media.emptyHidden, 'an empty manifest shows the empty state');
+      }
+    } else {
+      // No manifest: the empty state with its instructions, not an error.
+      assert(!media.emptyHidden,
+        'with no manifest the Media section shows its empty state');
+      assert(media.cards === 0, 'with no manifest there are no clip cards');
+    }
+
+    // --- 5c. Storefront — the one front door for finished work ---
     const store = await page.evaluate(() => {
       const g = document.querySelector('[data-store-gumroad]');
       const m = document.querySelector('[data-store-marketplace]');

@@ -443,6 +443,59 @@ def extract(clip, out_dir, fps=1.0, start=None, duration=None, library=CLIPS_DIR
 # cli
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+# manifest — the shelf, redacted, for the web
+# --------------------------------------------------------------------------
+
+# The fields the browser is allowed to see. Everything else is dropped —
+# including the absolute source path, which is the one that leaks the
+# author's filesystem shape into a file a browser downloads.
+MANIFEST_FIELDS = ('name', 'duration_s', 'width', 'height', 'fps', 'v_codec',
+                    'audio', 'bytes', 'sha256', 'added_at')
+
+
+def build_manifest(records):
+    """The shelf, as the browser may see it.
+
+    A clip's NAME is kept — it is what the operator calls the clip, and
+    without it the list is a row of durations with nothing to tell them
+    apart. Everything else that could describe WHERE the clip lives is
+    dropped.
+
+    The absolute path is the thing that matters: `source` is recorded as
+    an absolute path when `--keep-abspath` was used, and it is also
+    absolute in the `file` field's directory. A manifest is served to a
+    browser, so it must not carry the author's home directory.
+    """
+    out = []
+    for record in records:
+        row = {}
+        for field in MANIFEST_FIELDS:
+            if field in record and record[field] is not None:
+                row[field] = record[field]
+        # The name is the clip's own basename — never its path.
+        name = row.get('name') or os.path.basename(str(record.get('file', '')))
+        row['name'] = os.path.basename(name)
+        # 'file' is the library-relative path and is safe; 'source' is not.
+        if record.get('file'):
+            row['file'] = os.path.basename(str(record['file']))
+        out.append(row)
+    return {'generatedAt': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
+            'clips': out}
+
+
+def write_manifest(records, manifest_path):
+    """Write the manifest. Atomic, like the index."""
+    manifest = build_manifest(records)
+    os.makedirs(os.path.dirname(os.path.abspath(manifest_path)), exist_ok=True)
+    tmp = manifest_path + '.tmp'
+    with open(tmp, 'w') as handle:
+        json.dump(manifest, handle, indent=2, sort_keys=True)
+        handle.write('\n')
+    os.replace(tmp, manifest_path)
+    return manifest
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument('--dest', help='the library directory (default lib/story/media)')
@@ -465,6 +518,9 @@ def build_parser():
     cut.add_argument('--fps', type=float, default=1.0, help='frames per second (default 1)')
     cut.add_argument('--start', type=float, help='start this many seconds in')
     cut.add_argument('--duration', type=float, help='take this many seconds')
+
+    man = sub.add_parser('manifest', help='write a redacted index for the web')
+    man.add_argument('--out', required=True, help='where the manifest goes')
 
     return parser
 
@@ -506,6 +562,13 @@ def main():
             frames = extract(args.clip, args.out, fps=args.fps, start=args.start,
                              duration=args.duration, library=clips, index_path=index_path)
             print('%d frames -> %s' % (len(frames), os.path.abspath(args.out)))
+            return 0
+
+        if args.command == 'manifest':
+            records = read_index(index_path)
+            manifest = write_manifest(records, os.path.abspath(args.out))
+            print('%d clip(s) -> %s' % (len(manifest['clips']), os.path.abspath(args.out)))
+            print('  the manifest carries no absolute path — it is served to a browser')
             return 0
 
     except ValueError as exc:

@@ -20,6 +20,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from media import (  # noqa: E402
+    build_manifest,
     format_duration,
     parse_fraction,
     parse_probe,
@@ -29,6 +30,7 @@ from media import (  # noqa: E402
     upsert_index,
     read_index,
     write_index,
+    write_manifest,
 )
 
 _failures = []
@@ -168,10 +170,66 @@ def test_render_list():
     check('h264' in rendered, "the codec is in the table")
 
 
+def test_manifest_redaction():
+    print("the manifest — the shelf, redacted for the browser")
+    # A record as the index holds it: the absolute source path is there
+    # when --keep-abspath was used, and the file path is library-relative.
+    records = [{
+        'name': 'relay-20261109.mp4',
+        'file': 'relay-20261109.mp4',
+        'source': '/Users/someone/Movies/relay-20261109.mp4',
+        'duration_s': 6.0,
+        'width': 1080,
+        'height': 1920,
+        'fps': 30.0,
+        'v_codec': 'h264',
+        'audio': True,
+        'bytes': 12345678,
+        'sha256': 'a' * 64,
+    }]
+    manifest = build_manifest(records)
+    text = json.dumps(manifest)
+
+    check('/Users/' not in text,
+          "the manifest carries no absolute home path")
+    check('source' not in manifest['clips'][0],
+          "the source path is not in the clip record at all")
+    eq(manifest['clips'][0]['name'], 'relay-20261109.mp4',
+       "the clip keeps its name")
+    eq(manifest['clips'][0]['width'], 1080, "the width survives")
+    eq(manifest['clips'][0]['duration_s'], 6.0, "the duration survives")
+    check('generatedAt' in manifest, "the manifest says when it was written")
+
+    # A path smuggled into the name is stripped to its basename.
+    sneaky = build_manifest([{'name': '/Users/someone/Movies/secret.mp4',
+                               'file': '/Users/someone/Movies/secret.mp4'}])
+    check('/Users/' not in json.dumps(sneaky),
+          "a path in the name is stripped to its basename")
+    eq(sneaky['clips'][0]['name'], 'secret.mp4',
+       "the basename is what survives")
+
+    # An empty library is an empty manifest, not an error.
+    empty = build_manifest([])
+    eq(len(empty['clips']), 0, "an empty shelf makes an empty manifest")
+
+    # And the file is written atomically, like the index.
+    tmp = tempfile.mkdtemp()
+    try:
+        out = os.path.join(tmp, 'nested', 'manifest.json')
+        written = write_manifest(records, out)
+        check(os.path.exists(out), "the manifest file is written")
+        on_disk = json.loads(open(out).read())
+        eq(len(on_disk['clips']), 1, "the written manifest has the clip")
+        check('/Users/' not in open(out).read(),
+              "the written file carries no absolute path")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     for test in (test_slug, test_source_label, test_parse_fraction,
                  test_parse_probe, test_index_round_trip, test_duration_format,
-                 test_render_list):
+                 test_render_list, test_manifest_redaction):
         test()
     print()
     if _failures:

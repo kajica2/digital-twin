@@ -278,7 +278,9 @@
     "test:kisna-soba-lyrics": "node lib/kisna-soba-lyrics.test.js",
     "test:agents-md-budget": "node lib/agents-md-budget.test.js",
     "twin:state": "python3 tools/twin-state.py",
-    "test:twin-state": "python3 lib/twin-state.test.py"
+    "test:twin-state": "python3 lib/twin-state.test.py",
+    "media:manifest": "python3 lib/story/media.py manifest --out data/twin/media-manifest.json",
+    "media:list": "python3 lib/story/media.py list"
   },
   "dependencies": {
     "puppeteer": "^25.15.0"

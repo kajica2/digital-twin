@@ -802,6 +802,46 @@
       letter-spacing: 0.04em;
     }
 
+    /* Media — the shelf of clips. A grid of cards, each with the clip's
+       name and what the probe measured about it. The library itself is
+       local; this is the index of it. */
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .media-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      padding: 12px 14px;
+    }
+    .media-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--ink);
+      word-break: break-all;
+      margin-bottom: 6px;
+    }
+    .media-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--fg-mute);
+      letter-spacing: 0.02em;
+    }
+    .media-empty, .media-loading {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--fg-mute);
+      max-width: 620px;
+    }
+    .media-empty code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--primary);
+    }
+
     /* Storefront — one front door for finished work. Not a tool, so it
        lives in the Twin panel as its own block rather than as a card in
        the Songs panel's tools grid. */
@@ -1227,7 +1267,9 @@
           <div>
             <div class="panel-kicker">panel 03 · twin</div>
             <h1 class="panel-h1">The runtime, at a glance.</h1>
-            <p class="panel-sub">Three live counters — agents running, events today, spend — surfaced from the orchestrator. Sprint 1 is the shell; the live numbers arrive when the indexer + scheduler land.</p>
+            <p class="panel-sub">Three counters, measured off this machine — the
+            launchd agents that are loaded right now, what happened today, and what the
+            credits ledger says. Below them, the shelf of clips the twin owns.</p>
           </div>
         </div>
 
@@ -1254,6 +1296,23 @@
           <code>tools/twin-state.py</code> — run it to refresh. Until then the
           numbers are unknown, not zero.
         </p>
+
+        <!-- MEDIA — the shelf of clips the twin owns -->
+        <div class="panel-section" style="margin-top:28px" data-media>
+          <h2>Media</h2>
+          <p class="lede">The clips the twin has ingested — each one probed once and
+            recorded by content hash. The library itself is local; this is the
+            redacted index of it.</p>
+
+          <div class="media-loading" data-media-loading>Reading the manifest…</div>
+          <div class="media-empty" data-media-empty hidden>
+            <p>No clips on the shelf yet. Ingest one with
+              <code>python3 lib/story/media.py ingest &lt;file&gt;</code>, then write
+              the manifest with
+              <code>python3 lib/story/media.py manifest --out data/twin/media-manifest.json</code>.</p>
+          </div>
+          <div class="media-grid" data-media-grid hidden></div>
+        </div>
 
         <!-- STOREFRONT — where the twin's finished work goes -->
         <div class="panel-section" style="margin-top:28px" data-storefront>
@@ -2044,6 +2103,71 @@
         // and the note explains how to make them real. They do NOT
         // become zeros.
         if (note) note.hidden = false;
+      });
+  })();
+
+  /* ===========================================================
+     MEDIA — the shelf, as a redacted manifest
+
+     lib/story/media.py owns the library; this reads the manifest it
+     writes. The manifest carries no absolute path — the library is
+     local and only its index travels.
+
+     Three states, like the Songs panel: loading, empty, and the
+     shelf. A missing manifest is the EMPTY state, not an error and
+     not a lie: the shelf may well be empty.
+     =========================================================== */
+  (function () {
+    const MANIFEST_URL = '../../data/twin/media-manifest.json';
+    const loading = document.querySelector('[data-media-loading]');
+    const empty = document.querySelector('[data-media-empty]');
+    const grid = document.querySelector('[data-media-grid]');
+    if (!loading || !empty || !grid) return;
+
+    function show(node) {
+      [loading, empty, grid].forEach(n => { if (n) n.hidden = (n !== node); });
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function duration(seconds) {
+      if (!seconds && seconds !== 0) return '—';
+      const m = Math.floor(seconds / 60);
+      const s = Math.round(seconds % 60);
+      return m + ':' + String(s).padStart(2, '0');
+    }
+
+    function metaFor(clip) {
+      const bits = [];
+      if (clip.width && clip.height) bits.push(clip.width + '×' + clip.height);
+      if (clip.duration_s !== undefined) bits.push(duration(clip.duration_s));
+      if (clip.v_codec) bits.push(clip.v_codec);
+      if (clip.fps) bits.push(Math.round(clip.fps) + ' fps');
+      return bits.join(' · ');
+    }
+
+    fetch(MANIFEST_URL + '?_=' + Date.now(), { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(manifest => {
+        const clips = (manifest && manifest.clips) || [];
+        if (!clips.length) { show(empty); return; }
+        grid.innerHTML = clips.map(clip => (
+          '<div class="media-card" data-media-card>' +
+            '<div class="media-name">' + escapeHtml(clip.name || '?') + '</div>' +
+            '<div class="media-meta">' + escapeHtml(metaFor(clip)) + '</div>' +
+          '</div>'
+        )).join('');
+        show(grid);
+      })
+      .catch(() => {
+        // No manifest. The shelf may be empty, or the manifest may not
+        // have been written yet — either way, the EMPTY state with its
+        // instructions is the honest thing to show.
+        show(empty);
       });
   })();
 </script>
