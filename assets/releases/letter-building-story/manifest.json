@@ -1,0 +1,71 @@
+{
+  "title": "Letter Building — five frames, the story of its making",
+  "sourceJob": "c36de5d9-0c58-430c-8587-59dd9e8c627b",
+  "sourceUrl": "https://www.midjourney.com/jobs/c36de5d9-0c58-430c-8587-59dd9e8c627b?index=0",
+  "pack": "assets/mural-prompts/letter-building-story-5.md",
+  "flags": "--ar 4:3 --v 8.2",
+  "cellsPickedBy": "eye (tools/all-cells-sheet.js) — the luma screen refuses every cell on light paper",
+  "note": "A STORY, not a set of variations: the same letter-shaped building on the same drafting sheet, at five moments of its making. The subject never changes and the sheet never changes; only the state of the building advances.",
+  "frames": [
+    {
+      "frame": 1,
+      "beat": "the site is marked out; nothing is built yet",
+      "opening": "A marked-out site plan on light beige background paper",
+      "file": "01.webp",
+      "cell": "0_0",
+      "taskId": "b1aab561-9c8c-476e-bb75-3e1e4e1e37c5",
+      "jobType": "v8-2_diffusion",
+      "aspect": "4:3",
+      "size": "1232x928",
+      "prompt": "A marked-out site plan on light beige background paper, the footprint of a letter-shaped building drawn in white lines on the ground plane, elevation marks and dimension chains beside it, nothing built yet, crosshair circles at the corners, fine grid lines, a solid orange rectangular label at the lower right  --v 8.2 --ar 4:3"
+    },
+    {
+      "frame": 2,
+      "beat": "the frame goes up, still naked",
+      "opening": "Bare white steel beams rising into the air on light beige background paper",
+      "file": "02.webp",
+      "cell": "0_0",
+      "taskId": "41562815-207c-453b-a119-224b67159727",
+      "jobType": "v8-2_diffusion",
+      "aspect": "4:3",
+      "size": "1232x928",
+      "prompt": "Bare white steel beams rising into the air on light beige background paper, the frame of a letter-shaped building standing unfinished with no cladding, thin hard black shadow on the sheet, technical drafting annotation over the drawing, crosshair circles at the corners, fine grid lines, a solid orange rectangular label at the lower right  --v 8.2 --ar 4:3"
+    },
+    {
+      "frame": 3,
+      "beat": "the platforms and stairwells go in",
+      "opening": "Stepped platforms and stairwells cut into the flanks of a half-built letter-shaped building",
+      "file": "03.webp",
+      "cell": "0_0",
+      "taskId": "993ebd47-b3c7-48da-ae12-bfca3b96a563",
+      "jobType": "v8-2_diffusion",
+      "aspect": "4:3",
+      "size": "1232x928",
+      "prompt": "Stepped platforms and stairwells cut into the flanks of a half-built letter-shaped building on light beige background paper, open framework of exposed white beams still showing through, deep indigo shadow faces against bright orange lit faces, technical drafting annotation over the sheet, crosshair circles at the corners, fine grid lines, a solid orange rectangular label at the lower right  --v 8.2 --ar 4:3"
+    },
+    {
+      "frame": 4,
+      "beat": "the cladding goes on; the letter turns solid",
+      "opening": "Bright orange cladding panels being fitted over a white structural frame",
+      "file": "04.webp",
+      "cell": "0_0",
+      "taskId": "8f57a502-f807-46c6-b246-90862ba78fbc",
+      "jobType": "v8-2_diffusion",
+      "aspect": "4:3",
+      "size": "1232x928",
+      "prompt": "Bright orange cladding panels being fitted over a white structural frame on light beige background paper, rows of small windows going into a letter-shaped building as its shape turns solid, deep indigo shadow sides, hard black shadows on the sheet, technical drafting annotation, crosshair circles at the corners, fine grid lines, a solid orange rectangular label at the lower right  --v 8.2 --ar 4:3"
+    },
+    {
+      "frame": 5,
+      "beat": "it is finished, and the whole letter reads at once",
+      "opening": "The finished letter-shaped building standing solid on light beige background paper",
+      "file": "05.webp",
+      "cell": "0_3",
+      "taskId": "0d262013-a673-4b85-9257-558f4b7f1cc8",
+      "jobType": "v8-2_diffusion",
+      "aspect": "4:3",
+      "size": "1232x928",
+      "prompt": "The finished letter-shaped building standing solid on light beige background paper, the whole letter legible at once, high contrast bright orange and deep indigo, white structural detail lines and hard black shadows, technical drafting annotation over the sheet, crosshair circles at the corners, fine grid lines, a solid orange rectangular label at the lower right  --v 8.2 --ar 4:3"
+    }
+  ]
+}
