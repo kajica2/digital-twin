@@ -81,6 +81,14 @@ jobs:
       - name: Install e2e dependencies
         run: cd e2e && npm install
 
+      # The media-set spec renders real video through the render server,
+      # which shells out to SYSTEM ffmpeg. The ubuntu runner image does
+      # not carry it, and without it the spec's Part B (the whole server
+      # half) cannot run — so the binary is installed here rather than
+      # discovering it in the test step.
+      - name: Install ffmpeg (the render server needs the real binary)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Prompt lint — no prompt may name the subject's race
         run: node lib/prompt-lint.js
 
@@ -249,6 +257,14 @@ jobs:
             cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node tools-instagram.spec.mjs
             kill $SERVER_PID 2>/dev/null || true
           fi
+
+          # The media-set spec spawns ITS OWN server on its own port
+          # (the render server, with its metered credits), so it runs the
+          # same in both modes — the deployed URL has no render API to
+          # test. It was written but never wired in, which meant the
+          # whole render path had no CI coverage at all.
+          cd "$GITHUB_WORKSPACE/e2e" && node media-set.spec.mjs
+
           echo "(watcher specs are filesystem-only and require a live chart-watcher LaunchAgent + mscore, neither of which exists on Linux CI runners. Run locally via npm run test:watcher && npm run test:songs-watcher. The watcher.spec.mjs + songs-watcher.spec.mjs files exist in e2e/ for that purpose.)"
 
       - name: Upload screenshots on failure

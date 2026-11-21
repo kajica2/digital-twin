@@ -280,7 +280,8 @@
     "twin:state": "python3 tools/twin-state.py",
     "test:twin-state": "python3 lib/twin-state.test.py",
     "media:manifest": "python3 lib/story/media.py manifest --out data/twin/media-manifest.json",
-    "media:list": "python3 lib/story/media.py list"
+    "media:list": "python3 lib/story/media.py list",
+    "e2e:media-set": "cd e2e && CHROME_PATH=\"${CHROME_PATH:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}\" node media-set.spec.mjs"
   },
   "dependencies": {
     "puppeteer": "^25.15.0"
