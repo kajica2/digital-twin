@@ -1231,23 +1231,29 @@
           </div>
         </div>
 
-        <div class="twin-grid">
-          <div class="twin-stat">
+        <div class="twin-grid" data-twin-stats>
+          <div class="twin-stat" data-stat-from="agents">
             <div class="stat-label">agents running</div>
-            <div class="stat-value">3</div>
-            <div class="stat-sub">scanner · indexer · notifier</div>
+            <div class="stat-value" data-stat-value>—</div>
+            <div class="stat-sub" data-stat-sub>launchd, right now</div>
           </div>
-          <div class="twin-stat">
+          <div class="twin-stat" data-stat-from="events">
             <div class="stat-label">events today</div>
-            <div class="stat-value">8</div>
-            <div class="stat-sub">commits · deploys · alerts</div>
+            <div class="stat-value" data-stat-value>—</div>
+            <div class="stat-sub" data-stat-sub>commits · deploys · alerts</div>
           </div>
-          <div class="twin-stat">
+          <div class="twin-stat" data-stat-from="spend">
             <div class="stat-label">spent (so far)</div>
-            <div class="stat-value">$0.04</div>
-            <div class="stat-sub">3 subagent runs, all under $0.02</div>
+            <div class="stat-value" data-stat-value>—</div>
+            <div class="stat-sub" data-stat-sub>the credits ledger</div>
           </div>
         </div>
+
+        <p class="lede" style="margin-top:14px" data-twin-state-note hidden>
+          The counters read <code>data/twin/state.json</code>. It is written by
+          <code>tools/twin-state.py</code> — run it to refresh. Until then the
+          numbers are unknown, not zero.
+        </p>
 
         <!-- STOREFRONT — where the twin's finished work goes -->
         <div class="panel-section" style="margin-top:28px" data-storefront>
@@ -1279,9 +1285,9 @@
     <span class="sep">·</span>
     <span class="live">local</span>
     <span class="spacer"></span>
-    <span><strong>0.4¢</strong> spent</span>
+    <span data-foot="spend"><strong>—</strong> spent</span>
     <span class="sep">·</span>
-    <span>8 events today</span>
+    <span data-foot="events">— events today</span>
   </footer>
 
 </div>
@@ -1965,6 +1971,80 @@
       input.value = '';
       input.focus();
     });
+  })();
+
+  /* ===========================================================
+     TWIN STATE — the three counters, read from the machine
+
+     The counters used to be typed into the markup: "3", "8",
+     "$0.04". They were a picture of the twin on the day the page
+     was written, and they could not change — which is the failure
+     mode a counter is supposed to have.
+
+     Now they are read from data/twin/state.json, which
+     tools/twin-state.py measures off the machine (launchctl, git,
+     the credits ledger).
+
+     THE RULE: a missing file means UNKNOWN, not ZERO. A counter
+     that reads "0 agents running" when the file is absent is
+     telling the operator something false, and false is worse than
+     missing. So the value stays "—" and the note says why.
+     =========================================================== */
+  (function () {
+    const STATE_URL = '../../data/twin/state.json';
+    const cards = Array.from(document.querySelectorAll('.twin-stat[data-stat-from]'));
+    const note = document.querySelector('[data-twin-state-note]');
+    if (!cards.length) return;
+
+    function setCard(from, value, sub) {
+      const card = cards.find(c => c.dataset.statFrom === from);
+      if (!card) return;
+      const v = card.querySelector('[data-stat-value]');
+      const s = card.querySelector('[data-stat-sub]');
+      if (v) v.textContent = value;
+      if (s && sub) s.textContent = sub;
+    }
+
+    // The footer's two numbers come from the same file, so they can
+    // never disagree with the cards above them.
+    function setFooter(from, text) {
+      const el = document.querySelector('[data-foot="' + from + '"]');
+      if (el) el.textContent = text;
+    }
+
+    function render(state) {
+      const a = state.agents || {};
+      const e = state.events || {};
+      const s = state.spend || {};
+
+      setCard('agents',
+        String(a.count === undefined ? '—' : a.count),
+        a.available === false ? 'not measurable here'
+          : (a.names && a.names.length ? a.names.map(n => n.split('.').pop()).join(' · ')
+                                       : 'launchd, right now'));
+      setCard('events',
+        String(e.count === undefined ? '—' : e.count),
+        e.source ? 'commits · ' + e.commits + ' · boot ' + e.bootLines : 'commits · deploys · alerts');
+      setCard('spend',
+        s.usd === undefined ? '—' : '$' + Number(s.usd).toFixed(2),
+        s.available === false ? 'no ledger yet' : (s.credits + ' credits · the ledger'));
+
+      setFooter('spend', (s.usd === undefined ? '—' : '$' + Number(s.usd).toFixed(2)) + ' spent');
+      setFooter('events', (e.count === undefined ? '—' : e.count) + ' events today');
+    }
+
+    fetch(STATE_URL + '?_=' + Date.now(), { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(state => {
+        render(state);
+        if (note) note.hidden = true;
+      })
+      .catch(() => {
+        // The file is missing or unreadable. The cards keep their "—"
+        // and the note explains how to make them real. They do NOT
+        // become zeros.
+        if (note) note.hidden = false;
+      });
   })();
 </script>
 </body>

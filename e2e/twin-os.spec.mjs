@@ -155,6 +155,11 @@ async function main() {
             if (/catalog[^/]*\.json/.test(url) && text.includes('404')) return;
             // data/flux/* are gitignored generated assets, not deployed.
             if (/data\/flux\//.test(url) && text.includes('404')) return;
+            // data/twin/state.json is local state — the counters the
+            // Twin panel reads. It is gitignored, so a deployed page
+            // legitimately 404s on it and the panel shows its "not wired
+            // yet" state.
+            if (/data\/twin\//.test(url) && text.includes('404')) return;
             // Some script tags reference gitignored paths (fallback behavior).
             if (text.includes('404') && text.includes('script')) return;
             consoleErrors.push(`console.error: ${text} (${url})`);
@@ -212,8 +217,64 @@ async function main() {
       `songs panel mentions npm run index-songs (in any element)`);
 
     // --- 5. Twin stats ---
-    const statCount = await page.$$eval('.twin-stat', els => els.length);
-    assert(statCount === 3, `twin panel has 3 stat cards (got ${statCount})`);
+    //
+    // The counters must come from the machine, not from the markup. A
+    // stat whose value is typed into the HTML is a picture of the twin
+    // on the day the page was written — and it cannot change, which is
+    // the failure mode a counter is supposed to have.
+    const stats = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll('.twin-stat[data-stat-from]'));
+      return {
+        count: cards.length,
+        cards: cards.map(c => ({
+          from: c.dataset.statFrom,
+          value: (c.querySelector('[data-stat-value]')?.textContent || '').trim(),
+          sub: (c.querySelector('[data-stat-sub]')?.textContent || '').trim(),
+        })),
+        noteHidden: document.querySelector('[data-twin-state-note]')?.hidden ?? true,
+        footSpend: (document.querySelector('[data-foot="spend"]')?.textContent || '').trim(),
+        footEvents: (document.querySelector('[data-foot="events"]')?.textContent || '').trim(),
+      };
+    });
+    assert(stats.count === 3, `twin panel has 3 stat cards (got ${stats.count})`);
+    assert(stats.cards.every(c => c.from),
+      'every stat card names the state it reads');
+    assert(stats.cards.every(c => c.value !== ''),
+      'every stat card has a value');
+    // A value of "0" for every card is what a hardcoded page looks
+    // like after the numbers are stripped. It must not be what a
+    // missing state file produces.
+    assert(!(stats.cards.length && stats.cards.every(c => c.value === '0')),
+      'the counters are not all zero — they are read, not typed');
+
+    // --- 5a. The state file itself ---
+    //
+    // The file is written by tools/twin-state.py. When it is missing,
+    // the panel must say "unknown", not "zero" — and that is what the
+    // em-dash is for.
+    const stateResp = await fetch(`${BASE}/data/twin/state.json`).catch(() => null);
+    const stateExists = !!stateResp && stateResp.status === 200;
+    if (stateExists) {
+      const state = await stateResp.json();
+      assert(typeof state.agents?.count === 'number',
+        `the state file carries a measured agent count (got ${state.agents?.count})`);
+      assert(typeof state.events?.count === 'number',
+        `the state file carries a measured event count (got ${state.events?.count})`);
+      // And the card must show THAT number, not some other one.
+      const agentCard = stats.cards.find(c => c.from === 'agents');
+      const eventCard = stats.cards.find(c => c.from === 'events');
+      assert(agentCard && agentCard.value === String(state.agents.count),
+        `the agents card shows the measured count (${agentCard?.value} vs ${state.agents.count})`);
+      assert(eventCard && eventCard.value === String(state.events.count),
+        `the events card shows the measured count (${eventCard?.value} vs ${state.events.count})`);
+      assert(stats.noteHidden, 'the "not wired yet" note is hidden when the state exists');
+    } else {
+      // No state file: the panel must be honest about it.
+      assert(stats.cards.every(c => c.value !== '0'),
+        'with no state file the counters are unknown, not zero');
+      assert(!stats.noteHidden,
+        'with no state file the panel says how to make the counters real');
+    }
 
     // --- 5b. Storefront — the one front door for finished work ---
     const store = await page.evaluate(() => {
