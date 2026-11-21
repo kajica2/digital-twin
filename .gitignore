@@ -234,3 +234,11 @@ lib/heartmula/.venv/
 
 # HeartMuLa generations (the released copies live in assets/releases/)
 data/heartmula/
+
+# 2D→3D tooling (Tripo SDK + the local Shap-E route).
+lib/tripo/.venv/
+lib/tripo/src/*.egg-info/
+# Shap-E's own downloader defaults to os.getcwd()/shap_e_model_cache —
+# the wrapper points it at ~/.cache/shap_e, but a direct `import shap_e`
+# from the repo root would still land here.
+shap_e_model_cache/

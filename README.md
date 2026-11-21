@@ -413,6 +413,46 @@ effect name is a crash at render time rather than a warning.
 The rendered set, the per-look cell picks and the measurement behind them
 are in `docs/MJ-LOOK-PRESETS.md`.
 
+## Run the mutator
+
+Take **one** Midjourney job and evolve it into a set of frames by moving
+it along creative axes — the camera, the scale, the light, the build
+state, the drafting overlay, the rendering material, the paper it sits
+on.
+
+```bash
+# read a source job and print the seven frames it becomes (no generations)
+node lib/mj-mutator.js --source <jobId> --count 7 --dry-run
+
+# write them as a prompt pack and submit it
+node lib/mj-mutator.js --source <jobId> --count 7 \
+    --pack assets/mural-prompts/<name>.md --submit
+```
+
+The source is the job id in the job URL:
+
+```
+https://www.midjourney.com/jobs/fc11cf6f-7edf-4c5d-afbc-cfa3284f2894?index=0
+```
+
+The algorithm, in four steps: **read** the source job's own recorded
+command (the only trustworthy record of what it ran with), **segment** its
+prose into clauses and tag each with the creative families it belongs
+to, **apply one axis** — a `rewrite` axis removes the clauses it owns and
+substitutes its mutation, an `inject` axis joins its mutation without
+touching anything — and **move the mutation to the front**, so the
+acceptance matcher can tell the frames apart.
+
+Everything an axis does not own is the source's DNA and survives verbatim.
+So a frame differs from the source in exactly **one** dimension, and any
+difference between two frames is that axis's doing.
+
+The registry is `lib/mj-mutator.json` — data, not code, so adding an
+axis is a JSON edit. The reference is `docs/MJ-MUTATOR.md`; the algorithm
+is pinned by `npm run test:mj-mutator` (53 assertions), including the
+rule that keeps the registry honest: **a rewrite must restate what it
+removes**, because a clause can carry several families at once.
+
 ## Run the Watched Man storyboard
 
 A twelve-frame storyboard registry — `lib/watched-man.json` — built

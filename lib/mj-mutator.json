@@ -1,0 +1,72 @@
+{
+  "_note": "MJ MUTATOR — the creative algorithm that evolves ONE source job into N frames.",
+  "_note_what_this_is": "A MUTATION AXIS is a creative dimension the source's idea can move along: the camera, the scale, the light, the build state, the drafting overlay, the rendering material, the paper it sits on. Each axis owns a FAMILY of the source's clauses — the parts of the prompt that describe that dimension — and each axis carries a MUTATION clause that replaces (or joins) the family.",
+  "_note_the_algorithm": "One frame = the source's clauses MINUS the ones the axis owns, PLUS the axis's mutation clause, with the mutation moved to the FRONT. The clauses the axis does not own are the DNA and survive untouched — so a frame differs from the source in exactly ONE dimension, and any difference between two frames is that axis's doing.",
+  "_note_why_the_mutation_leads": "The acceptance matcher reads the FIRST 64 CHARACTERS of a prompt. A shared prefix collapses that window, and N prompts get attributed to a few task ids (measured 2026-09-24 → 2026-11-05). The mutation clause leads, so every frame opens differently AND still names the same subject.",
+  "_note_families": "The clause families are matched by keyword, and a clause can belong to SEVERAL families. That overlap is the reason a REWRITE axis's mutation clause is authored to STAND ALONE: it restates whatever the removed clause carried that the axis is not changing. The 'scale' axis owns 'subject', and the source's subject clause also carries the ground ('light beige background paper'), so the scale mutation restates the ground itself — otherwise the mutation silently drops it.",
+  "_note_kinds": "'rewrite' REMOVES the clauses it owns and substitutes its mutation. 'inject' KEEPS everything and joins its mutation. A rewrite is how a dimension changes; an inject is how a dimension appears that the source never had.",
+  "id": "mj-mutator",
+  "title": "MJ Mutator",
+  "families": {
+    "subject": ["letter-shaped", "glyph", "building"],
+    "ground": ["light beige background paper", "blueprint paper", "background paper"],
+    "camera": ["seen from", "view from", "square-on", "overhead", "from above", "from below", "macro", "close-up", "close up", "wide", "angle"],
+    "palette": ["orange", "indigo", "shadow", "contrast", "white structural"],
+    "structure": ["stairwell", "framework", "platform", "window"],
+    "overlay": ["drafting", "crosshair", "grid lines", "label", "annotation", "dimension", "title block"]
+  },
+  "axes": [
+    {
+      "id": "camera",
+      "name": "Camera",
+      "kind": "inject",
+      "clause": "Seen from a raking low angle across the sheet so the grid rises away from the picture",
+      "note": "the viewpoint moves; the drawing does not"
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "kind": "rewrite",
+      "owns": ["subject"],
+      "clause": "One letter-shaped building filling the whole sheet on light beige background paper, the other eleven glyphs out of frame",
+      "note": "the same grammar of building, one instance of it"
+    },
+    {
+      "id": "light",
+      "name": "Light",
+      "kind": "inject",
+      "clause": "Flat overcast light with no cast shadow anywhere on the sheet",
+      "note": "the shadow is the drawing's own construction lines, not a light"
+    },
+    {
+      "id": "state",
+      "name": "Build State",
+      "kind": "inject",
+      "clause": "Mid-construction, bare steel skeletons and scaffolding on every structure, glazing not yet fitted",
+      "note": "the same buildings, earlier in their own history"
+    },
+    {
+      "id": "overlay",
+      "name": "Drafting Overlay",
+      "kind": "rewrite",
+      "owns": ["overlay"],
+      "clause": "A full construction drawing over the sheet, dimension chains and revision clouds throughout, one title block",
+      "note": "the annotation stops being decoration and becomes the drawing"
+    },
+    {
+      "id": "material",
+      "name": "Material",
+      "kind": "inject",
+      "clause": "Flat vector screenprint, hard-edged shapes, no gradients and no texture",
+      "note": "the same drawing printed rather than drawn"
+    },
+    {
+      "id": "ground",
+      "name": "Ground",
+      "kind": "rewrite",
+      "owns": ["ground"],
+      "clause": "Isometric letter-shaped buildings in a neat four-by-three grid on deep indigo blueprint paper",
+      "note": "the sheet changes; the buildings do not"
+    }
+  ]
+}

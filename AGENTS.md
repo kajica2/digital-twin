@@ -15110,3 +15110,165 @@ Homebrew's download was intact ✓ ✓ ✓. REAPER matters here for its
 **ReaScript** API ✓ ✓ (Lua and EEL ✓ ✓): it can host the audio, drive
 the video window ✓ ✓ and export the result ✓ ✓ — a second path to the
 same films ✓ ✓.
+
+### 2026-11-10 — sprint 0.79 (the mutator: one idea, seven frames)
+
+Brief: *evolve the idea from job
+`fc11cf6f-7edf-4c5d-afbc-cfa3284f2894` into seven frames, mutator
+creative algorithm* — the isometric letter-buildings sheet, turned into
+a demonstration of the mutator.
+
+**The mutator** ✓ ✓ — `lib/mj-mutator.js` ✓ + `lib/mj-mutator.json` ✓ +
+`lib/mj-mutator.test.js` ✓ (53 assertions ✓ ✓) + `lib/mj-source-reader.js` ✓
++ `docs/MJ-MUTATOR.md` ✓.
+
+**The algorithm, in four steps** ✓ ✓:
+
+1. **READ THE SOURCE** ✓ ✓ — the source job's own recorded `full_command`
+   comes out of the live feed ✓ (the only trustworthy record ✓ ✓), and is
+   split into prose and flags ✓ ✓. The flags are NEVER transcribed by hand ✓
+   ✓ — so "the same settings" is true by construction ✓ ✓.
+2. **SEGMENT THE PROSE INTO CLAUSES** ✓ ✓ — split on commas ✓, each clause
+   tagged with the creative FAMILIES it belongs to ✓ (camera, palette,
+   structure, overlay, ground, subject ✓ ✓).
+3. **APPLY ONE AXIS** ✓ ✓ — a `rewrite` axis REMOVES the clauses it owns
+   and substitutes its mutation ✓; an `inject` axis KEEPS everything and
+   joins its mutation ✓ ✓. Everything the axis does not own is the DNA and
+   survives verbatim ✓ ✓.
+4. **MOVE THE MUTATION TO THE FRONT** ✓ ✓ — the acceptance matcher reads the
+   first 64 characters ✓, and a shared prefix collapses that window ✓ ✓ (so
+   N prompts get attributed to a few task ids ✓ ✓). The mutation leads ✓
+   ✓ — seven distinct openings, verified ✓ ✓.
+
+**The seven axes** ✓ ✓ — camera (inject ✓) · scale (rewrite ✓) · light
+(inject ✓) · state (inject ✓) · overlay (rewrite ✓) · material (inject ✓) ·
+ground (rewrite ✓). Adding an axis is a JSON edit ✓ ✓ — the engine knows
+none of them by name ✓ ✓.
+
+**The rule that keeps the registry honest** ✓ ✓ — **a rewrite must restate
+what it removes** ✓ ✓. A clause can carry SEVERAL families ✓ (the source's
+subject clause also carries the ground ✓), so an axis that owns the subject
+removes the ground with it ✓ — and the axis's own clause has to put it back
+✓ ✓. The test suite enforces it GENERICALLY ✓: for every rewrite axis it
+computes the families the removed clauses carried and asserts none went
+missing ✓ ✓. So an axis that forgets fails the suite, not the render ✓ ✓.
+
+**Two bugs found by running it** ✓ ✓:
+
+1. **The first `scale` rewrite dropped the ground** ✓ ✓ — the source's
+   subject clause ALSO carried "light beige background paper" ✓, and the
+   rewrite removed both ✓ ✓. Caught by the "does not silently lose a
+   family" assertion ✓ ✓, and fixed by authoring the mutation clause to
+   stand alone ✓ ✓.
+2. **The luma screen refuses every cell of a light-paper pack** ✓ ✓ —
+   `tools/pick-cells.js` refuses anything above 90 luma ✓, and a beige
+   drafting sheet is above that everywhere ✓ ✓, so every frame came back
+   with NO screen pick ✓ ✓. The threshold is calibrated for dark
+   photographs ✓ ✓; on a light sheet it is meaningless ✓ ✓. So
+   `tools/all-cells-sheet.js` ✓ renders every cell of every frame on one
+   sheet ✓ ✓, and the pick is made by LOOKING ✓ ✓ — the repo's own rule
+   ✓ ✓.
+
+**The seven frames** ✓ ✓ — 7/7 jobs accepted ✓ ✓ at 4:3 ✓ ✓
+(`v8-2_diffusion` ✓ ✓), 28 cells downloaded ✓ ✓, one cell per frame
+chosen by eye ✓ ✓, full resolution fetched ✓ ✓ (1232×928 ✓ ✓). The
+axes READ ✓ ✓: the low raking angle ✓, the single "A" building ✓ ✓, the
+flat overcast light ✓ ✓, the scaffolding and bare steel skeletons ✓ ✓,
+the full construction drawing ✓ ✓, the flat vector screenprint ✓ ✓, the
+indigo blueprint paper ✓ ✓.
+
+**One job was flagged soft-banned and the flag was WRONG** ✓ ✓ — job
+`5c916440` ✓ ✓ came back flagged ✓, and the CDN served its four cells ✓ ✓
+— so it rendered ✓ ✓ and the flag was false ✓ ✓. The CDN is the authority
+✓ ✓ (the feed publishes a card only when a job is QUEUED ✓ ✓).
+
+**The cuts** ✓ ✓ — `letter-mutated-cut.mp4` ✓ (28.0 s ✓ ✓),
+`letter-mutated-crossfade.mp4` ✓ (20.8 s ✓ ✓) and
+`letter-mutated-loop.mp4` ✓ (36.0 s ✓ ✓) — all 1440×1080 ✓ ✓ / 30 fps
+✓ ✓.
+
+**The smoothness, measured** ✓ ✓ (the repo's rule — measure, do not
+assert ✓ ✓):
+
+| film | moving steps | median | p99 | max | max ÷ median |
+|---|---|---|---|---|---|
+| hard cut | 108 | 0.002 | 59.25 | **107.40** | **60 648×** |
+| **crossfade** ✓ ✓ | 426 | 1.034 | 3.43 | **3.57** | **3.45×** ✓ ✓ |
+| loop (hard cut) | 123 | 0.002 | 107.40 | 107.40 | 60 651× |
+
+The dissolve never spikes more than **3.45×** the median ✓ ✓ — there is no
+jump anywhere in it ✓ ✓ — while the hard cut spikes **60 648×** ✓ ✓. The
+same shape as the "the crack, and a film with no jump in it" measurement
+(2026-11-09 ✓ ✓): a hard cut spikes the picture, a dissolve does not ✓ ✓.
+
+**Shipped** ✓ ✓ — `assets/releases/letter-buildings-mutated/` ✓ ✓ — the
+seven frames ✓ ✓, the manifest ✓ ✓ (with every task id ✓ ✓, the axis and
+its note ✓ ✓, and the composed prompt ✓ ✓), the contact sheet ✓ ✓ and the
+three cuts ✓ ✓.
+
+**Also shipped, from the same session** ✓ ✓:
+
+- **`lib/mj-flags.js` gains `resolveDefaults()`** ✓ ✓ + **a `--defaults`
+  override on both MJ backends** ✓ ✓ — the house master carries the Kišna
+  soba prose AND an `--edit` identity anchor ✓ ✓, and both leak into a pack
+  that carries its own suffix ✓ ✓ (the `--edit` would drag the artist's
+  face into a drawing that never asked for a person ✓ ✓). `--defaults
+  "<flags>"` overrides it ✓ ✓; `--defaults ""` means NO defaults ✓ ✓ — a
+  real value, distinct from "not passed" ✓ ✓. Pinned by `lib/mj-flags.test.js`
+  ✓ ✓ (42 assertions ✓ ✓), including the deliberately negative one ✓ ✓:
+  *"without the override the house master DOES leak"* ✓ ✓.
+
+- **The per-prompt retry marker is now scoped to the PACK** ✓ ✓ — it was
+  `.mj-done-<N>` in the pack's DIRECTORY ✓ ✓, so it was a property of the
+  directory ✓ ✓ and two packs shared one index namespace ✓ ✓. Measured
+  2026-11-09 ✓ ✓: `assets/mural-prompts/` still holds 16 stale markers ✓ ✓
+  and a new pack submitted with `--skip-done` reported *"16 already done ·
+  0 to submit"* ✓ ✓ — **every prompt of the NEW pack skipped** ✓ ✓, its
+  generations never sent ✓ ✓, and the run reported success ✓ ✓. A silent
+  no-op that looks like a clean run ✓ ✓. Fixed ✓ ✓: the marker carries the
+  pack's basename ✓ ✓ (`.mj-done-<basename>-<N>` ✓ ✓); the legacy bare
+  form is read only when the directory holds a SINGLE pack ✓ ✓, because
+  otherwise it cannot be attributed to anybody ✓ ✓. Clearing one pack no
+  longer deletes another's markers ✓ ✓. Pinned by `lib/mj-submitter.test.js`
+  §6b ✓ ✓ (129 assertions ✓ ✓, was 121 ✓ ✓).
+
+- **`tools/mj-job-probe.js`** ✓ ✓ — asks the live feed AND the CDN about
+  one job id ✓ ✓. It exists because the first run of the letter-buildings
+  pack died after prompt 1 with NO `meta.json` ✓ ✓, and the first instinct
+  would have been to re-submit ✓ ✓ — which COSTS A GENERATION ✓ ✓. The
+  probe answered it in 8 seconds ✓ ✓: the job was in the feed ✓ ✓ with
+  the EXACT composed command ✓ ✓ and all four cells served ✓ ✓. The run
+  had died, not the job ✓ ✓.
+
+**Decisions** ✓ ✓:
+
+- **The mutator works on the COMMAND, not the picture** ✓ ✓ — it does not
+  look at the image ✓ ✓, so it cannot know whether the picture matches ✓
+  ✓. Choosing a cell is a separate step ✓ ✓ and the eye's ✓ ✓.
+- **`mj-revise.js` was not the right tool** ✓ ✓ — it re-evolves an `--edit`
+  job, keeping its attachments ✓ ✓, and it correctly REFUSED this source
+  ✓ ✓ (a plain generation has no `--edit` to keep ✓ ✓). The mutator
+  mutates the SCENE and carries the FLAGS ✓ ✓ — a different job ✓ ✓.
+- **The registry is data, not code** ✓ ✓ — the engine reads it ✓ ✓ and
+  knows none of the axes by name ✓ ✓.
+- **The mutation leads, the DNA follows** ✓ ✓ — so the acceptance matcher
+  can tell the seven apart ✓ ✓ AND every frame still says the same thing
+  ✓ ✓.
+
+**Open** ✓ ✓:
+
+- The letter-buildings pack's frames 2 and 3 (the pre-mutation set ✓ ✓)
+  drifted to a SINGLE letter ✓ ✓ instead of the twelve-building grid ✓ ✓ —
+  "turned on the plate" ✓ ✓ invited a close-up ✓ ✓. Rewritten to "the
+  same COMPLETE four-by-three grid" ✓ ✓ and re-rendered ✓ ✓; frame 2 ✓ ✓
+  came back as a grid ✓ ✓ and frame 3 ✓ ✓ still leans toward fewer, larger
+  glyphs ✓ ✓ — worth one more pass ✓ ✓.
+- That pack's CUT has not been rendered ✓ ✓ — the four frames exist and two
+  are staged at full resolution ✓ ✓, but no MP4 ✓ ✓.
+- The `assets/mural-prompts/.mj-done-*` stale markers are still on disk ✓
+  ✓ — harmless now ✓ ✓ (the scoped scheme ignores them ✓ ✓) but noisy ✓ ✓.
+
+**Next** ✓ ✓: (a) one more pass on the letter-buildings frame 3 ✓ ✓ and
+the cut for that set ✓ ✓; (b) the mutator's axes as a REGISTRY the artist
+extends ✓ ✓ — the JSON is already the interface ✓ ✓; (c) cleanup of the
+stale markers ✓ ✓ and the `/tmp/*-launcher.sh` shims ✓ ✓.

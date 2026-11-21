@@ -22,7 +22,19 @@ import puppeteer from 'puppeteer';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const ART = join(__dirname, 'artifacts');
-const PORT = 5173;
+// PORT — the local server this spec starts for itself.
+//
+// The default is 5176, NOT 5173. The launchd-managed Twin OS server
+// (`com.kaidjuric.digital-twin.server`) genuinely holds :5173 — it was
+// silently broken until sprint 0.27 gave it a Node server that can
+// read ~/Documents under launchd's TCC rules — so a spec that starts
+// its own server there dies with EADDRINUSE. The launchd server serves
+// the same repo root, so hitting it would be equivalent, but a spec
+// must not depend on a background service being up.
+//
+// Override with PORT=… (CI's PR mode starts a server on 5180 and
+// passes PORT=5180), or point at a deployed URL with E2E_URL=…
+const PORT = Number(process.env.PORT) || 5176;
 
 // E2E_URL — when set, the e2e skips the local static server and runs
 // against the deployed URL instead. Used by the GitHub Actions
