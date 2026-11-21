@@ -795,3 +795,105 @@ extractor now depends on ✓ ✓. It is `CLIP_CACHE_DIR` with a
   the Vercel custom domain, the MJ cookie jar expiry, the hub board's
   completion misattribution, a reel's slug still derived from its mutable
   POST-sheet title.
+
+
+### 2026-11-21 — sprint 0.105 (the upgrade — the twin stops describing itself)
+
+Fifteen commits. The twin's own surfaces had drifted from what the code
+can do, and the repo's guardrails had holes nobody had looked at in a
+year. This sprint closed both, and the second turned out to matter more
+than the first.
+
+**Shipped:**
+
+- **`docs/plans/2026-11-21-twin-upgrade.md`** — the plan, with the
+  outcome recorded against it ✓ ✓.
+- **`tools/split-agents-md.py`** + **`docs/sprints/`** — the sprint log
+  archived ✓ ✓. AGENTS.md was **869,915 chars** against Hermes' 240,000
+  cap ✓ ✓, so every session in this repo was getting it head+tail
+  truncated ✓ ✓ — the middle of the log (roughly sprints 0.20–0.99)
+  never reached the model ✓ ✓. Now **41,537** ✓ ✓, the 175 older entries
+  copied **verbatim** into `docs/sprints/<YYYY-MM>.md` ✓ ✓.
+- **`lib/agents-md-budget.test.js`** — 12 checks ✓ ✓: the size, the
+  pointer, and that no entry was lost ✓ ✓ — measured against the
+  **pre-split** commit ✓ ✓, not HEAD ✓ ✓.
+- **`lib/test-chain.test.js`** — every suite reachable from
+  `npm run test:all` ✓ ✓. Found **two suites that had never run** ✓ ✓
+  (`test:batch-detect` ✓ ✓, `test:audio-track` ✓ ✓ — runners that were
+  never added to the chain ✓ ✓) and **two with no runner at all** ✓ ✓.
+- **`lib/page-contract.test.js`** + **`lib/page-contract.allowlist.json`**
+  — every page guarded, or the gap written down ✓ ✓. 34 pages ✓ ✓,
+  9 allowlisted with a reason each ✓ ✓, and the test refuses stale
+  entries ✓ ✓, thin reasons ✓ ✓, and entries made redundant by a new
+  spec ✓ ✓.
+- **`tools/twin-state.py`** — the Twin panel's counters **measured**
+  ✓ ✓: launchd agents *loaded* ✓ ✓, commits + boot lines since midnight
+  ✓ ✓, the credits ledger sum ✓ ✓. A missing state file means
+  **unknown, not zero** ✓ ✓.
+- **`lib/story/media.py`** — a `manifest` verb ✓ ✓, writing a
+  **redacted** index ✓ ✓.
+- **`e2e/media-set.spec.mjs`** in CI ✓ ✓ — it existed and had never run
+  ✓ ✓.
+- **`tools/build-showcase-pdf.py`** — an eleven-page A4 report ✓ ✓ where
+  every number is read off the artefact it describes ✓ ✓.
+- **`lib/tripo/`** — the 2D→3D wrapper ✓ ✓, 19 checks ✓ ✓.
+- **`.github/workflows/pages-test.yml`** — the media-set spec, in both
+  modes ✓ ✓.
+
+**FOUR FINDINGS THE PLAN DID NOT PREDICT ✓ ✓:**
+
+1. **The merged log was never date-ordered ✓ ✓.** Upstream's November
+   entries sat inside September ✓ ✓, so grouping the archive by month
+   changed the ORDER ✓ ✓ — every body is byte-identical ✓ ✓, only the
+   sequence moved ✓ ✓.
+2. **Nineteen sprint numbers are used by more than one entry ✓ ✓.**
+   "Sprint 0.45" names **six** ✓ ✓, because the merge brought two
+   numbering series together ✓ ✓. The archive index keys on date and
+   title ✓ ✓, and says so ✓ ✓.
+3. **Two suites had never run ✓ ✓.** The chain guard found them on its
+   first execution ✓ ✓ — which is what it is for ✓ ✓.
+4. **The repo has TWO test-naming conventions ✓ ✓** — `foo.test.js` on
+   the Node side ✓ ✓ and `test_foo.py` on the Python side ✓ ✓ — and the
+   guard's walker only matched the first ✓ ✓, so **six** Python suites
+   were invisible to the very check that exists to find that kind of gap
+   ✓ ✓. It now finds 97 files, not 91 ✓ ✓.
+
+**ONE MORE, FOUND BY RUNNING THE GATE ✓ ✓ — AND IT WAS THE BIGGEST ONE ✓ ✓.**
+
+**`npm run test:all` HAD NEVER RUN TO THE END ✓ ✓.** The chain is
+`&&`-joined ✓ ✓, and `test:yt-poster` fails on any machine without
+`~/.youtube-cookies.txt` ✓ ✓ — so the **thirty suites behind it** never
+ran ✓ ✓. The gate everyone trusted had a hole in it the width of one
+local secret ✓ ✓. The upload path called `parseCookieFile()` unguarded
+✓ ✓, so a missing jar threw an ENOENT out of the middle of the flow
+✓ ✓ — and the jar is **optional** ✓ ✓, because a browser that is already
+signed in does not need it ✓ ✓. Fixed at the source ✓ ✓: the absence is
+now warned about and the flow continues ✓ ✓. The suite went **23 passed
+/ 10 failed → 33 passed / 0 failed** ✓ ✓, verified by reverting the fix
+✓ ✓ and re-running ✓ ✓.
+
+**THE GATE IS GREEN, END TO END, FOR THE FIRST TIME ✓ ✓:**
+`npm run test:all` → **exit 0** ✓ ✓, 102 suites ✓ ✓, zero failures ✓ ✓.
+All 21 e2e specs pass ✓ ✓ — 13 page specs ✓ ✓, 8 ct-specs ✓ ✓, 0
+console errors ✓ ✓. The landing spec passes against the **deployed**
+URL ✓ ✓.
+
+**Decisions:**
+
+- **The allowlist is a JSON file, not a constant ✓ ✓** — one copy ✓ ✓,
+  and other tools can read it ✓ ✓.
+- **A suite that needs a local secret should SKIP ✓ ✓** — but the
+  yt-poster case turned out to be a **product bug** ✓ ✓, not a test
+  problem ✓ ✓, and the fix belongs in the product ✓ ✓.
+- **The showcase PDF is gitignored ✓ ✓** — the BUILDER is tracked ✓ ✓,
+  the artefact is rebuilt in seconds ✓ ✓.
+
+**Open:**
+
+- The deploy-test loop against the deployed URL has not been re-run since
+  the push ✓ ✓ — the landing spec was verified against the pre-push
+  deploy ✓ ✓.
+- The `.kai/` durability call, the woody-shaw chart variants, the Vercel
+  custom domain, the MJ cookie jar expiry, the hub board's completion
+  misattribution, a reel's slug still derived from its mutable POST-sheet
+  title — all unchanged ✓ ✓.
