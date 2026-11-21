@@ -116,3 +116,36 @@ npm run heartmula:generate -- --lyrics lib/heartmula/assets/lyrics/ne-moze-biti-
 The clips are cut from the frames; the audio is mixed in afterwards (the
 twin's `heartmula-mix` time-matches a reference drum track to the song
 before summing them).
+
+### The Treblo route (the same two songs, sung)
+
+`assets/song-prompts/kisna-soba-bedtime-2.md` is the **Treblo** (Melodia
+v3) pack for the two episode songs. One bullet, one generation, and the
+words in the prompt are the words the story pack already carries in its
+blockquotes — so the text on the picture and the text in the song are the
+same words.
+
+```bash
+node lib/treblo.js --prompt-file assets/song-prompts/kisna-soba-bedtime-2.md \
+    --out data/treblo/kisna-soba --vocal --length-range 150,240 \
+    --output-format mp3 --output-bit-rate 256
+```
+
+**`--vocal` is not optional.** The client defaults to `instrumental: true`
+and **deletes the lyrics** from the payload when instrumental is set — so
+without the flag the two generations come back as wordless instrumentals.
+
+**Each generation costs 100 credits.** The account held 200 when the pack
+was written (measured 2026-11-21), so the file is exactly two generations
+against the balance. The order in the file is the order to run it: "Nema
+me u meni" first (the quieter song, cheaper to be wrong about), then "Ne
+može biti to" (the hook — the one that has to land).
+
+`lib/kisna-soba-bedtime-pack.test.js` guards the pack: it parses it
+through Treblo's **own** parser (so a lyric tucked into a blockquote —
+which the parser skips — is caught), and it checks every one of the 24
+story lyric lines against the two prompts. It has already caught one real
+gap: the "(Ah-ah...)" response line was missing from the second song.
+
+The pack is also inside `npm run prompt:check`'s scope, so the rule that a
+prompt may not name the subject's race applies to the song prompts too.
