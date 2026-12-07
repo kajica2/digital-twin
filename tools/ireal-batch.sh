@@ -42,7 +42,20 @@ while IFS=$'\t' read -r row file title; do
   osascript -e 'tell application "iReal Pro" to activate' >/dev/null 2>&1
   sleep 2
 
-  out="$("$AX" exportSong "$row" "$dest" 2>&1)"
+  # RESET THE SIDEBAR TO "Songs" BEFORE EVERY EXPORT.
+  #
+  # MEASURED 2026-12-06: iReal switches the sidebar to "Last Viewed"
+  # after an export, and that view is ordered by VIEW DATE — so a row
+  # index names a DIFFERENT song. In the Christmas-show batch, row
+  # 1373 reported 'So What' where the plan said "Softly, As In A
+  # Morning Sunrise", and the output's NAME comes from the plan, so an
+  # unchecked index silently mislabels the file.
+  "$AX" selectOutline 2 >/dev/null 2>&1
+  sleep 1
+
+  # AND PASS THE EXPECTED TITLE, so the tool refuses a genuine
+  # mismatch instead of exporting the wrong song under the right name.
+  out="$("$AX" exportSong "$row" "$dest" "$title" 2>&1)"
   if [ $? -ne 0 ] || ! printf '%s' "$out" | grep -q "save pressed"; then
     echo "[FAIL] $title (row $row) -> $file :: $(printf '%s' "$out" | tr '\n' ' ')" >> "$LOG"
     fail=$((fail + 1)); continue
