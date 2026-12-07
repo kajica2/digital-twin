@@ -17,6 +17,17 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN="${IREAL_BIN:-$HOME/.cache/digital-twin/ireal}"
 AX="$BIN/ax"
 
+# --force IS PULLED OUT OF THE POSITIONAL ARGUMENTS FIRST, so it can
+# appear anywhere on the command line without being mistaken for the
+# plan path. (MEASURED 2026-12-07: reading the flag from $1 could never
+# work, because $1 is the PLAN — and with it in $1 the runner tried to
+# read "--force" as a plan file and died on it.)
+force=0
+args=()
+for a in "$@"; do
+  if [ "$a" = "--force" ]; then force=1; else args+=("$a"); fi
+done
+set -- "${args[@]:-}"
 PLAN="${1:-$HOME/Documents/ireal-export/plan.tsv}"
 OUTDIR="${2:-$HOME/Documents/ireal-export}"
 LOG="$OUTDIR/batch.log"
@@ -28,11 +39,36 @@ echo "plan=$PLAN" >> "$LOG"
 echo "outdir=$OUTDIR" >> "$LOG"
 
 total=0; ok=0; skip=0; fail=0
+
+# REFUSE AGAINST A COMPLETE SET, AND SAY SO.
+#
+# MEASURED 2026-12-07: a re-run against a finished set printed 30
+# "[skip] ... (already there)" lines and looked like it had worked. It
+# had not — and a stale job that expected to re-export would read that
+# as success. So the whole-set case is REFUSED out loud, with the same
+# reasoning as the scratch runner: the FOLDER is the set, so count the
+# files and refuse whatever plan is presented.
+#
+# --force overrides it.
+renders=0
+for f in "$OUTDIR"/*.wav; do
+  [ -f "$f" ] || continue
+  size=$(wc -c < "$f" | tr -d ' ')
+  [ "$size" -gt 1000000 ] && renders=$((renders + 1))
+done
+if [ "$renders" -ge 30 ] && [ "$force" -eq 0 ]; then
+  echo "the folder already holds a complete set ($renders renders) — nothing to do."
+  echo "use --force to re-export anyway."
+  exit 0
+fi
+
 while IFS=$'\t' read -r row file title; do
   case "$row" in \#*|"") continue ;; esac
   total=$((total + 1))
   dest="$OUTDIR/$file"
 
+  # A FILE THAT IS ALREADY THERE IS SKIPPED, so this runner cannot
+  # clobber a finished set: the count of 30 renders IS the set.
   if [ -f "$dest" ] && [ "$(wc -c < "$dest" | tr -d ' ')" -gt 1000000 ]; then
     echo "[skip] $title -> $file (already there)" >> "$LOG"
     skip=$((skip + 1)); continue
