@@ -836,6 +836,14 @@ case "exportSong":
     }
     for win in children(root) { findSave(win, 0) }
     guard let sb = saveBtn else { print("ERR no save button"); exit(1) }
+    // STAMP THE START OF THE RENDER.
+    //
+    // iReal renders the audio AFTER the save panel's Save is pressed,
+    // and the rendered file's mtime is that moment. So the stamp goes
+    // here, and the move loop only accepts a file written at or after
+    // it — which is what stops a leftover from an earlier export from
+    // satisfying the loop instantly.
+    let exportStarted = Date()
     var saved = perform(sb, kAXPressAction)
     if !saved {
         // AXPress on the Save button can fail when the panel is not the
@@ -892,9 +900,32 @@ case "exportSong":
         NSHomeDirectory() + "/Documents/" + fileName,
         NSHomeDirectory() + "/Downloads/" + fileName,
     ]
+    //
+    // ONLY A FILE WRITTEN AFTER THE EXPORT BEGAN COUNTS.
+    //
+    // MEASURED 2026-12-07: this loop broke on the FIRST candidate that
+    // EXISTS, and candidate[1] is `destDir/name` — which, when the
+    // destination is the show folder, IS the destination itself. So a
+    // file left there by an EARLIER export satisfied the loop at once,
+    // `c == destPath` -> `moved = true`, and the tool reported success
+    // on the OLD file without ever waiting for the render. Two of the
+    // thirty files in the clean re-export came back with the FIRST
+    // batch's mtime, which is how it showed up.
+    //
+    // So: stamp the moment the export began, and accept a candidate
+    // only if it was modified at or after that moment. The old file
+    // then cannot satisfy the loop, and the tool waits for the real
+    // render — or reports the failure honestly.
     var moved = false
     for _ in 0..<40 {
         for c in candidates where FileManager.default.fileExists(atPath: c) {
+            let attrs = try? FileManager.default.attributesOfItem(atPath: c)
+            let modified = (attrs?[.modificationDate] as? Date) ?? Date.distantPast
+            if modified < exportStarted.addingTimeInterval(-2.0) {
+                // A leftover from an earlier export — not this render.
+                // (2 s of slack: the mtime's granularity is 1 s.)
+                continue
+            }
             if c != destPath {
                 do {
                     if FileManager.default.fileExists(atPath: destPath) {
@@ -906,6 +937,7 @@ case "exportSong":
                 } catch {
                     print("STEP move failed: \(error.localizedDescription)")
                 }
+                print("STEP picked \(c) (mtime \(modified))")
             } else {
                 moved = true
             }
