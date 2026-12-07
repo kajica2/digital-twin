@@ -44,8 +44,41 @@ OUT="${IREAL_OUT:-$HOME/Documents/ireal-export}"
 
 build() {
   echo "building helpers into $BIN"
-  swiftc -O "$HERE/ax.swift"  -o "$AX"
-  swiftc -O "$HERE/gui.swift" -o "$GUI"
+
+  # -Onone, NOT -O.
+  #
+  # MEASURED 2026-12-07: at -O the Swift optimiser REMOVED the export
+  # tool's tempo/style reset and its move-loop guard — the strings
+  # "Tempo", "STEP chart", "STEP picked" were simply ABSENT from the
+  # compiled binary, while at -Onone every one of them was present.
+  # The trigger: when the AX tree has no window (a LOCKED screen
+  # serves no window contents, so the library table has zero rows),
+  # the optimiser proves the row-reading code is dead and deletes it.
+  # The tool then runs, does nothing, and reports success.
+  #
+  # -Onone costs nothing here: the helper is a one-shot CLI that runs
+  # for seconds, and the whole point is that the code IS there.
+  swiftc -Onone "$HERE/ax.swift"  -o "$AX"
+  swiftc -Onone "$HERE/gui.swift" -o "$GUI"
+
+  # ASSERT THE BINARY HAS THE FIXES. A build that can silently drop
+  # code must not be trusted to report success.
+  #
+  # MEASURED 2026-12-07: the -O build produced a binary with none of
+  # these strings, and the export still "worked" — it just skipped
+  # the tempo reset. So the build checks for itself.
+  local missing=""
+  for marker in "STEP chart" "STEP tempo" "STEP picked" "was expected"; do
+    if ! strings -a "$AX" | grep -qF "$marker"; then
+      missing="$missing $marker"
+    fi
+  done
+  if [ -n "$missing" ]; then
+    echo "ERR the built binary is missing:$missing" >&2
+    echo "    (the export tool would silently skip those steps)" >&2
+    exit 1
+  fi
+  echo "  verified: the binary carries its fixes"
 }
 
 ocr() {
