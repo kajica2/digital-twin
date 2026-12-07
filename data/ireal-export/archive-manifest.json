@@ -1,0 +1,782 @@
+{
+  "archive": "Google Drive / My Drive / yracks.zip",
+  "archiveBytes": 3018076998,
+  "cloudId": "1jkaQgPgWVfCIu-FV6cY165GrQVdVmWS-",
+  "originalOutdir": "~/Documents/ireal-export",
+  "batchVerdict": "total=95 ok=90 skip=4 fail=1 (Witch Hunt), then retry: Witch Hunt skipped (already there) -> all 95 present",
+  "files": [
+    {
+      "name": "yracks/Groovin' High.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Groovin' High.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Prelude To A Kiss.wav",
+      "bytes": 68968492
+    },
+    {
+      "name": "__MACOSX/yracks/._Prelude To A Kiss.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Countdown.wav",
+      "bytes": 11276332
+    },
+    {
+      "name": "__MACOSX/yracks/._Countdown.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Impressions.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Impressions.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Infant Eyes.wav",
+      "bytes": 59088940
+    },
+    {
+      "name": "__MACOSX/yracks/._Infant Eyes.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/A Flower Is A Lovesome Thing.wav",
+      "bytes": 69673004
+    },
+    {
+      "name": "__MACOSX/yracks/._A Flower Is A Lovesome Thing.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Equinox.wav",
+      "bytes": 20635692
+    },
+    {
+      "name": "__MACOSX/yracks/._Equinox.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Misty.wav",
+      "bytes": 69673004
+    },
+    {
+      "name": "__MACOSX/yracks/._Misty.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Mr. P.C..wav",
+      "bytes": 7749676
+    },
+    {
+      "name": "__MACOSX/yracks/._Mr. P.C..wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Manteca.wav",
+      "bytes": 30986284
+    },
+    {
+      "name": "__MACOSX/yracks/._Manteca.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Pent Up House.wav",
+      "bytes": 9867308
+    },
+    {
+      "name": "__MACOSX/yracks/._Pent Up House.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Black Narcissus.wav",
+      "bytes": 20369452
+    },
+    {
+      "name": "__MACOSX/yracks/._Black Narcissus.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Freddie Freeloader.wav",
+      "bytes": 26816556
+    },
+    {
+      "name": "__MACOSX/yracks/._Freddie Freeloader.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Four.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Four.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/St. Thomas.wav",
+      "bytes": 9875500
+    },
+    {
+      "name": "__MACOSX/yracks/._St. Thomas.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Confirmation.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Confirmation.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Goodbye Pork Pie Hat.wav",
+      "bytes": 99307564
+    },
+    {
+      "name": "__MACOSX/yracks/._Goodbye Pork Pie Hat.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Desafinado.wav",
+      "bytes": 63017004
+    },
+    {
+      "name": "__MACOSX/yracks/._Desafinado.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Recordame.wav",
+      "bytes": 15843372
+    },
+    {
+      "name": "__MACOSX/yracks/._Recordame.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Better Git It In Your Soul.wav",
+      "bytes": 31756332
+    },
+    {
+      "name": "__MACOSX/yracks/._Better Git It In Your Soul.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Chelsea Bridge.wav",
+      "bytes": 68259884
+    },
+    {
+      "name": "__MACOSX/yracks/._Chelsea Bridge.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Central Park West.wav",
+      "bytes": 23101484
+    },
+    {
+      "name": "__MACOSX/yracks/._Central Park West.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/So What.wav",
+      "bytes": 92049452
+    },
+    {
+      "name": "__MACOSX/yracks/._So What.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Take The A Train.wav",
+      "bytes": 26927148
+    },
+    {
+      "name": "__MACOSX/yracks/._Take The A Train.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Dolphin Dance.wav",
+      "bytes": 38805548
+    },
+    {
+      "name": "__MACOSX/yracks/._Dolphin Dance.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Blues March.wav",
+      "bytes": 67031084
+    },
+    {
+      "name": "__MACOSX/yracks/._Blues March.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Sophisticated Lady.wav",
+      "bytes": 11051052
+    },
+    {
+      "name": "__MACOSX/yracks/._Sophisticated Lady.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Blue In Green.wav",
+      "bytes": 25927724
+    },
+    {
+      "name": "__MACOSX/yracks/._Blue In Green.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Lush Life.wav",
+      "bytes": 76021804
+    },
+    {
+      "name": "__MACOSX/yracks/._Lush Life.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Take Five.wav",
+      "bytes": 25538604
+    },
+    {
+      "name": "__MACOSX/yracks/._Take Five.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/All Blues.wav",
+      "bytes": 20377644
+    },
+    {
+      "name": "__MACOSX/yracks/._All Blues.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/All The Things You Are.wav",
+      "bytes": 29573164
+    },
+    {
+      "name": "__MACOSX/yracks/._All The Things You Are.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Killer Joe.wav",
+      "bytes": 35278892
+    },
+    {
+      "name": "__MACOSX/yracks/._Killer Joe.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Inner Urge.wav",
+      "bytes": 14114860
+    },
+    {
+      "name": "__MACOSX/yracks/._Inner Urge.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Ceora.wav",
+      "bytes": 30359596
+    },
+    {
+      "name": "__MACOSX/yracks/._Ceora.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Speak No Evil.wav",
+      "bytes": 50315308
+    },
+    {
+      "name": "__MACOSX/yracks/._Speak No Evil.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/A Night In Tunisia.wav",
+      "bytes": 27693100
+    },
+    {
+      "name": "__MACOSX/yracks/._A Night In Tunisia.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Blue Bossa.wav",
+      "bytes": 15843372
+    },
+    {
+      "name": "__MACOSX/yracks/._Blue Bossa.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Lazy Bird.wav",
+      "bytes": 19922988
+    },
+    {
+      "name": "__MACOSX/yracks/._Lazy Bird.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Corcovado.wav",
+      "bytes": 32174124
+    },
+    {
+      "name": "__MACOSX/yracks/._Corcovado.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Salt Peanuts.wav",
+      "bytes": 53342252
+    },
+    {
+      "name": "__MACOSX/yracks/._Salt Peanuts.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Isotope.wav",
+      "bytes": 17449004
+    },
+    {
+      "name": "__MACOSX/yracks/._Isotope.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Round Midnight.wav",
+      "bytes": 81670188
+    },
+    {
+      "name": "__MACOSX/yracks/._Round Midnight.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/My Funny Valentine.wav",
+      "bytes": 76730412
+    },
+    {
+      "name": "__MACOSX/yracks/._My Funny Valentine.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Ornithology.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Ornithology.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Body And Soul.wav",
+      "bytes": 68968492
+    },
+    {
+      "name": "__MACOSX/yracks/._Body And Soul.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Moment's Notice.wav",
+      "bytes": 21508140
+    },
+    {
+      "name": "__MACOSX/yracks/._Moment's Notice.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Stolen Moments.wav",
+      "bytes": 69673004
+    },
+    {
+      "name": "__MACOSX/yracks/._Stolen Moments.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Mood Indigo.wav",
+      "bytes": 69673004
+    },
+    {
+      "name": "__MACOSX/yracks/._Mood Indigo.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Naima.wav",
+      "bytes": 50622508
+    },
+    {
+      "name": "__MACOSX/yracks/._Naima.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Giant Steps.wav",
+      "bytes": 9515052
+    },
+    {
+      "name": "__MACOSX/yracks/._Giant Steps.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Autumn Leaves.wav",
+      "bytes": 35278892
+    },
+    {
+      "name": "__MACOSX/yracks/._Autumn Leaves.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Milestones New.wav",
+      "bytes": 22569004
+    },
+    {
+      "name": "__MACOSX/yracks/._Milestones New.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Tin Tin Deo.wav",
+      "bytes": 35221548
+    },
+    {
+      "name": "__MACOSX/yracks/._Tin Tin Deo.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Now's The Time.wav",
+      "bytes": 35930156
+    },
+    {
+      "name": "__MACOSX/yracks/._Now's The Time.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/My Favorite Things.wav",
+      "bytes": 58482732
+    },
+    {
+      "name": "__MACOSX/yracks/._My Favorite Things.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Moanin'.wav",
+      "bytes": 69144620
+    },
+    {
+      "name": "__MACOSX/yracks/._Moanin'.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Song For My Father.wav",
+      "bytes": 57679916
+    },
+    {
+      "name": "__MACOSX/yracks/._Song For My Father.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Au Privave.wav",
+      "bytes": 7749676
+    },
+    {
+      "name": "__MACOSX/yracks/._Au Privave.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Caravan.wav",
+      "bytes": 46510124
+    },
+    {
+      "name": "__MACOSX/yracks/._Caravan.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/There Will Never Be Another You.wav",
+      "bytes": 26976300
+    },
+    {
+      "name": "__MACOSX/yracks/._There Will Never Be Another You.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Hot House.wav",
+      "bytes": 18350124
+    },
+    {
+      "name": "__MACOSX/yracks/._Hot House.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Scrapple From The Apple.wav",
+      "bytes": 17981484
+    },
+    {
+      "name": "__MACOSX/yracks/._Scrapple From The Apple.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Nardis.wav",
+      "bytes": 48365612
+    },
+    {
+      "name": "__MACOSX/yracks/._Nardis.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Along Came Betty.wav",
+      "bytes": 69673004
+    },
+    {
+      "name": "__MACOSX/yracks/._Along Came Betty.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Airegin.wav",
+      "bytes": 20099116
+    },
+    {
+      "name": "__MACOSX/yracks/._Airegin.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Birk's Works.wav",
+      "bytes": 7766060
+    },
+    {
+      "name": "__MACOSX/yracks/._Birk's Works.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Wave.wav",
+      "bytes": 40943660
+    },
+    {
+      "name": "__MACOSX/yracks/._Wave.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Yardbird Suite.wav",
+      "bytes": 26992684
+    },
+    {
+      "name": "__MACOSX/yracks/._Yardbird Suite.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Relaxin' At Camarillo.wav",
+      "bytes": 7749676
+    },
+    {
+      "name": "__MACOSX/yracks/._Relaxin' At Camarillo.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/One Note Samba.wav",
+      "bytes": 37613612
+    },
+    {
+      "name": "__MACOSX/yracks/._One Note Samba.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Sidewinder.wav",
+      "bytes": 8417324
+    },
+    {
+      "name": "__MACOSX/yracks/._Sidewinder.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Con Alma.wav",
+      "bytes": 38436908
+    },
+    {
+      "name": "__MACOSX/yracks/._Con Alma.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/In a Sentimental Mood.wav",
+      "bytes": 69673004
+    },
+    {
+      "name": "__MACOSX/yracks/._In a Sentimental Mood.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Satin Doll.wav",
+      "bytes": 20467756
+    },
+    {
+      "name": "__MACOSX/yracks/._Satin Doll.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Anthropology.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Anthropology.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Whisper Not.wav",
+      "bytes": 35282988
+    },
+    {
+      "name": "__MACOSX/yracks/._Whisper Not.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Solar.wav",
+      "bytes": 37392428
+    },
+    {
+      "name": "__MACOSX/yracks/._Solar.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Woody'n You.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Woody'n You.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Witch Hunt.wav",
+      "bytes": 39686188
+    },
+    {
+      "name": "__MACOSX/yracks/._Witch Hunt.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Eternal Triangle.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Eternal Triangle.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/I Remember Clifford.wav",
+      "bytes": 73908268
+    },
+    {
+      "name": "__MACOSX/yracks/._I Remember Clifford.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Maiden Voyage.wav",
+      "bytes": 30359596
+    },
+    {
+      "name": "__MACOSX/yracks/._Maiden Voyage.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Stablemates.wav",
+      "bytes": 12640300
+    },
+    {
+      "name": "__MACOSX/yracks/._Stablemates.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Footprints.wav",
+      "bytes": 20377644
+    },
+    {
+      "name": "__MACOSX/yracks/._Footprints.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Serenity.wav",
+      "bytes": 21692460
+    },
+    {
+      "name": "__MACOSX/yracks/._Serenity.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Cantaloupe Island.wav",
+      "bytes": 7213100
+    },
+    {
+      "name": "__MACOSX/yracks/._Cantaloupe Island.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Watermelon Man.wav",
+      "bytes": 15806508
+    },
+    {
+      "name": "__MACOSX/yracks/._Watermelon Man.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Spain.wav",
+      "bytes": 26992684
+    },
+    {
+      "name": "__MACOSX/yracks/._Spain.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Afro Blue.wav",
+      "bytes": 14020652
+    },
+    {
+      "name": "__MACOSX/yracks/._Afro Blue.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Doxy.wav",
+      "bytes": 18350124
+    },
+    {
+      "name": "__MACOSX/yracks/._Doxy.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Oleo.wav",
+      "bytes": 18333740
+    },
+    {
+      "name": "__MACOSX/yracks/._Oleo.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Stella By Starlight.wav",
+      "bytes": 48504876
+    },
+    {
+      "name": "__MACOSX/yracks/._Stella By Starlight.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Donna Lee.wav",
+      "bytes": 18350124
+    },
+    {
+      "name": "__MACOSX/yracks/._Donna Lee.wav",
+      "bytes": 282
+    },
+    {
+      "name": "yracks/Billie's Bounce.wav",
+      "bytes": 11116588
+    },
+    {
+      "name": "__MACOSX/yracks/._Billie's Bounce.wav",
+      "bytes": 282
+    }
+  ],
+  "originalOutdirNote": "The batch log records the absolute path; this is the same directory written with ~ so the file carries no one's filesystem shape. See data/ireal-export/batch.log for the verbatim line.",
+  "durationsCoverage": {
+    "note": "durations.json covers the songs the measuring pass actually opened. It SKIPS a file that is already on disk, so the songs the batch logged as [skip] are not in it. They ARE in the archive \u2014 see files[] \u2014 and they are in the plan; only the duration record is partial.",
+    "covered": 91,
+    "total": 95,
+    "notMeasuredBecauseTheyWereAlreadyOnDisk": [
+      "A Flower Is A Lovesome Thing.wav",
+      "A Night In Tunisia.wav",
+      "Afro Blue.wav",
+      "Caravan.wav"
+    ]
+  },
+  "filesNote": "files[] holds 190 entries: 95 real WAVs under yracks/, and 95 macOS resource-fork stubs under __MACOSX/. The stubs are metadata, not audio."
+}

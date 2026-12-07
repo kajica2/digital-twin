@@ -1,0 +1,102 @@
+plan=~/Documents/ireal-export/plan.tsv
+outdir=~/Documents/ireal-export
+[skip] A Flower Is A Lovesome Thing -> A Flower Is A Lovesome Thing.wav (already there)
+[skip] A Night In Tunisia -> A Night In Tunisia.wav (already there)
+[skip] Afro Blue -> Afro Blue.wav (already there)
+[ok] Airegin (row 62) -> Airegin.wav 20099116B 113.940317s
+[ok] All Blues (row 74) -> All Blues.wav 20377644B 115.519274s
+[ok] All The Things You Are (row 82) -> All The Things You Are.wav 29573164B 167.648073s
+[ok] Along Came Betty (row 90) -> Along Came Betty.wav 69673004B 394.971429s
+[ok] Anthropology (row 108) -> Anthropology.wav 18333740B 103.932517s
+[ok] Au Privave (row 132) -> Au Privave.wav 7749676B 43.932154s
+[ok] Autumn Leaves (row 134) -> Autumn Leaves.wav 35278892B 199.993469s
+[ok] Better Git It In Your Soul (row 184) -> Better Git It In Your Soul.wav 31756332B 180.024308s
+[ok] Billie's Bounce (row 195) -> Billie's Bounce.wav 11116588B 63.018957s
+[ok] Birk's Works (row 198) -> Birk's Works.wav 7766060B 44.025034s
+[ok] Black Narcissus (row 204) -> Black Narcissus.wav 20369452B 115.472834s
+[ok] Blue Bossa (row 212) -> Blue Bossa.wav 15843372B 89.814785s
+[ok] Blue In Green (row 215) -> Blue In Green.wav 25927724B 146.982313s
+[ok] Blues March (row 239) -> Blues March.wav 67031084B 379.994558s
+[ok] Body And Soul (row 241) -> Body And Soul.wav 68968492B 390.977596s
+[ok] Cantaloupe Island (row 297) -> Cantaloupe Island.wav 7213100B 40.890340s
+[skip] Caravan -> Caravan.wav (already there)
+[ok] Central Park West (row 309) -> Central Park West.wav 23101484B 130.960544s
+[ok] Ceora (row 310) -> Ceora.wav 30359596B 172.106304s
+[ok] Chelsea Bridge (row 324) -> Chelsea Bridge.wav 68259884B 386.960544s
+[ok] Con Alma (row 345) -> Con Alma.wav 38436908B 217.896054s
+[ok] Confirmation (row 348) -> Confirmation.wav 18333740B 103.932517s
+[ok] Corcovado (row 355) -> Corcovado.wav 32174124B 182.392744s
+[ok] Countdown (row 361) -> Countdown.wav 11276332B 63.924535s
+[ok] Desafinado (row 407) -> Desafinado.wav 63017004B 357.239002s
+[ok] Dolphin Dance (row 429) -> Dolphin Dance.wav 38805548B 219.985850s
+[ok] Donna Lee (row 447) -> Donna Lee.wav 18350124B 104.025397s
+[ok] Doxy (row 452) -> Doxy.wav 18350124B 104.025397s
+[ok] Equinox (row 487) -> Equinox.wav 20635692B 116.982132s
+[ok] Eternal Triangle (row 492) -> Eternal Triangle.wav 18333740B 103.932517s
+[ok] Footprints (row 538) -> Footprints.wav 20377644B 115.519274s
+[ok] Four (row 549) -> Four.wav 18333740B 103.932517s
+[ok] Freddie Freeloader (row 556) -> Freddie Freeloader.wav 26816556B 152.021043s
+[ok] Giant Steps (row 575) -> Giant Steps.wav 9515052B 53.939955s
+[ok] Goodbye Pork Pie Hat (row 590) -> Goodbye Pork Pie Hat.wav 99307564B 562.967800s
+[ok] Groovin' High (row 596) -> Groovin' High.wav 18333740B 103.932517s
+[ok] Hot House (row 635) -> Hot House.wav 18350124B 104.025397s
+[ok] I Remember Clifford (row 687) -> I Remember Clifford.wav 73908268B 418.980862s
+[ok] Impressions (row 757) -> Impressions.wav 18333740B 103.932517s
+[ok] In a Sentimental Mood (row 760) -> In a Sentimental Mood.wav 69673004B 394.971429s
+[ok] Infant Eyes (row 777) -> Infant Eyes.wav 59088940B 334.971066s
+[ok] Inner Urge (row 778) -> Inner Urge.wav 14114860B 80.015964s
+[ok] Isotope (row 793) -> Isotope.wav 17449004B 98.917007s
+[ok] Killer Joe (row 857) -> Killer Joe.wav 35278892B 199.993469s
+[ok] Lazy Bird (row 880) -> Lazy Bird.wav 19922988B 112.941859s
+[ok] Lush Life (row 962) -> Lush Life.wav 76021804B 430.962358s
+[ok] Maiden Voyage (row 970) -> Maiden Voyage.wav 30359596B 172.106304s
+[ok] Manteca (row 983) -> Manteca.wav 30986284B 175.658957s
+[ok] Milestones (New) (row 1013) -> Milestones New.wav 22569004B 127.941950s
+[ok] Misty (row 1028) -> Misty.wav 69673004B 394.971429s
+[ok] Moanin' (row 1030) -> Moanin'.wav 69144620B 391.976054s
+[ok] Moment's Notice (row 1037) -> Moment's Notice.wav 21508140B 121.927982s
+[ok] Mood Indigo (row 1043) -> Mood Indigo.wav 69673004B 394.971429s
+[ok] Mr. P.C. (row 1067) -> Mr. P.C..wav 7749676B 43.932154s
+[ok] My Favorite Things (row 1071) -> My Favorite Things.wav 58482732B 331.534512s
+[ok] My Funny Valentine (row 1073) -> My Funny Valentine.wav 76730412B 434.979410s
+[ok] Naima (row 1093) -> Naima.wav 50622508B 286.975420s
+[ok] Nardis (row 1096) -> Nardis.wav 48365612B 274.181224s
+[ok] Now's The Time (row 1127) -> Now's The Time.wav 35930156B 203.685442s
+[ok] Oleo (row 1159) -> Oleo.wav 18333740B 103.932517s
+[ok] One Note Samba (row 1181) -> One Note Samba.wav 37613612B 213.228844s
+[ok] Ornithology (row 1188) -> Ornithology.wav 18333740B 103.932517s
+[ok] Pent Up House (row 1219) -> Pent Up House.wav 9867308B 55.936871s
+[ok] Prelude To A Kiss (row 1245) -> Prelude To A Kiss.wav 68968492B 390.977596s
+[ok] Recordame (row 1267) -> Recordame.wav 15843372B 89.814785s
+[ok] Relaxin' At Camarillo (row 1272) -> Relaxin' At Camarillo.wav 7749676B 43.932154s
+[ok] Round Midnight (row 1290) -> Round Midnight.wav 81670188B 462.982676s
+[ok] Salt Peanuts (row 1298) -> Salt Peanuts.wav 53342252B 302.393469s
+[ok] Satin Doll (row 1310) -> Satin Doll.wav 20467756B 116.030113s
+[ok] Scrapple From The Apple (row 1317) -> Scrapple From The Apple.wav 17981484B 101.935601s
+[ok] Serenity (row 1333) -> Serenity.wav 21692460B 122.972880s
+[ok] Sidewinder (row 1348) -> Sidewinder.wav 8417324B 47.717007s
+[ok] So What (row 1371) -> So What.wav 92049452B 521.822041s
+[ok] Solar (row 1374) -> Solar.wav 37392428B 211.974966s
+[ok] Song For My Father (row 1388) -> Song For My Father.wav 57679916B 326.983401s
+[ok] Sophisticated Lady (row 1394) -> Sophisticated Lady.wav 11051052B 62.647438s
+[ok] Spain (row 1400) -> Spain.wav 26992684B 153.019501s
+[ok] Speak No Evil (row 1403) -> Speak No Evil.wav 50315308B 285.233923s
+[ok] St. Thomas (row 1409) -> St. Thomas.wav 9875500B 55.983311s
+[ok] Stablemates (row 1411) -> Stablemates.wav 12640300B 71.656780s
+[ok] Stella By Starlight (row 1417) -> Stella By Starlight.wav 48504876B 274.970703s
+[ok] Stolen Moments (row 1418) -> Stolen Moments.wav 69673004B 394.971429s
+[ok] Take Five (row 1460) -> Take Five.wav 25538604B 144.776417s
+[ok] Take The A Train (row 1461) -> Take The A Train.wav 26927148B 152.647982s
+[ok] There Will Never Be Another You (row 1488) -> There Will Never Be Another You.wav 26976300B 152.926621s
+[ok] Tin Tin Deo (row 1524) -> Tin Tin Deo.wav 35221548B 199.668390s
+[ok] Watermelon Man (row 1608) -> Watermelon Man.wav 15806508B 89.605805s
+[ok] Wave (row 1609) -> Wave.wav 40943660B 232.106667s
+[ok] Whisper Not (row 1640) -> Whisper Not.wav 35282988B 200.016689s
+[FAIL] Witch Hunt (row 1650) -> Witch Hunt.wav :: STEP row 1650 'Witch Hunt' picked=true STEP share clicked STEP wav clicked STEP panel up=false ERR save panel did not open
+[ok] Woody'n You (row 1657) -> Woody'n You.wav 18333740B 103.932517s
+[ok] Yardbird Suite (row 1663) -> Yardbird Suite.wav 26992684B 153.019501s
+=== done: total=95 ok=90 skip=4 fail=1 ===
+plan=/tmp/plan-retry.tsv
+outdir=~/Documents/ireal-export
+[skip] Witch Hunt -> Witch Hunt.wav (already there)
+=== done: total=1 ok=0 skip=1 fail=0 ===
