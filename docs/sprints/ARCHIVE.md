@@ -190,3 +190,31 @@ series together. Search on the date or the title.
 | 2026-11 | sprint 0.102 (the descriptions — video and music, at three lengths) | 0.102 | `AGENTS.md` |
 | 2026-11 | sprint 0.103 (the Felt Bunny — a two-frame story, and the --edit collision it exposed) | 0.103 | `AGENTS.md` |
 | 2026-11 | sprint 0.104 (the subject extractor — the twin's missing half) | 0.104 | `AGENTS.md` |
+| 2026-12 | sprint 0.105 (the mosaic panel — a dead jar, a 640px lie, and four renders) | 0.105 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.106 (the private video — a dead YouTube session, a federated sign-in, and a 4.5-second head) | 0.106 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.107 (the envelope nesting — a page that was fine, and a keychain I locked) | 0.107 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.108 (the re-capture — a dead session, a live Google one, and a SIGPIPE that ate a capture) | 0.108 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.109 (the capture ordering — 2.11 seconds of head, and a fix for the CLASS) | 0.109 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.110 (a pipe that hid an exit code, and a dry-run that threw AFTER it succeeded) | 0.110 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.111 (a frozen playhead is not a pause — 418 seconds of nothing) | 0.111 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.112 (the fifth capture — exercising the tool I patched but never ran) | 0.112 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.113 (all five tools, verified — the last one had never run) | 0.113 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.114 (the stale jar, and what its cookie COUNT told me) | 0.114 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.115 (two absolute paths, and a timing threshold that measured the machine instead of the code) | 0.115 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.116 (the consequence, MEASURED — a fresh browser gets zero cookies) | 0.116 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.117 (the load wait — 60 seconds for an answer known on the first poll) | 0.117 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.118 (the keychain: is there a way around it? MEASURED — no) | 0.118 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.119 (the scratch pile — 2.1 GB of my own copies, and a 4 GB AI model cache) | 0.119 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.120 (the replay's LOG carried the proof I had been inferring) | 0.120 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.121 (a replay of a DELETED profile — and what its log was actually about) | 0.121 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.122 (a replay of a deleted profile, and a 30-minute timer mistaken for a fault) | 0.122 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.123 (a replay of the 10:35 capture — and the tool that had NOT been re-run since) | 0.123 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.124 (all FIVE capture tools, exercised against the PATCHED code) | 0.124 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.125 (the audit — and a correction to something I had claimed) | 0.125 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.126 (the LEAK — fixed at the source, not swept up again) | 0.126 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.127 (the leak had FOUR sources — and the fix belongs in the tools, not the broom) | 0.127 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.128 (the cleanup could have KILLED the live session — proved that it cannot) | 0.128 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.129 (the reel's identity was its CAPTION — a long-standing open item, closed) | 0.129 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.130 (the hub board's completion MISATTRIBUTION — the last open item, closed) | 0.130 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.131 (the 95 iReal renders - found in Google Drive, not on the Desktop) | 0.131 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.132 (a Christmas show setlist - and the fact that iReal has no Christmas repertoire) | 0.132 | `docs/sprints/2026-12.md` |

@@ -50,22 +50,73 @@ while IFS=$'\t' read -r row file title; do
 
   # iReal renders in the background; the file appears when it is done.
   # A 3-minute song is ~50 MB and takes ~40 s to render.
+  #
+  # THE BUDGET STAYS A CONSTANT, AND THAT IS CORRECT.
+  #
+  # MEASURED from this batch's own log (2026-11-04): the longest song
+  # rendered was "Goodbye Pork Pie Hat" at 562.97 s of AUDIO — and it
+  # was logged [ok] inside the old 180 s budget. So iReal renders
+  # FASTER than real time (roughly 3x on that one), and a budget
+  # proportional to the song's length would be wrong: it would be
+  # waiting 9 minutes for a render that takes 3.
+  #
+  # The durations in the log are ffprobe's AUDIO durations, not render
+  # wall-clock. An earlier draft of this fix scaled the budget by the
+  # song length and was wrong for exactly this reason.
+  budget=180
+
   waited=0
-  while [ $waited -lt 180 ]; do
+  done_ok=0
+  while [ $waited -lt "$budget" ]; do
     if [ -f "$dest" ]; then
       bytes="$(wc -c < "$dest" | tr -d ' ')"
       if [ "$bytes" -gt 1000000 ]; then
         dur="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$dest" 2>/dev/null)"
         echo "[ok] $title (row $row) -> $file ${bytes}B ${dur}s" >> "$LOG"
         ok=$((ok + 1))
+        done_ok=1
         break
       fi
     fi
     sleep 3; waited=$((waited + 3))
   done
 
-  if [ $waited -ge 180 ]; then
-    echo "[TIMEOUT] $title (row $row) -> $file" >> "$LOG"
+  # THE FILE IS THE TRUTH, THE POLL IS A CLOCK.
+  # MEASURED 2026-11-04: "Witch Hunt" was reported [FAIL] by the run
+  # and the very next run found it "[skip] ... (already there)" — the
+  # render HAD landed, one poll too late. A file that appears after the
+  # budget expires is still a success.
+  #
+  # AND THE RE-CHECK MUST ITSELF WAIT. A single instantaneous check
+  # after the budget is not enough: the render may land a second LATER
+  # still, and the batch would still call it a failure. So the budget
+  # expiring only starts a GRACE WINDOW (120 s, polled every 3 s) during
+  # which the file is still awaited — the render is not abandoned, it
+  # is given longer.
+  if [ $done_ok -eq 0 ]; then
+    grace=0
+    while [ $grace -lt 120 ]; do
+      if [ -f "$dest" ]; then
+        bytes="$(wc -c < "$dest" | tr -d ' ')"
+        if [ "$bytes" -gt 1000000 ]; then
+          dur="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$dest" 2>/dev/null)"
+          echo "[ok-late] $title (row $row) -> $file ${bytes}B ${dur}s (landed after the ${budget}s budget + ${grace}s)" >> "$LOG"
+          ok=$((ok + 1))
+          done_ok=1
+          break
+        fi
+      fi
+      sleep 3; grace=$((grace + 3))
+    done
+  fi
+
+  if [ $done_ok -eq 0 ]; then
+    if [ -f "$dest" ]; then
+      bytes="$(wc -c < "$dest" | tr -d ' ')"
+      echo "[PARTIAL] $title (row $row) -> $file :: ${bytes}B on disk, under 1 MB — the render did not finish" >> "$LOG"
+    else
+      echo "[TIMEOUT] $title (row $row) -> $file (no file after ${budget}s)" >> "$LOG"
+    fi
     fail=$((fail + 1))
   fi
 done < "$PLAN"

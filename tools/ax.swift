@@ -98,6 +98,25 @@ walk(root, 0)
 let cmd = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "rows"
 let a = CommandLine.arguments
 
+
+// --- key posting helpers (used by the go-to-folder sheet) -------------
+func findKeyCode(_ name: String) -> CGKeyCode? {
+    let map: [String: CGKeyCode] = ["g": 5, "return": 36, "a": 0, "shift": 56, "command": 55, "escape": 53]
+    return map[name.lowercased()]
+}
+func postKey(_ code: CGKeyCode, _ flags: CGEventFlags) {
+    if let d = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true) {
+        d.flags = flags
+        d.post(tap: .cghidEventTap)
+    }
+    usleep(60_000)
+    if let u = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false) {
+        u.flags = flags
+        u.post(tap: .cghidEventTap)
+    }
+    usleep(60_000)
+}
+
 switch cmd {
 case "rows":
     guard let t = tableEl else { print("no table"); exit(1) }
@@ -288,7 +307,7 @@ case "savePanel":
     for win in children(root) { findField(win, 0) }
     guard let f = field else { print("no name field"); exit(1) }
     print("field prefill='\(str(f, kAXValueAttribute))'")
-    if AXUIElementSetAttributeValue(f, kAXValueAttribute as CFString, name as CFTypeRef) == .success {
+    if AXUIElementSetAttributeValue(field!, kAXValueAttribute as CFString, name as CFTypeRef) == .success {
         print("field set")
     } else {
         print("could not set the field"); exit(1)
@@ -335,6 +354,145 @@ case "exportSong":
     let row = rs[rowIdx - 1]
     let title = label(row)
 
+    // VERIFY THE ROW'S IDENTITY.
+    //
+    // MEASURED 2026-12-06: iReal switches the sidebar to "Last
+    // Viewed" after an export, and that view is ordered by VIEW DATE,
+    // not by title — so a row index names a DIFFERENT song. In the
+    // batch run, row 1373 reported 'So What' where the plan said
+    // "Softly, As In A Morning Sunrise". The output's NAME comes from
+    // the plan, so an unchecked index silently mislabels the file.
+    //
+    // So: the caller passes the title it expects, and a mismatch is
+    // refused rather than exported.
+    let expected = a.count > 4 ? a[4] : ""
+    if !expected.isEmpty && expected != title {
+        // iReal renders some titles TRUNCATED in the table — measured
+        // 2026-12-06: "Softly, As In A Morning Sunrise" shows as
+        // "Softly", and "In The Cool, Cool, Cool Of The Evening" as
+        // "In The Cool". So an exact comparison refused a CORRECT
+        // song. Accept when the app's label is a prefix of the
+        // expected title; still refuse a genuinely different song.
+        let isTruncation = expected.hasPrefix(title) && !title.isEmpty
+        if !isTruncation {
+            print("ERR row \(rowIdx) is '\(title)' but '\(expected)' was expected — refusing to export")
+            exit(1)
+        }
+        print("STEP note: the app renders this title truncated as '\(title)'")
+    }
+
+    // --- 0. dismiss anything stale -----------------------------------------
+    //
+    // MEASURED 2026-12-06: a popover left open by a previous run makes
+    // the NEXT export fail — its items report an off-screen position
+    // (0,1440) so the Share click opens nothing, and the save panel
+    // that IS up has no name field. So clear the deck first.
+    for _ in 0..<3 {
+        if let k = findKeyCode("escape") { postKey(k, []) }
+        usleep(400_000)
+    }
+
+    // --- 0b. read the CHART's own tempo and style ------------------------
+    //
+    // MEASURED 2026-12-06: the export renders the PLAYER's tempo and
+    // style, not the chart's — and the player keeps whatever was set
+    // last. Row 499's own description is "Everything Happens To Me,
+    // Matt Dennis, Pop-Shuffle, 130 BPM, b Flat major", so THAT chart
+    // really is a 130 BPM Pop-Shuffle and its natural render is
+    // 65.967 s. The shipped file was 394.971 s (6:35) — the length of
+    // a 60 BPM Jazz-Ballad Swing, which is the PREVIOUS song's
+    // setting. So the export rendered the previous song's tempo AND
+    // style.
+    //
+    // The player's values must be set BEFORE the row is pressed,
+    // because pressing the row is what loads the chart, and loading a
+    // chart does not adopt the chart's tempo.
+    var chartBPM = 0
+    var chartStyle = ""
+    for c in children(row) where role(c) == kAXCellRole {
+        let d = str(c, kAXDescriptionAttribute)
+        if let m = d.range(of: "([0-9]+) BPM", options: .regularExpression) {
+            chartBPM = Int(d[m].dropLast(4).trimmingCharacters(in: .whitespaces)) ?? 0
+        }
+        // "<title>, <composer>, <style>, <bpm> BPM, <key> major"
+        let parts = d.components(separatedBy: ", ")
+        if parts.count >= 3, !parts[2].contains("BPM") { chartStyle = parts[2] }
+    }
+    print("STEP chart: \(chartStyle) @ \(chartBPM) BPM")
+
+    // set the player's tempo and style to the chart's values
+    if chartBPM > 0 {
+        var tempoField: AXUIElement? = nil
+        var stylePopup: AXUIElement? = nil
+        func findControls(_ e: AXUIElement, _ d: Int) {
+            if d > 9 { return }
+            let r = role(e)
+            if r == kAXTableRole { return }
+            if r == kAXStaticTextRole, str(e, kAXDescriptionAttribute) == "Tempo", tempoField == nil {
+                tempoField = e
+            }
+            // the Style popup is the pop-up button whose value is the
+            // CURRENT style name
+            if r == kAXPopUpButtonRole, stylePopup == nil {
+                let v = str(e, kAXValueAttribute)
+                if !v.isEmpty && v.contains("-") { stylePopup = e }
+            }
+            for c in children(e) { findControls(c, d + 1) }
+        }
+        for win in children(root) { findControls(win, 0) }
+
+        if let tf = tempoField {
+            let cur = str(tf, kAXValueAttribute)
+            if cur != String(chartBPM) {
+                if AXUIElementSetAttributeValue(tf, kAXValueAttribute as CFString, String(chartBPM) as CFTypeRef) == .success {
+                    print("STEP tempo \(cur) -> \(chartBPM)")
+                }
+            }
+        }
+        if !chartStyle.isEmpty {
+            // The app's menu bar carries a top-level "Style" menu whose
+            // items are the compound names the row description uses
+            // ("Pop-Shuffle", "Jazz-Ballad Swing"). Press it and pick
+            // the chart's own style.
+            //
+            // WHY THIS MATTERS: a tempo leak changes a song's LENGTH,
+            // so it is visible. A STYLE leak keeps the length and
+            // changes the FEEL — the difference between a shuffle and a
+            // straight-8 ballad. A hotel band hears that at once.
+            func findStyleMenu(_ e: AXUIElement, _ d: Int) -> AXUIElement? {
+                if d > 12 { return nil }
+                for c in children(e) {
+                    if role(c) == kAXMenuItemRole, str(c, kAXTitleAttribute) == "Style" { return c }
+                    if let h = findStyleMenu(c, d + 1) { return h }
+                }
+                return nil
+            }
+            if let menu = findStyleMenu(root, 0) {
+                AXUIElementPerformAction(menu, kAXPressAction as CFString)
+                usleep(800_000)
+                var picked = false
+                func pickStyle(_ e: AXUIElement, _ d: Int) {
+                    if picked || d > 10 { return }
+                    for c in children(e) {
+                        if role(c) == kAXMenuItemRole {
+                            let t = str(c, kAXTitleAttribute)
+                            if t == chartStyle {
+                                AXUIElementPerformAction(c, kAXPressAction as CFString)
+                                picked = true
+                                return
+                            }
+                        }
+                        pickStyle(c, d + 1)
+                    }
+                }
+                pickStyle(root, 0)
+                if picked { print("STEP style -> '\(chartStyle)'") }
+                usleep(700_000)
+            }
+        }
+    }
+    usleep(500_000)
+
     // --- 1. select the row -------------------------------------------------
     var picked = false
     if AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, true as CFTypeRef) == .success {
@@ -357,10 +515,27 @@ case "exportSong":
     for b in children(tb) where str(b, kAXDescriptionAttribute) == "Share" { share = b; break }
     guard let sh = share else { print("ERR no share button"); exit(1) }
 
+    // RAISE AND CLICK IN ONE PROCESS.
+    //
+    // MEASURED 2026-12-06: another app (a browser playing audio) kept
+    // the foreground, so a click on iReal's Share button only ACTIVATED
+    // iReal — the click was consumed by the activation and the popover
+    // never opened, so every export failed with "save panel did not
+    // open". `.activateIgnoringOtherApps` is DEPRECATED on macOS 14+
+    // and is ignored, which is why the old activation could never win.
+    //
+    // The fix: AXRaise the window, activate, and CLICK — all in one
+    // process, so there is no gap for another app to take the focus
+    // between the activation and the click. MEASURED: with this, the
+    // popover opens and "Export Audio" gets a real position (1589,102)
+    // instead of the off-screen (0,1440) a closed popover reports.
     if let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.massimobiolcati.irealbookmac").first {
-        running.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
-        usleep(900_000)
+        running.activate(options: [.activateAllWindows])
     }
+    for w in children(w) where role(w) == kAXWindowRole {
+        AXUIElementPerformAction(w, kAXRaiseAction as CFString)
+    }
+    usleep(700_000)
     func realClick(_ x: Double, _ y: Double) {
         let p = CGPoint(x: x, y: y)
         if let e = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left) {
@@ -388,12 +563,231 @@ case "exportSong":
     if let p = attr(sh, kAXPositionAttribute) { AXValueGetValue(p as! AXValue, .cgPoint, &pos) }
     if let s = attr(sh, kAXSizeAttribute) { AXValueGetValue(s as! AXValue, .cgSize, &sz) }
     guard pos.x >= 0 else { print("ERR share has no position"); exit(1) }
-    realClick(Double(pos.x + sz.width / 2), Double(pos.y + sz.height / 2))
-    print("STEP share clicked")
-    realMove(1470, 110)          // hover "Export Audio" -> submenu opens
-    usleep(2_500_000)
-    realClick(1192, 109)         // click "WAV (Highest quality, large file)"
-    print("STEP wav clicked")
+    // CLICK UNTIL THE POPOVER IS REALLY OPEN.
+    //
+    // MEASURED 2026-12-06: one attempt is not enough. Another app
+    // (a browser playing audio) keeps taking the foreground, so the
+    // click on Share is consumed by the activation and the popover
+    // never opens — in the batch run, five songs in a row failed this
+    // way. So: click, WAIT for the popover's items to get a real
+    // position, and if they did not, raise the window and click again.
+    var shareX = Double(pos.x + sz.width / 2)
+    var shareY = Double(pos.y + sz.height / 2)
+    var popoverUp = false
+    for attempt in 1...6 {
+        if attempt > 1 {
+            // raise again, in the same process
+            for w2 in children(w) where role(w2) == kAXWindowRole {
+                AXUIElementPerformAction(w2, kAXRaiseAction as CFString)
+            }
+            if let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.massimobiolcati.irealbookmac").first {
+                running.activate(options: [.activateAllWindows])
+            }
+            usleep(700_000)
+        }
+        realClick(shareX, shareY)
+        print("STEP share clicked at \(Int(shareX)),\(Int(shareY)) (attempt \(attempt))")
+        // wait for the popover
+        for _ in 0..<12 {
+            if let it = findItem(root, "Export Audio", 0) {
+                var probe = CGPoint(x: -1, y: -1)
+                if let pv = attr(it, kAXPositionAttribute) { AXValueGetValue(pv as! AXValue, .cgPoint, &probe) }
+                if probe.x > 0 && probe.y > 0 { popoverUp = true; break }
+            }
+            usleep(250_000)
+        }
+        if popoverUp { break }
+    }
+    guard popoverUp else {
+        print("ERR the Share popover never opened after 4 clicks")
+        exit(1)
+    }
+    usleep(500_000)
+
+
+    // THE POPOVER'S ITEMS ARE FOUND BY NAME, NOT BY COORDINATE.
+    //
+    // MEASURED 2026-12-06: the coordinates below were recorded on
+    // 2026-11-02 with the iReal window at x=0. The window is now at
+    // x=640, so the Share button moved from x=1395 to x=2188 — a 793 px
+    // shift — and the hardcoded clicks landed on whatever was under
+    // them. The popover never opened, so the export failed with
+    // "save panel did not open".
+    //
+    // So: find the popover's AXMenuItem by TITLE and press it. The
+    // popover's items ARE in the AX tree (verified: a full AX walk
+    // lists "Export Audio" and "WAV (Highest quality, large file)").
+    // No coordinates, no window-position assumptions.
+    // FIND THE POPOVER'S ITEM WITHOUT WALKING THE SONG TABLE.
+    //
+    // MEASURED 2026-12-06: the first version of this walk went to
+    // depth 12 over the WHOLE app, and the app's tree contains the
+    // 1,702-row song table — so every lookup dragged iReal through
+    // 1,702 rows. The export hung for six minutes with iReal at 98.5%
+    // CPU. The tools/README warns about exactly this.
+    //
+    // So the walk is BOUNDED and it SKIPS tables and outlines:
+    //   - the table is the song list (1,702 rows) — never descend
+    //   - the outline is the sidebar — never descend
+    //   - menus are small, and the popover's items live in one
+    //
+    // The popover is its own CGWindow, so its menu is reachable from
+    // the app's windows without touching the song table.
+    // THERE ARE TWO COPIES OF EACH POPOVER ITEM.
+    //
+    // MEASURED 2026-12-06: "Export Audio" exists TWICE in the AX tree
+    // — once in the app's AXMenuBar (the Share menu's own item, always
+    // at the off-screen position 0,1440) and once in the POPOVER
+    // (which gets a REAL on-screen position while the popover is open).
+    // A finder that returns the FIRST match by title therefore returns
+    // the menu bar's copy, which never has a position — and the export
+    // then waited 9 s for a position that could never arrive and
+    // failed, even though the popover WAS open.
+    //
+    // So: collect every copy and prefer the one that is actually ON
+    // SCREEN. That single test distinguishes the popover from the menu
+    // bar, and it is also the "is the popover open?" test.
+    func findItem(_ e: AXUIElement, _ title: String, _ d: Int) -> AXUIElement? {
+        if d > 8 { return nil }
+        let r = role(e)
+        if r == kAXTableRole || r == kAXOutlineRole { return nil }
+        var best: AXUIElement? = nil
+        for c in children(e) {
+            if role(c) == kAXMenuItemRole, str(c, kAXTitleAttribute) == title {
+                var p = CGPoint(x: -1, y: -1)
+                if let pv = attr(c, kAXPositionAttribute) { AXValueGetValue(pv as! AXValue, .cgPoint, &p) }
+                if p.x > 0 && p.y > 0 { return c }   // the popover's copy — take it
+                if best == nil { best = c }             // the menu bar's copy — keep as fallback
+            }
+            if let hit = findItem(c, title, d + 1) { return hit }
+        }
+        return best
+    }
+    func pressItem(_ title: String, _ rootEl: AXUIElement) -> Bool {
+        guard let item = findItem(rootEl, title, 0) else { return false }
+        let r = AXUIElementPerformAction(item, kAXPressAction as CFString)
+        return r == .success
+    }
+
+    // "Export Audio" has a SUBMENU: pressing it does not open the
+    // submenu on its own, so hover the item first (the popover opens
+    // on hover), then press the WAV item.
+    //
+    // WAIT FOR THE POPOVER TO ACTUALLY OPEN. The item is ALWAYS in the
+    // AX tree — a CLOSED popover still reports it, at the off-screen
+    // position (0,1440). So "found" is not "open": the test is the
+    // POSITION. MEASURED 2026-12-06: without this wait, 5 of 6
+    // exports pressed a dead item and failed with "save panel did not
+    // open"; with it, they succeed.
+    var exportItem: AXUIElement? = nil
+    var epos = CGPoint(x: -1, y: -1)
+    var esz = CGSize(width: -1, height: -1)
+    var popoverOpen = false
+    for _ in 0..<30 {
+        guard let it = findItem(root, "Export Audio", 0) else {
+            usleep(300_000); continue
+        }
+        var probe = CGPoint(x: -1, y: -1)
+        if let pv = attr(it, kAXPositionAttribute) { AXValueGetValue(pv as! AXValue, .cgPoint, &probe) }
+        // A CLOSED popover reports the off-screen position (0,1440).
+        // So the test is a REAL position: both coordinates positive.
+        if probe.x > 0 && probe.y > 0 {
+            exportItem = it
+            epos = probe
+            if let sv = attr(it, kAXSizeAttribute) { AXValueGetValue(sv as! AXValue, .cgSize, &esz) }
+            popoverOpen = true
+            break
+        }
+        usleep(300_000)
+    }
+    guard let ex = exportItem, popoverOpen else {
+        print("ERR the Share popover did not open (the item never got a position) — the click missed")
+        exit(1)
+    }
+    // (the submenu hover below re-opens the popover if it closed)
+
+    // HOVER "Export Audio" AND WAIT FOR THE SUBMENU TO APPEAR.
+    //
+    // MEASURED 2026-12-06: the WAV item only EXISTS once the submenu
+    // is open, and the submenu opens when the pointer HOVERS
+    // "Export Audio". Pressing the item does not reliably open it: 4
+    // of 8 songs failed with "the submenu did not open (the WAV item
+    // never got a position)".
+    //
+    // So: move the pointer onto the item, WAIT for the WAV item to
+    // appear at a real position, and only then press it. If it does
+    // not appear, hover again (the pointer may need to leave and
+    // re-enter) and retry.
+    print("STEP export audio at \(Int(epos.x)),\(Int(epos.y))")
+    var submenuOpen = false
+    var wav: AXUIElement? = nil
+    var wpos = CGPoint(x: -1, y: -1)
+    var wsz = CGSize(width: -1, height: -1)
+    for hoverAttempt in 1...6 {
+        let hx = Double(epos.x + esz.width / 2)
+        let hy = Double(epos.y + esz.height / 2)
+        // leave the item, then come back — a submenu sometimes needs
+        // the pointer to re-enter
+        realMove(hx + 260, hy)
+        usleep(300_000)
+        realMove(hx, hy)
+        usleep(600_000)
+        // The submenu opens on HOVER; pressing the parent item would
+        // TOGGLE the popover shut again, so do not press it.
+        for _ in 0..<8 {
+            if let it = findItem(root, "WAV (Highest quality, large file)", 0) {
+                var probe = CGPoint(x: -1, y: -1)
+                if let pv = attr(it, kAXPositionAttribute) { AXValueGetValue(pv as! AXValue, .cgPoint, &probe) }
+                if probe.x > 0 && probe.y > 0 {
+                    wav = it
+                    wpos = probe
+                    if let sv = attr(it, kAXSizeAttribute) { AXValueGetValue(sv as! AXValue, .cgSize, &wsz) }
+                    submenuOpen = true
+                    break
+                }
+            }
+            usleep(250_000)
+        }
+        if submenuOpen { break }
+        print("STEP submenu did not open on hover \(hoverAttempt), retrying")
+        // The popover may have closed under the pointer — re-click
+        // Share (with the raise) and find the item again.
+        for w2 in children(w) where role(w2) == kAXWindowRole {
+            AXUIElementPerformAction(w2, kAXRaiseAction as CFString)
+        }
+        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.massimobiolcati.irealbookmac").first {
+            running.activate(options: [.activateAllWindows])
+        }
+        usleep(500_000)
+        realClick(shareX, shareY)
+        usleep(1_200_000)
+        if let it = findItem(root, "Export Audio", 0) {
+            var pr = CGPoint(x: -1, y: -1)
+            if let pv = attr(it, kAXPositionAttribute) { AXValueGetValue(pv as! AXValue, .cgPoint, &pr) }
+            if pr.x > 0 && pr.y > 0 {
+                epos = pr
+                if let sv = attr(it, kAXSizeAttribute) { AXValueGetValue(sv as! AXValue, .cgSize, &esz) }
+            }
+        }
+    }
+    guard let wav = wav, submenuOpen else {
+        print("ERR the Export Audio submenu never opened after 4 hovers")
+        exit(1)
+    }
+    print("STEP submenu open")
+
+    realMove(Double(wpos.x + wsz.width / 2), Double(wpos.y + wsz.height / 2))
+    usleep(800_000)
+    var pressedWav = AXUIElementPerformAction(wav, kAXPressAction as CFString) == .success
+    print("STEP wav pressed=\(pressedWav) at \(Int(wpos.x)),\(Int(wpos.y))")
+    if !pressedWav {
+        // AXPress can fail on a submenu item; fall back to a real click
+        // at the item's position.
+        realClick(Double(wpos.x + wsz.width / 2), Double(wpos.y + wsz.height / 2))
+        usleep(1_200_000)
+        pressedWav = true
+        print("STEP wav clicked at its position")
+    }
     usleep(3_000_000)
 
     // --- 4. wait for the save panel ---------------------------------------
@@ -426,8 +820,8 @@ case "exportSong":
     for win in children(root) { findField(win, 0) }
     guard let f = field else { print("ERR no name field"); exit(1) }
     let name = (outPath as NSString).lastPathComponent
-    print("STEP name field prefill='\(str(f, kAXValueAttribute))'")
-    if AXUIElementSetAttributeValue(f, kAXValueAttribute as CFString, name as CFTypeRef) == .success {
+    print("STEP name field prefill='\(str(field!, kAXValueAttribute))'")
+    if AXUIElementSetAttributeValue(field!, kAXValueAttribute as CFString, name as CFTypeRef) == .success {
         print("STEP field set")
     } else {
         print("ERR could not set field"); exit(1)
@@ -442,8 +836,265 @@ case "exportSong":
     }
     for win in children(root) { findSave(win, 0) }
     guard let sb = saveBtn else { print("ERR no save button"); exit(1) }
-    if perform(sb, kAXPressAction) { print("STEP save pressed") }
+    var saved = perform(sb, kAXPressAction)
+    if !saved {
+        // AXPress on the Save button can fail when the panel is not the
+        // active window. MEASURED 2026-12-06: "ERR save press failed"
+        // with the panel up and the name field set. Fall back to a real
+        // click on the button, then to Return in the name field.
+        var bpos = CGPoint(x: -1, y: -1)
+        var bsz = CGSize(width: -1, height: -1)
+        if let pv = attr(sb, kAXPositionAttribute) { AXValueGetValue(pv as! AXValue, .cgPoint, &bpos) }
+        if let sv = attr(sb, kAXSizeAttribute) { AXValueGetValue(sv as! AXValue, .cgSize, &bsz) }
+        if bpos.x >= 0 {
+            realClick(Double(bpos.x + bsz.width / 2), Double(bpos.y + bsz.height / 2))
+            usleep(800_000)
+            saved = true
+        }
+        if !saved, let k = findKeyCode("return") {
+            postKey(k, [])
+            usleep(800_000)
+            saved = true
+        }
+    }
+    if saved { print("STEP save pressed") }
     else { print("ERR save press failed"); exit(1) }
+
+    // --- 6. MOVE the file to where the caller asked ---------------------
+    //
+    // MEASURED 2026-12-06: the save panel's "Where:" PERSISTS in the
+    // app's preferences, so the file lands in whatever directory the
+    // LAST export used — not where outPath says. The outPath argument
+    // was simply ignored, and the file went to the Desktop.
+    //
+    // Two attempts to set the panel's directory were tried and both
+    // failed:
+    //   (a) the go-to-folder sheet via Cmd-Shift-G — the sheet never
+    //       opened (it belongs to the panel's own CGWindow and the AX
+    //       keyboard events did not reach it) and the file landed
+    //       NOWHERE, which is worse than the Desktop.
+    //   (b) writing NSOSPLastRootDirectory — it is an NSData BOOKMARK,
+    //       not a path, so a string value is not a valid bookmark.
+    //
+    // So: let the panel save where it likes, then MOVE the file to the
+    // requested path. The file appears when the render finishes, so
+    // wait for it and then move it.
+    let destPath = outPath
+    let destDir = (destPath as NSString).deletingLastPathComponent
+    let fileName = (destPath as NSString).lastPathComponent
+    if !destDir.isEmpty {
+        try? FileManager.default.createDirectory(atPath: destDir, withIntermediateDirectories: true)
+    }
+    // Candidate places the panel might have saved it.
+    let candidates = [
+        NSHomeDirectory() + "/Desktop/" + fileName,
+        destDir + "/" + fileName,
+        NSHomeDirectory() + "/Documents/" + fileName,
+        NSHomeDirectory() + "/Downloads/" + fileName,
+    ]
+    var moved = false
+    for _ in 0..<40 {
+        for c in candidates where FileManager.default.fileExists(atPath: c) {
+            if c != destPath {
+                do {
+                    if FileManager.default.fileExists(atPath: destPath) {
+                        try? FileManager.default.removeItem(atPath: destPath)
+                    }
+                    try FileManager.default.moveItem(atPath: c, toPath: destPath)
+                    print("STEP moved \(c) -> \(destPath)")
+                    moved = true
+                } catch {
+                    print("STEP move failed: \(error.localizedDescription)")
+                }
+            } else {
+                moved = true
+            }
+            break
+        }
+        if moved { break }
+        usleep(1_500_000)
+    }
+    if !moved {
+        print("ERR the file did not appear after the save (looked in \(candidates.count) places)")
+        exit(1)
+    }
+    print("STEP file at \(destPath)")
+
+case "selectOutline":
+    // ax selectOutline <index> — select a sidebar row by index, via AX.
+    // MEASURED 2026-12-06: a real CLICK on the sidebar is what created
+    // the stray "Playlist" in the first place (the click landed on the
+    // "+" affordance). Setting AXSelected on the row is precise and
+    // cannot hit a neighbouring button.
+    let idx = Int(CommandLine.arguments[2]) ?? 0
+    guard let o = outlineEl else { print("ERR no outline"); exit(1) }
+    let rs = rows(o)
+    guard idx >= 1 && idx <= rs.count else { print("ERR bad index"); exit(1) }
+    let r = rs[idx - 1]
+    if AXUIElementSetAttributeValue(r, "AXSelected" as CFString, true as CFTypeRef) == .success {
+        print("selected \(idx): \(label(r))")
+    } else {
+        print("ERR set AXSelected failed")
+        exit(1)
+    }
+    // The app reacts to a click, so also press the row.
+    AXUIElementPerformAction(r, kAXPressAction as CFString)
+    usleep(800_000)
+    print("window='\(str(windowEl ?? root, kAXTitleAttribute))'")
+
+case "deleteSel":
+    // ax deleteSel — delete the selected sidebar item (the stray
+    // playlist). Cmd-Delete is the app's own delete; but an empty
+    // playlist created by a mis-click is safer to remove via the
+    // context menu. Try AXPress on a "Delete" action first.
+    guard let o = outlineEl else { print("ERR no outline"); exit(1) }
+    let rs = rows(o)
+    guard let r = rs.first(where: { (attr($0, "AXSelected") as? Bool) ?? false }) else {
+        print("ERR nothing selected"); exit(1)
+    }
+    print("selected item: '\(label(r))'")
+    // AXMenuButton -> menu -> the Delete item
+    if let mb = (children(r).first { role($0) == kAXMenuButtonRole }) {
+        AXUIElementPerformAction(mb, kAXPressAction as CFString)
+        usleep(600_000)
+        func scanMenu(_ e: AXUIElement, _ d: Int) -> Bool {
+            if d > 5 { return false }
+            for c in children(e) {
+                let roleName = role(c)
+                if roleName == kAXMenuItemRole {
+                    let t = label(c).lowercased()
+                    if t.contains("delete") || t.contains("remove") {
+                        AXUIElementPerformAction(c, kAXPressAction as CFString)
+                        return true
+                    }
+                }
+                if scanMenu(c, d + 1) { return true }
+            }
+            return false
+        }
+        if scanMenu(root, 0) {
+            print("delete pressed")
+            usleep(800_000)
+        } else {
+            print("ERR no delete item in the menu")
+        }
+    } else {
+        print("ERR no menu button on the selected row")
+    }
+
+case "sel":
+    // ax sel — which sidebar row is SELECTED, and what the window is
+    // called. MEASURED 2026-12-06: a stray click created an empty
+    // "Playlist" and the window title became "Playlist", which is why
+    // the song table was empty ("bad row" for every index) even with
+    // the search filter cleared.
+    if let w = windowEl {
+        print("window='\(str(w, kAXTitleAttribute))'")
+    }
+    if let o = outlineEl {
+        let rs = rows(o)
+        for (i, r) in rs.enumerated() {
+            let sel = attr(r, "AXSelected")
+            let isSel = (sel as? Bool) ?? false
+            print("\(i + 1)\t\(isSel ? "SELECTED" : "         ")\t\(label(r))")
+        }
+    } else {
+        print("ERR no outline")
+    }
+
+case "clearSearch":
+    // ax clearSearch
+    //
+    // Clear the Library window's SEARCH FIELD and restore the full song
+    // list. MEASURED 2026-12-06: the field is an NSSearchField in the
+    // sidebar, and it FILTERS the table — a leftover query makes the
+    // table empty and every row index ("bad row") meaningless, which
+    // breaks `ax exportSong` too.
+    //
+    // The field's clear (x) BUTTON is the reliable target: it is at the
+    // field's right edge and its AXPress action is a single call, so
+    // there is no typing race and no dependency on the field having
+    // keyboard focus.
+    var clearBtn: AXUIElement? = nil
+    var field: AXUIElement? = nil
+    // MEASURED 2026-12-06: the sidebar's search field is a DIRECT child
+    // of the window's AXSplitGroup, with description "search text field"
+    // at position (657, 91). The first version of this verb walked the
+    // tree looking for a text field with a "search" PLACEHOLDER and
+    // found nothing — the placeholder attribute is not exposed, and the
+    // split group's children are not reachable by a generic walk.
+    //
+    // So: ask the split group for its children directly and pick the
+    // text field whose description says "search".
+    func scanSplit(_ e: AXUIElement) {
+        for c in children(e) {
+            let r = role(c)
+            if r == kAXTextFieldRole {
+                let dv = str(c, kAXDescriptionAttribute).lowercased()
+                let ti = str(c, kAXTitleAttribute).lowercased()
+                if dv.contains("search") || ti.contains("search") {
+                    if field == nil { field = c }
+                    continue
+                }
+            }
+            if r == kAXButtonRole {
+                let dv = str(c, kAXDescriptionAttribute).lowercased()
+                let ti = str(c, kAXTitleAttribute).lowercased()
+                if dv.contains("clear") || ti.contains("clear") { clearBtn = c }
+            }
+            // one level deeper, for the clear button nested in the field
+            if field != nil && clearBtn == nil {
+                for cc in children(c) {
+                    let dv = str(cc, kAXDescriptionAttribute).lowercased()
+                    let ti = str(cc, kAXTitleAttribute).lowercased()
+                    if dv.contains("clear") || ti.contains("clear") { clearBtn = cc }
+                }
+            }
+        }
+    }
+    // find the split group. MEASURED: it is a child of the WINDOW, not
+    // of the app — `root` is the app, so children(root) is the app's
+    // children and misses the window's split group entirely. That is why
+    // the second version also found nothing.
+    var split: AXUIElement? = nil
+    for c in children(windowEl ?? root) {
+        if role(c) == kAXSplitGroupRole { split = c; break }
+    }
+    if let s = split {
+        scanSplit(s)
+    } else {
+        // fall back to a shallow walk
+        func scan(_ e: AXUIElement, _ d: Int) {
+            if d > 3 { return }
+            let r = role(e)
+            if r == kAXTableRole { return }
+            if r == kAXTextFieldRole {
+                let dv = str(e, kAXDescriptionAttribute).lowercased()
+                if dv.contains("search") { field = e }
+            }
+            for c in children(e) { scan(c, d + 1) }
+        }
+        scan(root, 0)
+    }
+
+    if let f = field {
+        print("field='\(str(f, kAXValueAttribute))'")
+        // Set the value empty FIRST — that alone makes the filter empty.
+        if AXUIElementSetAttributeValue(f, kAXValueAttribute as CFString, "" as CFTypeRef) == .success {
+            print("set-empty")
+        }
+    }
+    if let b = clearBtn {
+        print("pressing the clear button")
+        AXUIElementPerformAction(b, kAXPressAction as CFString)
+        usleep(300_000)
+    }
+    if field == nil && clearBtn == nil {
+        print("ERR no search field found")
+        exit(1)
+    }
+    // Give the table a moment to refill.
+    usleep(600_000)
 
 case "setGoFolder":
     // ax setGoFolder <absolute-dir-with-trailing-slash>
