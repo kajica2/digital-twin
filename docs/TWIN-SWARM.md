@@ -140,14 +140,37 @@ A machine cannot know which room it is in, and guessing from an IP address
 would be worse than asking. The place is declared, in
 `config/twin-network.json`.
 
-### Two layers of security
+### Three layers of security
 
 They do different jobs.
 
 | Layer | Guards | How |
 |---|---|---|
+| The **admin key** | the render/credits API | `~/.digital-twin/admin-key`, 0600, sent as `x-admin-key` |
 | The **swarm key** | this machine | `data/twin/swarm-key`, 0600, sent as `x-twin-key` |
 | The **cloud identity** | the shared registry | a Firebase ID token, sent as `x-firebase-token` |
+
+#### Why the admin key matters for the QR
+
+The QR encodes this machine's **LAN address**, so a phone on the same
+Wi-Fi can open the dashboard — which means the server has to be
+**reachable from the LAN**, and a LAN is not a private network.
+
+So the server may be reachable from the network ONLY with a real admin
+key. `lib/serve-guard.js` enforces it: the server **refuses to start**
+on a non-loopback address with the default key, because `dev-admin-key`
+spends the twin's render credits and anyone on the Wi-Fi can type it.
+
+```bash
+# the key, outside the repo, with owner-only permissions
+mkdir -p ~/.digital-twin
+node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))" > ~/.digital-twin/admin-key
+chmod 600 ~/.digital-twin/admin-key
+```
+
+The server's LaunchAgent is rendered from
+`config/launchd/com.kaidjuric.digital-twin.server.plist` — tracked in the
+repo, so the bind address is reviewable and cannot drift silently.
 
 The cloud identity is **anonymous by default** — a stable per-device identity
 without making anyone an account — with an OAuth sign-in on top if you want

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  config/launchd/com.kaidjuric.digital-twin.server.plist
+
+  THE TEMPLATE for the twin's server agent. `lib/boot.js` renders it
+  (replacing __NODE__, __REPO__, __HOME__ and __PORT__) into
+  ~/Library/LaunchAgents/ and bootstraps it.
+
+  WHY IT IS IN THE REPO
+  -------------------
+
+  It used to exist only in ~/Library/LaunchAgents, which means the
+  server's configuration was untracked: nobody could see it, nobody
+  could review it, and nobody could tell when it had drifted.
+
+  AND IT HAD DRIFTED. The installed plist bound the server to
+  127.0.0.1 — loopback only — while the swarm dashboard's QR encodes the
+  machine's LAN address. So the QR pointed at an address NOTHING was
+  listening on: a phone could scan it and get nothing.
+
+  That was not noticed for a long time, because nothing tested that the
+  QR's URL is REACHABLE. The QR decoded perfectly, every time — it just
+  decoded a door that was not there.
+
+  --host
+      0.0.0.0 — every interface, so a phone on the same Wi-Fi can reach
+      the dashboard. This is safe ONLY because the admin key is a real
+      one, read from ~/.digital-twin/admin-key (see lib/serve-guard.js):
+      the server REFUSES to start on a non-loopback address with the
+      default key, because 'dev-admin-key' spends the twin's render
+      credits and anyone on the network can type it.
+
+  The admin key is deliberately NOT in this file. It lives outside the
+  repository, with owner-only permissions, the same place the swarm key
+  and the cookie jars live.
+-->
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>__HOME__</string>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.kaidjuric.digital-twin.server</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__NODE__</string>
+		<string>__REPO__/lib/serve.js</string>
+		<string>--port</string>
+		<string>__PORT__</string>
+		<string>--host</string>
+		<string>0.0.0.0</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>__REPO__/logs/server.launchd.log</string>
+	<key>StandardOutPath</key>
+	<string>__REPO__/logs/server.launchd.log</string>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+</dict>
+</plist>

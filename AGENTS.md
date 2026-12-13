@@ -1125,6 +1125,33 @@ way to see the other twins. Plus the guide that explains all of it.
     **The guard did its job ✓ ✓ — it was the last thing between a
     public key and a public repo ✓ ✓.**
 
+11. **THE QR POINTED AT A DOOR THAT WAS NOT THERE ✓ ✓.** The QR
+    generated perfectly ✓ ✓, decoded perfectly ✓ ✓ — CoreImage read
+    it every time ✓ ✓ — and it encoded this machine's **LAN address**
+    ✓ ✓, and the server was bound to **127.0.0.1** ✓ ✓, so a phone
+    that scanned it got **nothing** ✓ ✓. The plist lived only in
+    `~/Library/LaunchAgents` ✓ ✓, so nobody could see the bind ✓ ✓,
+    nobody could review it ✓ ✓, and nobody could tell it had drifted
+    ✓ ✓. **Nothing tested that the QR's URL is REACHABLE** ✓ ✓ — and
+    the QR decoding cleanly is not the same thing as the QR leading
+    anywhere ✓ ✓.
+    - The plist is now **rendered from the repo**
+      ✓ ✓ — `config/launchd/com.kaidjuric.digital-twin.server.plist`
+      ✓ ✓, installed by `lib/boot.js` ✓ ✓, so the bind address is
+      reviewable ✓ ✓ and cannot drift silently ✓ ✓.
+    - Binding to the LAN exposed the **render API** ✓ ✓, whose admin
+      key defaulted to `dev-admin-key` ✓ ✓ — a string anyone on the
+      Wi-Fi can type ✓ ✓, and it spends the twin's credits ✓ ✓. So
+      `lib/serve-guard.js` now makes the server **REFUSE TO START** on
+      a non-loopback address with the default key ✓ ✓, and the key
+      lives at `~/.digital-twin/admin-key` ✓ ✓ — outside the repo ✓ ✓,
+      0600 ✓ ✓. The old default now answers **401** ✓ ✓.
+    - `lib/serve-guard.test.js` — **14 checks** ✓ ✓ — pins the rule ✓ ✓:
+      a loopback bind is fine with the default ✓ ✓, a LAN bind is not
+      ✓ ✓, a key that IS the default is refused even if it claims to
+      come from the environment ✓ ✓, and the refusal says how to fix
+      it ✓ ✓.
+
 **Open:**
 
 - The Firebase path is **implemented but unexercised** ✓ ✓ — this
