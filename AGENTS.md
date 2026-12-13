@@ -1132,4 +1132,10 @@ way to see the other twins. Plus the guide that explains all of it.
   local ✓ ✓ and the page says so ✓ ✓. The cloud rules and the OAuth
   provider are the owner's to set up ✓ ✓.
 - The **deploy-test loop** against the deployed URL has still not been
-  re-run since the last push ✓ ✓.
+  re-run since the last push ✓ ✓ — and it cannot be, right now ✓ ✓:
+  **Vercel reports "Account is blocked"** ✓ ✓, and the site answers
+  **402** ✓ ✓. That is an **account-level** block on Vercel's side ✓ ✓,
+  not a failed build and not anything this repo caused ✓ ✓ — the
+  **Pages** build succeeded ✓ ✓ and the guide is live ✓ ✓ at
+  `https://kajica2.github.io/digital-twin/pages/twin-playbook.html` ✓ ✓.
+  The owner has to settle it with Vercel ✓ ✓.
