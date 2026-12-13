@@ -1,0 +1,115 @@
+{
+  "id": "keep-it-up",
+  "title": "Keep It Up",
+  "type": "ep",
+  "status": "draft",
+  "artist": "Kai",
+  "label": {
+    "name": "Two A.M. Infrastructure",
+    "catalogNumber": ""
+  },
+  "releaseDate": "",
+  "copyrightYear": 2026,
+  "upc": "",
+  "publishers": [],
+  "genres": [
+    "Jazz-funk",
+    "Spoken word"
+  ],
+  "moods": [
+    "Nocturnal"
+  ],
+  "artwork": "",
+  "credits": [
+    {
+      "name": "Kai",
+      "role": "Performer"
+    },
+    {
+      "name": "Kai",
+      "role": "Composer",
+      "share": 100
+    },
+    {
+      "name": "Kai",
+      "role": "Producer"
+    }
+  ],
+  "alternates": [],
+  "isrcPrefix": "",
+  "notes": "Four tracks of half-spoken, half-sung jazz-funk. The audio, the lyrics and the tag sidecars are in assets/keep-it-up/audio/. The ISRCs have not been applied for yet.",
+  "tracks": [
+    {
+      "number": 1,
+      "title": "It Ain't What It Is",
+      "file": "../../assets/keep-it-up/audio/it-aint-what-it-is.mp3",
+      "durationSec": 180,
+      "bpm": 96,
+      "genres": [
+        "Nocturnal jazz-funk"
+      ],
+      "moods": [
+        "Nocturnal"
+      ],
+      "explicit": false,
+      "isrc": "",
+      "iswc": "",
+      "lyrics": "assets/keep-it-up/audio/lyrics/it-aint-what-it-is.txt",
+      "credits": []
+    },
+    {
+      "number": 2,
+      "title": "Keep It Up",
+      "file": "../../assets/keep-it-up/audio/keep-it-up.mp3",
+      "durationSec": 212,
+      "bpm": 105,
+      "genres": [
+        "Live broken-beat drums"
+      ],
+      "moods": [
+        "Nocturnal"
+      ],
+      "explicit": false,
+      "isrc": "",
+      "iswc": "",
+      "lyrics": "assets/keep-it-up/audio/lyrics/keep-it-up.txt",
+      "credits": []
+    },
+    {
+      "number": 3,
+      "title": "Needle Drop Healer",
+      "file": "../../assets/keep-it-up/audio/needle-drop-healer.mp3",
+      "durationSec": 136,
+      "bpm": 100,
+      "genres": [
+        "Dark jazz-hop"
+      ],
+      "moods": [
+        "Nocturnal"
+      ],
+      "explicit": false,
+      "isrc": "",
+      "iswc": "",
+      "lyrics": "assets/keep-it-up/audio/lyrics/needle-drop-healer.txt",
+      "credits": []
+    },
+    {
+      "number": 4,
+      "title": "Slip Between the Beats",
+      "file": "../../assets/keep-it-up/audio/slip-between-the-beats.mp3",
+      "durationSec": 131,
+      "bpm": 108,
+      "genres": [
+        "Abstract live funk"
+      ],
+      "moods": [
+        "Nocturnal"
+      ],
+      "explicit": false,
+      "isrc": "",
+      "iswc": "",
+      "lyrics": "assets/keep-it-up/audio/lyrics/slip-between-the-beats.txt",
+      "credits": []
+    }
+  ]
+}

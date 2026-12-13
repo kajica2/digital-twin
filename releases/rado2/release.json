@@ -1,0 +1,76 @@
+{
+  "id": "rado2",
+  "title": "Rado 2",
+  "type": "single",
+  "status": "draft",
+  "artist": "Kai",
+  "label": {
+    "name": "Two A.M. Infrastructure",
+    "catalogNumber": ""
+  },
+  "releaseDate": "",
+  "copyrightYear": 2026,
+  "upc": "",
+  "publishers": [],
+  "genres": [
+    "Electronic"
+  ],
+  "moods": [],
+  "artwork": "",
+  "credits": [
+    {
+      "name": "Kai",
+      "role": "Performer"
+    },
+    {
+      "name": "Kai",
+      "role": "Composer",
+      "share": 100
+    },
+    {
+      "name": "Kai",
+      "role": "Producer"
+    }
+  ],
+  "alternates": [
+    {
+      "title": "Rado 2 — Instrumental",
+      "file": "../../assets/releases/rado2/rado2-mix-p2-instrumental.mp3",
+      "version": "Instrumental"
+    }
+  ],
+  "isrcPrefix": "",
+  "notes": "Two parts at 95 BPM, with an instrumental of the second. The masters are in assets/releases/rado2/. The mix peaks at 0 dBFS, so it will need limiting before it goes anywhere.",
+  "tracks": [
+    {
+      "number": 1,
+      "title": "Rado 2 — Part One",
+      "file": "../../assets/releases/rado2/rado2-mix.mp3",
+      "durationSec": 207,
+      "bpm": 95,
+      "genres": [
+        "Electronic"
+      ],
+      "moods": [],
+      "explicit": false,
+      "isrc": "",
+      "iswc": "",
+      "credits": []
+    },
+    {
+      "number": 2,
+      "title": "Rado 2 — Part Two",
+      "file": "../../assets/releases/rado2/rado2-mix-p2.mp3",
+      "durationSec": 207,
+      "bpm": 95,
+      "genres": [
+        "Electronic"
+      ],
+      "moods": [],
+      "explicit": false,
+      "isrc": "",
+      "iswc": "",
+      "credits": []
+    }
+  ]
+}
