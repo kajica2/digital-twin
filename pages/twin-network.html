@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+    <!-- Design tokens live in the skin, not in this page. See DESIGN.md. -->
+    <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
+    <link rel="stylesheet" href="../assets/swarm.css">
+    <script src="../lib/skin.js"></script>
+    <script src="../lib/theme.js" data-theme-key="network-theme"></script>
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>The Network — digital_twin</title>
+  <meta name="description" content="Every twin in the network: its identity, its addresses, where it says it is, and what its agents are doing." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,4 28,11 28,21 16,28 4,21 4,11' fill='none' stroke='%23c97b3f' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23c97b3f'/%3E%3C/svg%3E" />
+
+  <script>
+    // Theme bootstrap - applied before first paint to prevent flash
+    (function () {
+      try {
+        var saved = localStorage.getItem('network-theme');
+        var pref = saved || 'system';
+        var resolved = pref === 'system'
+          ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : pref;
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.classList.add('js');
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    /* The headline of the page: the network, and how many are on it. */
+    .network-head {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .network-head h1 {
+      font-family: var(--font-display);
+      font-size: var(--fs-2xl);
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: var(--space-2);
+    }
+
+    .network-head .count {
+      font-family: var(--font-display);
+      font-size: var(--fs-3xl);
+      line-height: 1;
+      color: var(--primary);
+    }
+
+    /* One twin in the network. */
+    .twin {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface2);
+      padding: var(--space-4);
+      margin-bottom: var(--space-3);
+    }
+
+    .twin.is-self {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .twin-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-4);
+    }
+
+    .twin-name {
+      font-family: var(--font-display);
+      font-size: var(--fs-lg);
+      font-weight: 400;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /* The agents of a twin. */
+    .agents {
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px dashed var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .agent {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--fs-xs);
+      padding: 2px var(--space-3);
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .agent.on {
+      color: var(--accent-strong);
+      border-color: transparent;
+      background: var(--success-bg);
+    }
+
+    /* The identity band. */
+    .id-panel {
+      display: flex;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .id-state {
+      flex: 1;
+      min-width: 220px;
+      font-size: var(--fs-sm);
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .id-state strong { color: var(--ink); }
+  </style>
+</head>
+<body class="swarm network">
+
+  <header class="swarm-bar">
+    <div class="swarm-brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <polygon points="16,4 28,11 28,21 16,28 4,21 4,11" fill="none" stroke="var(--primary)" stroke-width="2"/>
+        <circle cx="16" cy="16" r="3" fill="var(--primary)"/>
+      </svg>
+      <span>The Network</span>
+    </div>
+    <div class="spacer"></div>
+    <a class="swarm-small swarm-muted" href="twin-swarm.html">Swarm</a>
+    <a class="swarm-small swarm-muted" href="twin-playbook.html">Playbook</a>
+    <div class="swarm-theme theme-btns" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="light">Light</button>
+      <button type="button" data-theme-set="dark">Dark</button>
+      <button type="button" data-theme-set="system">Auto</button>
+    </div>
+  </header>
+
+  <main class="swarm-main">
+
+    <!-- the headline -->
+    <section class="swarm-card network-head">
+      <div style="flex: 1; min-width: 240px;">
+        <h1>The Network</h1>
+        <p class="swarm-lede">Every twin that has published a presence. Each one carries its
+          identity, its addresses, the place it says it is, and what its agents are doing.</p>
+        <div class="swarm-row" style="margin: var(--space-4) 0 0;">
+          <span class="swarm-pill" id="registry-pill"><span class="dot"></span><span id="registry-text">connecting…</span></span>
+          <span class="swarm-tiny swarm-muted" id="updated">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- who am I, to the cloud -->
+    <section class="swarm-card">
+      <h2>Your identity here</h2>
+      <div class="id-panel">
+        <span class="swarm-pill" id="auth-pill"><span class="dot"></span><span id="auth-text">checking…</span></span>
+        <span class="id-state" id="auth-detail">—</span>
+        <button class="swarm-btn ghost" id="signin" type="button" hidden>Sign in with Google</button>
+        <button class="swarm-btn ghost" id="signout" type="button" hidden>Sign out</button>
+      </div>
+      <div class="swarm-note accent">
+        <strong>Two layers, doing different jobs.</strong> The swarm key gates <em>this
+        machine</em> — it stops another device on the Wi-Fi reading the swarm. This
+        identity proves <em>you</em> to the cloud: it is what lets a shared registry span
+        more than one machine. Signing in is optional — an anonymous identity is enough to
+        see the network, and a real one just puts a name on it.
+      </div>
+    </section>
+
+    <!-- the twins -->
+    <section class="swarm-card">
+      <div class="swarm-row">
+        <h2>Twins</h2>
+        <button class="swarm-btn" id="publish" type="button">Publish this twin</button>
+      </div>
+      <div id="twins"></div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var PARAMS = new URLSearchParams(location.search);
+    var KEY = (PARAMS.get('key') || '').trim();
+    var REFRESH_MS = 10000;
+
+    function $(id) { return document.getElementById(id); }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function ago(iso) {
+      if (!iso) return 'never';
+      var ms = Date.now() - Date.parse(iso);
+      if (!isFinite(ms) || ms < 0) return 'just now';
+      var s = Math.floor(ms / 1000);
+      if (s < 60) return s + 's ago';
+      var m = Math.floor(s / 60);
+      if (m < 60) return m + 'm ago';
+      var h = Math.floor(m / 60);
+      if (h < 24) return h + 'h ago';
+      return Math.floor(h / 24) + 'd ago';
+    }
+
+    function bytes(n) {
+      if (n == null) return '—';
+      if (n < 1024) return n + 'B';
+      if (n < 1024 * 1024) return Math.round(n / 1024) + 'KB';
+      return (n / (1024 * 1024)).toFixed(1) + 'MB';
+    }
+
+    // -------------------------------------------------------------------
+    // the identity
+    //
+    // Anonymous by default: a device gets a stable identity without
+    // making anyone an account. A real sign-in (an OAuth provider) adds
+    // a name on top of it. Either way the token is the caller's, and
+    // the cloud checks it against its own rules — this machine never
+    // holds a Firebase credential of its own.
+    // -------------------------------------------------------------------
+    var firebase = null;
+    var identity = null;
+
+    function setAuth(state, detail) {
+      var pill = $('auth-pill');
+      var text = $('auth-text');
+      pill.className = 'swarm-pill ' + (state === 'signed-in' ? 'live'
+        : state === 'anonymous' ? 'cloud'
+        : state === 'none' ? 'unknown' : 'paused');
+      text.textContent = state === 'signed-in' ? 'SIGNED IN'
+        : state === 'anonymous' ? 'ANONYMOUS'
+        : state === 'none' ? 'NO CLOUD IDENTITY' : 'CHECKING…';
+      $('auth-detail').innerHTML = detail;
+      $('signin').classList.toggle('hidden', state !== 'none');
+      $('signout').classList.toggle('hidden', state === 'none' || state === 'checking');
+    }
+
+    function loadScript(src) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = function () { reject(new Error('the Firebase SDK could not be loaded')); };
+        document.head.appendChild(s);
+      });
+    }
+
+    async function loadFirebase(config) {
+      // The Firebase web SDK is loaded from the CDN, and only when
+      // there is a project to talk to. Without one, the page still
+      // works — the local registry does not need a cloud.
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+      firebase.initializeApp(config);
+      return firebase;
+    }
+
+    async function signIn() {
+      if (!firebase) return;
+      setAuth('checking', 'signing in…');
+      try {
+        var provider = new firebase.auth.GoogleAuthProvider();
+        var cred = await firebase.auth().signInWithPopup(provider);
+        identity = {
+          state: 'signed-in',
+          uid: cred.user.uid,
+          name: cred.user.displayName || cred.user.email || 'signed in',
+        };
+        setAuth('signed-in', 'Signed in as <strong>' + esc(identity.name) + '</strong>. '
+          + 'This is what the cloud checks.');
+        await publish();
+      } catch (err) {
+        setAuth('none', 'The sign-in was refused or closed: '
+          + esc(err && err.message ? err.message : err));
+      }
+    }
+
+    async function signOut() {
+      if (!firebase) return;
+      await firebase.auth().signOut();
+      identity = null;
+      setAuth('none', 'Signed out. The next publish will be anonymous.');
+      await publish();
+    }
+
+    async function bootIdentity() {
+      var config = null;
+      try {
+        var res = await fetch('/api/network/config', { headers: { 'x-twin-key': KEY } });
+        if (res.ok) {
+          var data = await res.json();
+          config = data.configured ? data.config : null;
+        }
+      } catch (e) { /* the local registry does not need a cloud */ }
+
+      if (!config) {
+        setAuth('none', 'This machine has no Firebase project configured, so there is no '
+          + 'cloud identity to sign in with. The local registry still works — it spans the '
+          + 'machines that share a disk.');
+        return;
+      }
+
+      try {
+        await loadFirebase(config);
+      } catch (err) {
+        setAuth('none', 'The Firebase SDK could not be loaded, so the cloud registry is out '
+          + 'of reach. The local registry still works.');
+        return;
+      }
+
+      firebase.auth().onAuthStateChanged(async function (user) {
+        if (!user) {
+          identity = null;
+          setAuth('none', 'Not signed in. You can still see the network; sign in to publish '
+            + 'to the shared registry.');
+          return;
+        }
+        if (user.isAnonymous) {
+          identity = { state: 'anonymous', uid: user.uid, name: 'anonymous' };
+          setAuth('anonymous', 'Signed in <strong>anonymously</strong>. That is enough to '
+            + 'be a peer in the network; a named sign-in only puts a name on it.');
+        } else {
+          identity = { state: 'signed-in', uid: user.uid, name: user.displayName || user.email || 'signed in' };
+          setAuth('signed-in', 'Signed in as <strong>' + esc(identity.name) + '</strong>. '
+            + 'This is what the cloud checks.');
+        }
+        await publish();
+      });
+    }
+
+    // -------------------------------------------------------------------
+    // the network
+    // -------------------------------------------------------------------
+    /**
+     * The caller's cloud token, for the headers.
+     *
+     * getIdToken() is ASYNCHRONOUS — it returns a promise. Putting the
+     * promise in a header would send the string "[object Promise]",
+     * which the cloud would reject, and the failure would look like a
+     * permissions problem rather than a bug. So it is awaited.
+     */
+    async function tokenHeader() {
+      if (!firebase) return {};
+      var user = firebase.auth().currentUser;
+      if (!user) return {};
+      try {
+        var token = await user.getIdToken();
+        return token ? { 'x-firebase-token': token } : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function renderTwins(data) {
+      var host = $('twins');
+      var list = data.presences || [];
+      if (!list.length) {
+        host.innerHTML = '<div class="swarm-empty">No twin has published a presence yet. '
+          + 'Press <strong>Publish this twin</strong>, or run '
+          + '<code>node lib/twin-network.js publish</code> on the machine.</div>';
+        return;
+      }
+      host.innerHTML = list.map(function (p) {
+        var addrs = (p.addresses || []).filter(function (a) { return !a.internal; });
+        if (!addrs.length) addrs = (p.addresses || []);
+        var agents = (p.agents || []).map(function (a) {
+          return '<span class="agent' + (a.alive ? ' on' : '') + '">'
+            + '<span class="swarm-pill" style="padding:0;background:none;border:0;">'
+            + '<span class="dot"></span></span>'
+            + esc(a.label.replace('com.kaidjuric.digital-twin.', ''))
+            + (a.cpuPercent ? ' · ' + a.cpuPercent + '%' : '')
+            + (a.rssBytes ? ' · ' + bytes(a.rssBytes) : '')
+            + '</span>';
+        }).join('');
+        var res = p.resources || {};
+        var alive = (p.agents || []).filter(function (a) { return a.alive; }).length;
+        var state = p.self ? 'self' : (p.stale ? 'stale' : 'live');
+        var word = p.self ? 'THIS MACHINE' : (p.stale ? 'QUIET' : 'HERE');
+
+        function fact(k, v, num) {
+          return '<span class="swarm-fact"><span class="k">' + esc(k) + '</span>'
+            + '<span class="v' + (num ? ' num' : '') + '">' + esc(v) + '</span></span>';
+        }
+
+        return '<div class="twin' + (p.self ? ' is-self' : '') + '">'
+          + '<div class="twin-head">'
+          + '<span class="twin-name">' + esc(p.label || p.host || 'a twin') + '</span>'
+          + '<span class="swarm-pill ' + state + '">' + word + '</span>'
+          + '</div>'
+          + '<div class="swarm-facts">'
+          + fact('identity', p.id || '—', true)
+          + fact('host', p.host || '—', true)
+          + fact('address', addrs.map(function (a) { return a.address; }).join(', ') || '—', true)
+          + fact('location', p.location || 'not said')
+          + fact('agents', alive + ' of ' + (p.agents || []).length + ' alive', true)
+          + fact('machine', (res.loadPerCpu != null ? res.loadPerCpu + ' load/core' : 'load unknown')
+            + (res.memoryFreeMb != null ? ' · ' + res.memoryFreeMb + 'MB free' : ''))
+          + fact('last seen', ago(p.seenAt))
+          + '</div>'
+          + (agents ? '<div class="agents">' + agents + '</div>' : '')
+          + '</div>';
+      }).join('');
+    }
+
+    async function refresh() {
+      try {
+        var res = await fetch('/api/network', {
+          headers: Object.assign({ 'x-twin-key': KEY }, await tokenHeader()),
+        });
+        if (!res.ok) {
+          var body = await res.text();
+          $('twins').innerHTML = '<div class="swarm-empty">The network could not be read: '
+            + esc(body.slice(0, 200)) + '</div>';
+          return;
+        }
+        var data = await res.json();
+        var pill = $('registry-pill');
+        pill.className = 'swarm-pill ' + (data.registry === 'firestore' ? 'cloud' : 'live');
+        $('registry-text').textContent = data.registry === 'firestore'
+          ? 'SHARED REGISTRY (CLOUD)' : 'LOCAL REGISTRY';
+        $('updated').textContent = data.count + ' twin(s)';
+        renderTwins(data);
+        if (data.warning) $('updated').textContent = data.warning.slice(0, 160);
+      } catch (err) {
+        $('twins').innerHTML = '<div class="swarm-empty">The network could not be reached: '
+          + esc(err && err.message ? err.message : String(err)) + '</div>';
+      }
+    }
+
+    async function publish() {
+      var btn = $('publish');
+      btn.disabled = true;
+      btn.textContent = 'publishing…';
+      try {
+        await fetch('/api/network/publish', {
+          method: 'POST',
+          headers: Object.assign(
+            { 'x-twin-key': KEY, 'content-type': 'application/json' },
+            await tokenHeader(),
+          ),
+          body: JSON.stringify({ by: 'network-page' }),
+        });
+        await refresh();
+      } catch (e) { /* the refresh will say what happened */ }
+      btn.disabled = false;
+      btn.textContent = 'Publish this twin';
+    }
+
+    // -------------------------------------------------------------------
+    // boot
+    // -------------------------------------------------------------------
+    $('publish').addEventListener('click', publish);
+    $('signin').addEventListener('click', signIn);
+    $('signout').addEventListener('click', signOut);
+
+    function paintThemeButtons() {
+      var pref = window.DTTheme ? window.DTTheme.pref : 'system';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === pref ? 'true' : 'false');
+      });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) {
+      b.addEventListener('click', function () {
+        if (window.DTTheme) window.DTTheme.set(b.getAttribute('data-theme-set'));
+        paintThemeButtons();
+      });
+    });
+
+    if (window.DTTheme) window.DTTheme.set(window.DTTheme.pref || 'system');
+    paintThemeButtons();
+
+    if (!KEY) {
+      $('twins').innerHTML = '<div class="swarm-empty">The address has no <code>?key=</code> in it. '
+        + 'The swarm key lives in <code>data/twin/swarm-key</code> on the machine running the twin.</div>';
+      setAuth('none', 'No swarm key, so there is nothing to read.');
+    } else {
+      refresh();
+      bootIdentity();
+      setInterval(function () { if (!document.hidden) refresh(); }, REFRESH_MS);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) refresh();
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

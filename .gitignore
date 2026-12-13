@@ -107,6 +107,36 @@ data/twin/state.json
 # library's CODE is tracked; what it holds is not.
 data/twin/media-manifest.json
 
+# The swarm's working state: the handoff queue, the worker heartbeats, the
+# provider probe cache, the pause flag, and the swarm key. All of it is
+# runtime state on THIS machine, and the key is a credential.
+data/twin/handoffs.json
+data/twin/handoffs.json.lock
+data/twin/workers/
+data/twin/providers.json
+data/twin/swarm-paused.json
+data/twin/swarm-key
+
+# The incentive ledger: what the twin earned, what it learned to do, and
+# the reviews it wrote about its own work. It is this machine's record of
+# its own growth — runtime state, not code.
+data/twin/growth.json
+
+# The twin's OWN identity — data/twin/instance.json. It is local state
+# and is not shipped: two twins sharing one id would make every QR
+# point at the wrong machine. It is created on first use.
+data/twin/instance.json
+
+# The local network registry — the presences of the twins that share
+# this disk. Runtime state, and it can name other people's machines.
+data/twin/network/
+
+# The scripts the twin pulled down from GitHub, and the manifest that
+# says what it pulled and when. The twin's CODE is tracked; what it
+# fetches is not.
+data/twin/scripts/
+data/twin/github-scripts.json
+
 # The showcase PDF is a GENERATED artefact (tools/build-showcase-pdf.py).
 # It is 2.4 MB of the release frames re-encoded at print resolution, and
 # it is rebuilt from the same files in a few seconds — so it does not

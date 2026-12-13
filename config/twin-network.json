@@ -1,0 +1,6 @@
+{
+  "_note": "Who this machine is, to the rest of the network. `label` is the name the network page shows — something a person would call it. `location` is where it IS: a machine cannot know which room it is standing in, and guessing from an IP address would be worse than asking. Both are optional; a twin with neither still appears in the network, just without a name or a place.",
+  "label": "",
+  "location": "",
+  "ttlSeconds": 90
+}

@@ -1,0 +1,4 @@
+{
+  "_note": "Which sandbox the twin's `exec` verb runs commands inside. The ALLOWLIST in agents/persistent-agent-loop.py says what may run; this says where it runs and what it may reach. `builtin` = no shell, allowlist, timeout, the repo as the working directory. `seatbelt` = macOS's own kernel sandbox: no network at all, writes confined to the repository. `script` = any wrapper found at data/twin/scripts/sandbox-runner.sh (or $TWIN_SANDBOX_RUNNER) — which is where a GitHub repo or a skill drops one in. An unknown name falls back to `builtin`.",
+  "sandbox": "builtin"
+}

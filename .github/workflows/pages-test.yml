@@ -265,6 +265,20 @@ jobs:
           # whole render path had no CI coverage at all.
           cd "$GITHUB_WORKSPACE/e2e" && node media-set.spec.mjs
 
+          # The swarm dashboard spawns ITS OWN server on its own port (it
+          # needs the /api/swarm routes, which the deployed static site
+          # does not have), so it runs the same in both modes. It backs
+          # the queue file up and puts it back, so it leaves the repo as
+          # it found it.
+          cd "$GITHUB_WORKSPACE/e2e" && node twin-swarm.spec.mjs
+
+          # The network page and the playbook are static pages, but the
+          # network page talks to /api/network — so it spawns a server
+          # too. The playbook is pure HTML and needs only a server to
+          # serve it.
+          cd "$GITHUB_WORKSPACE/e2e" && node twin-network.spec.mjs
+          cd "$GITHUB_WORKSPACE/e2e" && node twin-playbook.spec.mjs
+
           echo "(watcher specs are filesystem-only and require a live chart-watcher LaunchAgent + mscore, neither of which exists on Linux CI runners. Run locally via npm run test:watcher && npm run test:songs-watcher. The watcher.spec.mjs + songs-watcher.spec.mjs files exist in e2e/ for that purpose.)"
 
       - name: Upload screenshots on failure

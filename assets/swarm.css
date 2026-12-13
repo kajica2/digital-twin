@@ -1,0 +1,476 @@
+/*! swarm.css — the chrome the swarm's three pages share.
+ *
+ *  What this is
+ *  ------------
+ *  The Swarm dashboard, the Network view and the Playbook are three
+ *  pages with one family. Until now each of them carried its own copy
+ *  of the same bar, the same card, the same pill and the same button,
+ *  and they had already drifted — the same idea rendered three ways.
+ *
+ *  This file is the shared half. It is NOT a skin: it defines no
+ *  contract token, it only CONSUMES them. The skin
+ *  (assets/skins/house.css) still owns the palette, and every colour
+ *  here is a token, so re-theming the family still re-themes these
+ *  three pages.
+ *
+ *  The rule the linter enforces: a contract token may not be defined
+ *  in :root, html, body or [data-theme=…]. Those scopes are the
+ *  PAGE's palette. Everything here composes the skin's tokens, and
+ *  the local aliases live in ordinary class scopes, where a page is
+ *  allowed to compose.
+ */
+
+/* ---------------------------------------------------------------------------
+   1. BASE
+   --------------------------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  -webkit-text-size-adjust: 100%;
+}
+
+body.swarm {
+  min-height: 100vh;
+  padding-bottom: var(--space-9);
+  background:
+    radial-gradient(1100px 560px at 85% -12%, var(--primary-soft), transparent 62%),
+    var(--bg);
+}
+
+body.swarm.network {
+  background:
+    radial-gradient(1000px 520px at 12% -10%, var(--accent-soft), transparent 60%),
+    radial-gradient(900px 500px at 92% 0%, var(--primary-soft), transparent 62%),
+    var(--bg);
+}
+
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* The hidden class. It lives HERE, in the shared sheet, because every
+   one of these pages hides something — the gate, an empty list, the
+   heavy-tasks block — and a page that forgets to define it shows the
+   thing it meant to hide. */
+.hidden { display: none !important; }
+
+code, kbd, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+
+code {
+  background: var(--bg-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+}
+
+/* ---------------------------------------------------------------------------
+   2. THE BAR
+   --------------------------------------------------------------------------- */
+
+.swarm-bar {
+  --bar-h: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--bar-h);
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.swarm-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.swarm-brand svg { display: block; flex: 0 0 auto; }
+
+.swarm-bar .spacer { flex: 1; }
+
+.swarm-theme {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.swarm-theme button {
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+}
+
+.swarm-theme button:hover { color: var(--ink); }
+
+.swarm-theme button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.swarm-theme button:focus-visible,
+.swarm-btn:focus-visible,
+.swarm-bar a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   3. LAYOUT
+   --------------------------------------------------------------------------- */
+
+.swarm-main {
+  max-width: var(--container-narrow);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.swarm-main.wide { max-width: var(--container-wide); }
+
+/* ---------------------------------------------------------------------------
+   4. THE CARD
+   --------------------------------------------------------------------------- */
+
+.swarm-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-5);
+}
+
+.swarm-card > h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 400;
+  margin-bottom: var(--space-4);
+}
+
+.swarm-card > h2 + .swarm-row { margin-top: calc(var(--space-4) * -1); }
+
+/* A heading with something on the right of it. */
+.swarm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.swarm-row > h2 { margin-bottom: 0; }
+
+.swarm-lede {
+  font-size: var(--fs-md);
+  color: var(--ink-muted);
+  max-width: 62ch;
+  line-height: 1.5;
+}
+
+.swarm-muted { color: var(--muted); }
+.swarm-small { font-size: var(--fs-sm); }
+.swarm-tiny { font-size: var(--fs-xs); }
+
+/* ---------------------------------------------------------------------------
+   5. THE PILLS
+   --------------------------------------------------------------------------- */
+
+.swarm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: var(--bg-soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.swarm-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.swarm-pill.live {
+  background: var(--success-bg);
+  color: var(--accent-strong);
+  border-color: transparent;
+}
+
+.swarm-pill.paused {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--accent-3-text);
+  border-color: transparent;
+}
+
+.swarm-pill.stale {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--accent-3-text);
+  border-color: transparent;
+}
+
+.swarm-pill.dead {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  color: var(--error);
+  border-color: transparent;
+}
+
+.swarm-pill.self {
+  background: var(--primary-soft);
+  color: var(--primary-2);
+  border-color: transparent;
+}
+
+.swarm-pill.cloud {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: transparent;
+}
+
+.swarm-pill.live .dot { animation: swarm-breathe 2.6s ease-in-out infinite; }
+
+@keyframes swarm-breathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swarm-pill.live .dot { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   6. BUTTONS
+   --------------------------------------------------------------------------- */
+
+.swarm-btn {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--primary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease;
+}
+
+.swarm-btn:hover { background: var(--primary-2); }
+.swarm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.swarm-btn.ghost {
+  color: var(--ink-muted);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.swarm-btn.ghost:hover { background: var(--bg-soft); }
+
+/* ---------------------------------------------------------------------------
+   7. THE COUNTERS
+   --------------------------------------------------------------------------- */
+
+.swarm-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+}
+
+.swarm-tile {
+  background: var(--bg-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-2);
+  text-align: center;
+}
+
+.swarm-tile .n {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  line-height: 1;
+}
+
+.swarm-tile .k {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  margin-top: var(--space-2);
+}
+
+.swarm-tile.hot .n  { color: var(--primary); }
+.swarm-tile.done .n { color: var(--accent-text); }
+.swarm-tile.bad .n  { color: var(--error); }
+
+/* ---------------------------------------------------------------------------
+   8. THE FACT GRID
+   --------------------------------------------------------------------------- */
+
+.swarm-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.swarm-fact .k {
+  display: block;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-faint);
+  margin-bottom: 2px;
+}
+
+.swarm-fact .v {
+  display: block;
+  font-size: var(--fs-sm);
+  word-break: break-word;
+}
+
+/* Numbers line up in a column, so they can be compared. */
+.swarm-fact .v.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+   9. LISTS
+   --------------------------------------------------------------------------- */
+
+.swarm-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.swarm-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+}
+
+.swarm-item .body { flex: 1; min-width: 0; }
+
+.swarm-item .label {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swarm-item .meta {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.swarm-empty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+}
+
+/* ---------------------------------------------------------------------------
+   10. THE NOTE
+   --------------------------------------------------------------------------- */
+
+.swarm-note {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg-soft);
+  border-left: 3px solid var(--primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+.swarm-note.accent { border-left-color: var(--accent); }
+.swarm-note.warn { border-left-color: var(--warn); }
+.swarm-note strong { color: var(--ink); }
+
+/* ---------------------------------------------------------------------------
+   11. THE HERO
+   --------------------------------------------------------------------------- */
+
+.swarm-hero {
+  max-width: var(--container-narrow);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) var(--space-5);
+}
+
+.swarm-hero h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-3xl);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.swarm-hero h1 em { font-style: italic; color: var(--primary); }
+
+.swarm-hero p {
+  margin-top: var(--space-3);
+  font-size: var(--fs-md);
+  color: var(--muted);
+  max-width: 56ch;
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------------------------
+   12. NARROW
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .swarm-main { padding: var(--space-4) var(--space-3) 0; }
+  .swarm-card { padding: var(--space-4); }
+  .swarm-hero { padding: var(--space-6) var(--space-3) var(--space-4); }
+  .swarm-hero h1 { font-size: var(--fs-2xl); }
+  .swarm-bar { padding: var(--space-2) var(--space-3); }
+  .swarm-brand { font-size: var(--fs-md); }
+  .swarm-tiles { grid-template-columns: repeat(3, 1fr); }
+  .swarm-tile .n { font-size: var(--fs-xl); }
+  .swarm-facts { grid-template-columns: repeat(2, 1fr); }
+}

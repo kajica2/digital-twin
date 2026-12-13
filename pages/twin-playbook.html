@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+    <!-- Design tokens live in the skin, not in this page. See DESIGN.md. -->
+    <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
+    <link rel="stylesheet" href="../assets/swarm.css">
+    <script src="../lib/skin.js"></script>
+    <script src="../lib/theme.js" data-theme-key="playbook-theme"></script>
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>The Playbook — digital_twin</title>
+  <meta name="description" content="The twin's common processes, indexed by the goal you are trying to reach: start it, watch it, give it work, find your other twins, keep the machine healthy, publish what you made." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,4 28,11 28,21 16,28 4,21 4,11' fill='none' stroke='%23c97b3f' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23c97b3f'/%3E%3C/svg%3E" />
+
+  <script>
+    // Theme bootstrap - applied before first paint to prevent flash
+    (function () {
+      try {
+        var saved = localStorage.getItem('playbook-theme');
+        var pref = saved || 'system';
+        var resolved = pref === 'system'
+          ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : pref;
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.classList.add('js');
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    /* The chrome — the bar, the theme switcher, the buttons, the cards —
+       is shared with the other two swarm pages. See assets/swarm.css.
+       What is left here is what is genuinely this page's: the goal
+       index, the steps, the command blocks, and the flowcharts. */
+
+    /* ---- the hero ---- */
+    .hero {
+      max-width: var(--container-narrow);
+      margin: 0 auto;
+      padding: var(--space-8) var(--space-4) var(--space-5);
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: var(--fs-3xl);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .hero h1 em { font-style: italic; color: var(--primary); }
+
+    .hero p {
+      margin-top: var(--space-3);
+      font-size: var(--fs-md);
+      color: var(--muted);
+      max-width: 56ch;
+      line-height: 1.5;
+    }
+
+    .find {
+      margin-top: var(--space-5);
+      display: flex;
+      gap: var(--space-2);
+      align-items: center;
+    }
+
+    .find input {
+      flex: 1;
+      font: inherit;
+      font-size: var(--fs-sm);
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    .find input::placeholder { color: var(--ink-faint); }
+
+    .find input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .find .count {
+      font-size: var(--fs-xs);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* ---- the goal index ---- */
+    .goals {
+      max-width: var(--container-wide);
+      margin: 0 auto;
+      padding: 0 var(--space-4);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .goal-card {
+      display: block;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+      box-shadow: var(--shadow-sm);
+      color: inherit;
+      transition: border-color 140ms ease, transform 140ms ease;
+    }
+
+    .goal-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      text-decoration: none;
+    }
+
+    .goal-card:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .goal-card .n {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      color: var(--primary);
+    }
+
+    .goal-card h3 {
+      font-family: var(--font-display);
+      font-size: var(--fs-md);
+      font-weight: 400;
+      margin: var(--space-1) 0 var(--space-2);
+    }
+
+    .goal-card p {
+      font-size: var(--fs-sm);
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* ---- a goal, in full ---- */
+    .goal {
+      max-width: var(--container-narrow);
+      margin: var(--space-7) auto 0;
+      padding: 0 var(--space-4);
+      scroll-margin-top: 90px;
+    }
+
+    .goal-head {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .goal-head .n {
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      color: var(--primary);
+    }
+
+    .goal-head h2 {
+      font-family: var(--font-display);
+      font-size: var(--fs-2xl);
+      font-weight: 400;
+      line-height: 1.15;
+    }
+
+    .goal-lede {
+      margin: var(--space-4) 0 0;
+      font-size: var(--fs-md);
+      color: var(--ink-muted);
+      max-width: 62ch;
+      line-height: 1.5;
+    }
+
+    .goal h3 {
+      font-size: var(--fs-sm);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: var(--space-6) 0 var(--space-3);
+      font-weight: 600;
+    }
+
+    /* ---- the steps ---- */
+    ol.steps { list-style: none; counter-reset: step; padding: 0; }
+
+    ol.steps > li {
+      counter-increment: step;
+      position: relative;
+      padding: var(--space-3) 0 var(--space-3) var(--space-6);
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    ol.steps > li::before {
+      content: counter(step);
+      position: absolute; left: 0; top: var(--space-3);
+      width: 22px; height: 22px;
+      display: grid; place-items: center;
+      font-family: var(--font-mono); font-size: var(--fs-xs);
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-radius: 50%;
+    }
+
+    ol.steps > li strong { font-weight: 600; }
+    ol.steps > li p { color: var(--muted); font-size: var(--fs-sm); margin-top: 2px; }
+
+    /* ---- the commands ---- */
+    pre.cmd {
+      margin-top: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      line-height: 1.6;
+    }
+
+    /* ---- the flowchart ---- */
+    .flow-wrap {
+      margin-top: var(--space-4);
+      padding: var(--space-4);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      overflow-x: auto;
+    }
+
+    .flow-wrap svg { display: block; min-width: 100%; }
+
+    .flow-node rect {
+      fill: var(--surface2);
+      stroke: var(--line);
+      stroke-width: 1.5;
+    }
+
+    .flow-node.start rect { fill: var(--primary-soft); stroke: var(--primary); }
+    .flow-node.check rect { fill: var(--bg-soft); stroke: var(--accent); }
+    .flow-node.end   rect { fill: var(--accent-soft); stroke: var(--accent); }
+    .flow-node.warn  rect { fill: color-mix(in srgb, var(--warn) 12%, transparent); stroke: var(--warn); }
+
+    .flow-node text {
+      fill: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-anchor: middle;
+    }
+
+    .flow-edge { fill: none; stroke: var(--ink-faint); stroke-width: 1.5; }
+    .flow-edge-label {
+      fill: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    .no-match {
+      max-width: var(--container-narrow);
+      margin: var(--space-7) auto;
+      padding: 0 var(--space-4);
+      text-align: center;
+      color: var(--muted);
+    }
+
+    footer {
+      max-width: var(--container-narrow);
+      margin: var(--space-9) auto 0;
+      padding: var(--space-5) var(--space-4);
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: var(--fs-sm);
+    }
+
+    @media (max-width: 640px) {
+      .hero { padding: var(--space-6) var(--space-3) var(--space-4); }
+      .hero h1 { font-size: var(--fs-2xl); }
+      .goals { padding: 0 var(--space-3); }
+      .goal { padding: 0 var(--space-3); }
+      .goal-head h2 { font-size: var(--fs-xl); }
+    }
+  </style>
+</head>
+<body class="swarm">
+
+  <header class="swarm-bar">
+    <div class="swarm-brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <polygon points="16,4 28,11 28,21 16,28 4,21 4,11" fill="none" stroke="var(--primary)" stroke-width="2"/>
+        <circle cx="16" cy="16" r="3" fill="var(--primary)"/>
+      </svg>
+      <span>The Playbook</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="swarm-theme theme-btns" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="light">Light</button>
+      <button type="button" data-theme-set="dark">Dark</button>
+      <button type="button" data-theme-set="system">Auto</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>What do you want to <em>do</em>?</h1>
+    <p>The twin does a lot of things. This guide is not organised by the thing that
+      does it — it is organised by the goal you are trying to reach. Pick the goal,
+      follow the flowchart, and you are there.</p>
+    <div class="find">
+      <input type="search" id="find" placeholder="Search the goals — try &ldquo;stuck&rdquo;, &ldquo;publish&rdquo;, &ldquo;freeze&rdquo;" autocomplete="off" />
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+
+  <div class="goals" id="goals"></div>
+
+  <div class="no-match hidden" id="no-match">No goal matches that. Try a shorter word — or
+    <a href="how-to.html">the by-tool guide</a>.</div>
+
+  <main id="sections"></main>
+
+  <footer>
+    <p>The twin's own docs live in <code>docs/</code> — one file per tool, with the
+      detail this guide deliberately leaves out. The
+      <a href="how-to.html">by-tool guide</a> covers the same ground organised
+      the other way round.</p>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =====================================================================
+    // THE FLOWS
+    //
+    // A flowchart is a list of nodes and a list of edges. The renderer
+    // places them, so a flow can be edited without touching coordinates.
+    //
+    //   kind:  start | do | check | warn | end
+    //   col:   0 is the main path, 1 is a branch to the right
+    // =====================================================================
+    var FLOWS = {
+      boot: {
+        nodes: [
+          { id: 'a', label: 'npm run boot', kind: 'start' },
+          { id: 'b', label: 'Are the agents loaded?', kind: 'check' },
+          { id: 'c', label: 'launchctl list | grep digital-twin', kind: 'do' },
+          { id: 'd', label: 'npm run boot -- --no-open', kind: 'do' },
+          { id: 'e', label: 'The site is served on :5173', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'e', label: 'yes' },
+          { from: 'b', to: 'c', label: 'not sure' },
+          { from: 'c', to: 'd' },
+          { from: 'd', to: 'b', label: 'again' }
+        ]
+      },
+
+      watch: {
+        nodes: [
+          { id: 'a', label: 'npm run twin:swarm-key', kind: 'start' },
+          { id: 'b', label: 'Open the URL it prints', kind: 'do' },
+          { id: 'c', label: 'Scan the QR with a phone', kind: 'do' },
+          { id: 'd', label: 'Workers, queue, fleet, providers', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c' },
+          { from: 'c', to: 'd' }
+        ]
+      },
+
+      work: {
+        nodes: [
+          { id: 'a', label: 'npm run twin:handoff -- create --goal "..."', kind: 'start' },
+          { id: 'b', label: 'The handoff sits open', kind: 'do' },
+          { id: 'c', label: 'An agent claims it with a lease', kind: 'do' },
+          { id: 'd', label: 'It writes the evidence', kind: 'do' },
+          { id: 'e', label: 'Done — the work is on the handoff', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c' },
+          { from: 'c', to: 'd' },
+          { from: 'd', to: 'e' }
+        ]
+      },
+
+      network: {
+        nodes: [
+          { id: 'a', label: 'Every twin publishes its presence', kind: 'start' },
+          { id: 'b', label: 'Local file, or Firestore', kind: 'check' },
+          { id: 'c', label: 'One disk — a shared volume', kind: 'do', col: 1 },
+          { id: 'd', label: 'Many machines — a Firebase project', kind: 'do' },
+          { id: 'e', label: 'The network page lists them all', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c', label: 'one disk' },
+          { from: 'b', to: 'd', label: 'many' },
+          { from: 'c', to: 'e' },
+          { from: 'd', to: 'e' }
+        ]
+      },
+
+      healthy: {
+        nodes: [
+          { id: 'a', label: 'The twin measures the machine', kind: 'start' },
+          { id: 'b', label: 'ok, busy, or critical?', kind: 'check' },
+          { id: 'c', label: 'Show the numbers, warn about the hot process', kind: 'do', col: 1 },
+          { id: 'd', label: 'Refuse new work — the queue waits', kind: 'warn' },
+          { id: 'e', label: 'Work proceeds normally', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c', label: 'busy' },
+          { from: 'b', to: 'd', label: 'critical' },
+          { from: 'b', to: 'e', label: 'ok' }
+        ]
+      },
+
+      remember: {
+        nodes: [
+          { id: 'a', label: 'The agent submits, it does not write', kind: 'start' },
+          { id: 'b', label: 'The orchestrator checks the switch', kind: 'check' },
+          { id: 'c', label: 'Sealed? Refused', kind: 'warn', col: 1 },
+          { id: 'd', label: 'The revision moved? Refused', kind: 'warn' },
+          { id: 'e', label: 'Written, the old revision kept', kind: 'do' },
+          { id: 'f', label: 'The handoff journal records it', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c', label: 'sealed' },
+          { from: 'b', to: 'd', label: 'conflict' },
+          { from: 'b', to: 'e', label: 'clear' },
+          { from: 'e', to: 'f' }
+        ]
+      },
+
+      stuck: {
+        nodes: [
+          { id: 'a', label: 'Something is not happening', kind: 'start' },
+          { id: 'b', label: 'Is the swarm paused?', kind: 'check' },
+          { id: 'c', label: 'Resume it on the dashboard', kind: 'do', col: 1 },
+          { id: 'd', label: 'Is a worker alive?', kind: 'check' },
+          { id: 'e', label: 'launchctl list | grep agent', kind: 'do', col: 1 },
+          { id: 'f', label: 'Is the machine over budget?', kind: 'check' },
+          { id: 'g', label: 'node lib/twin-resources.js', kind: 'do', col: 1 },
+          { id: 'h', label: 'Is the lease expired?', kind: 'check' },
+          { id: 'i', label: 'npm run twin:handoff -- sweep', kind: 'do', col: 1 },
+          { id: 'j', label: 'Read the agent log', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c', label: 'yes' },
+          { from: 'b', to: 'd', label: 'no' },
+          { from: 'd', to: 'e', label: 'not sure' },
+          { from: 'd', to: 'f' },
+          { from: 'f', to: 'g', label: 'not sure' },
+          { from: 'f', to: 'h' },
+          { from: 'h', to: 'i', label: 'yes' },
+          { from: 'h', to: 'j', label: 'no' }
+        ]
+      },
+
+      publish: {
+        nodes: [
+          { id: 'a', label: 'Commit to main', kind: 'start' },
+          { id: 'b', label: 'GitHub Pages rebuilds the root', kind: 'do' },
+          { id: 'c', label: 'Vercel deploys the site', kind: 'do' },
+          { id: 'd', label: 'Both are public — check before you push', kind: 'warn' },
+          { id: 'e', label: 'It is live', kind: 'end' }
+        ],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'a', to: 'c' },
+          { from: 'b', to: 'd' },
+          { from: 'c', to: 'd' },
+          { from: 'd', to: 'e' }
+        ]
+      }
+    };
+
+    // =====================================================================
+    // THE GOALS
+    // =====================================================================
+    var GOALS = [
+      {
+        n: '01',
+        id: 'running',
+        title: 'Get the twin running',
+        card: 'Install and start the agents, and open the site.',
+        lede: 'The twin is a set of launchd agents and one local server. Booting means making sure those agents are loaded and the site is being served.',
+        flow: 'boot',
+        steps: [
+          ['Install the agents', 'This loads every launchd agent the twin needs, and opens the site in a browser.'],
+          ['Check that they are loaded', 'If something is not running, this prints every agent and its state.'],
+          ['Just the server, in the foreground', 'Useful when you are debugging — the server logs go to the terminal.'],
+        ],
+        commands: [
+          'npm run boot',
+          'launchctl list | grep digital-twin',
+          'npm run serve',
+        ],
+        note: '<strong>What boot actually does.</strong> It writes the LaunchAgents into <code>~/Library/LaunchAgents</code>, loads them, and reloads the ones whose source files changed. A pull that changes the API router reloads the server — that is the whole point of the reload map in <code>lib/boot.js</code>.'
+      },
+      {
+        n: '02',
+        id: 'watching',
+        title: 'See what it is doing right now',
+        card: 'The dashboard: workers, the queue, the fleet, the providers.',
+        lede: 'One page answers the questions you actually have: is a worker alive, what work is waiting, who holds each lease, and which models are answering.',
+        flow: 'watch',
+        steps: [
+          ['Mint a swarm key', 'The key lives in <code>data/twin/swarm-key</code> with owner-only permissions. The command prints the URL your phone should open.'],
+          ['Open it on the phone', 'The same URL is a QR code — the dashboard draws it, and the phone can scan it from the machine itself.'],
+          ['Keep it open', 'The page refreshes itself every five seconds, and stops refreshing when the tab is in the background.'],
+        ],
+        commands: [
+          'npm run twin:swarm-key',
+          '# the same thing, as JSON',
+          'curl -H "x-twin-key: $(cat data/twin/swarm-key)" http://127.0.0.1:5173/api/swarm',
+        ],
+        note: '<strong>Why there is a key at all.</strong> The dashboard is meant to be opened from a phone on the same Wi-Fi. A local network is not a private network — every device on it can reach the port — so the mutating routes are gated. A missing key gets a sentence saying so, never an empty list that looks like "there is no work".'
+      },
+      {
+        n: '03',
+        id: 'work',
+        title: 'Give it a job',
+        card: 'Put work on the queue and let an agent claim it.',
+        lede: 'Work is a handoff: a goal, what "done" means, and where the evidence goes. An agent claims it with a lease, does it, and records what it did.',
+        flow: 'work',
+        steps: [
+          ['Write the handoff', 'The goal is what you want. Acceptance is what "finished" means. Evidence is what you would accept as proof.'],
+          ['Let an agent take it', 'The agent runner polls the queue. It claims a handoff with a lease, so no two agents can hold the same one.'],
+          ['Watch the journal', 'Every step the agent took is on the handoff, so you can read what happened after the fact.'],
+        ],
+        commands: [
+          'npm run twin:handoff -- create --goal "Re-run the deploy-test loop" --acceptance "the loop is green"',
+          'npm run twin:handoff -- list',
+          'npm run twin:handoff -- next',
+          'npm run twin:handoff -- show h-0001-abc123',
+          'npm run twin:handoff -- help',
+        ],
+        note: '<strong>Leases, and why they expire.</strong> A claim is a lease with a clock on it. If the holder dies, the lease expires and the work returns to the queue with its state intact — a dead twin cannot strand the work. <code>npm run twin:handoff -- sweep</code> frees expired leases by hand.'
+      },
+      {
+        n: '04',
+        id: 'network',
+        title: 'Find my other twins',
+        card: 'Which machines are out there, what they are called, and where they are.',
+        lede: 'Every twin publishes a presence: its identity, its host, its addresses, the place it says it is, and what its agents are doing. The network page lists them all.',
+        flow: 'network',
+        steps: [
+          ['Name the place', 'A machine cannot know which room it is in — you do. Put the label in the config and it goes out with the presence.'],
+          ['Publish', 'The presence goes to the local registry, or to Firestore when the machine has a Firebase project and the caller has an identity.'],
+          ['Look', 'The network page lists every twin, the newest first, and marks the ones that have gone quiet.'],
+        ],
+        commands: [
+          '# name this machine and say where it is',
+          'cat config/twin-network.json',
+          'node lib/twin-network.js publish',
+          'node lib/twin-network.js',
+        ],
+        note: '<strong>Two layers of security, doing different jobs.</strong> The swarm key gates this machine — it stops another device on the Wi-Fi reading the swarm. The cloud identity proves the caller to the cloud: a Firebase ID token, obtained in the browser by signing in anonymously or with a real provider. This machine never holds a Firebase credential of its own; the token is the caller\'s, and the cloud checks it against its own rules.'
+      },
+      {
+        n: '05',
+        id: 'healthy',
+        title: 'Stop the machine from freezing',
+        card: 'See what it is spending, and refuse work when it cannot afford it.',
+        lede: 'None of the twin\'s processes is big on its own. Together, on a laptop, they can take the machine to the point where the pointer stops moving. So the machine is measured, and the measurement is a budget.',
+        flow: 'healthy',
+        steps: [
+          ['Measure', 'Cores, load per core, free memory, memory pressure, and each agent\'s own CPU and resident memory.'],
+          ['Warn', 'A single process eating a core is called out by name, whatever else the machine is doing.'],
+          ['Refuse', 'Over the budget, the agent runner does not take new work. The handoff stays in the queue — held back on purpose, and the reason is written to its journal.'],
+        ],
+        commands: [
+          'node lib/twin-resources.js',
+          '# the budget, per machine',
+          'cat config/twin-resources.json',
+        ],
+        note: '<strong>Unknown is not zero.</strong> A load average that could not be read is reported as unknown, and the verdict says so rather than waving a warning through. The thresholds live in <code>config/twin-resources.json</code> — a desktop with 32 cores and 64 GB can afford far more than a laptop with 8.'
+      },
+      {
+        n: '06',
+        id: 'remembering',
+        title: 'Remember something for later',
+        card: 'Markdown notes per swarm, with a switch that stops them being lost.',
+        lede: 'A swarm that works for a long time thinks a lot of things worth writing down. Each swarm has its own directory of markdown files and its own manifest.',
+        flow: 'remember',
+        steps: [
+          ['The agent submits, it does not write', 'Agents never touch the store directly. They submit an operation and the orchestrator decides.'],
+          ['The switch', 'Three interlocks: the seal (nothing is written at all), the base revision (no blind overwrite), and the history (the replaced revision is always kept).'],
+          ['The journal', 'Every decision — applied or refused — is written onto the handoff, so the record shows what the swarm did and what it was told not to do.'],
+        ],
+        commands: [
+          'node lib/twin-memory.js list --swarm studio',
+          'node lib/twin-memory.js read --swarm studio --path threads/idea.md',
+          'node lib/twin-memory.js write --swarm studio --path threads/idea.md --content "..." --base 3',
+          'node lib/twin-memory.js seal --swarm studio --reason "something is going wrong"',
+        ],
+        note: '<strong>Why agents do not write files.</strong> Two agents writing the same note means the second write wins and the first one\'s thinking is gone with no trace of it ever having existed. A write that presents the wrong revision is REFUSED, and the writer is told what happened — so a conflict is loud, not silent.'
+      },
+      {
+        n: '07',
+        id: 'stuck',
+        title: 'Fix what is stuck',
+        card: 'Nothing is happening. Work down the flowchart.',
+        lede: 'Almost every "the twin is not doing anything" is one of four things: the swarm is paused, no worker is alive, the machine is over budget, or a lease is held by something that died.',
+        flow: 'stuck',
+        steps: [
+          ['Start at the top', 'Paused first — it is the cheapest thing to check and the easiest to miss, because a paused swarm looks exactly like a busy one from the outside.'],
+          ['Then the worker, then the machine', 'If no worker is alive, the agent never started. If the machine is over budget, the runner refused the work on purpose.'],
+          ['Then the lease', 'A lease held by a dead worker expires by itself, but a sweep frees it now.'],
+          ['Last, read the log', 'The agent writes what it did to <code>logs/agent.launchd.log</code>.'],
+        ],
+        commands: [
+          'launchctl list | grep digital-twin',
+          'node lib/twin-resources.js',
+          'npm run twin:handoff -- sweep',
+          'tail -40 logs/agent.launchd.log',
+        ],
+        note: '<strong>The pause switch used to be a lie.</strong> <code>isPaused()</code> was defined in the runner and never called, so the dashboard\'s pause button moved a file and the agent kept claiming handoffs exactly as before. A control that does nothing is worse than no control: it says "I have paused this" and means it. There is a test for that now.'
+      },
+      {
+        n: '08',
+        id: 'publishing',
+        title: 'Publish what I made',
+        card: 'Push it, and it is on the web in a couple of minutes.',
+        lede: 'The repository is published two ways: GitHub Pages serves the root of the repository, and Vercel serves the site. A push to <code>main</code> reaches both.',
+        flow: 'publish',
+        steps: [
+          ['Commit to main', 'The pages build reads the repository root, so anything under <code>pages/</code> is one path away from being live.'],
+          ['Watch it go out', 'GitHub Pages rebuilds from the root; the CI workflow deploys to Vercel and then runs the browser tests against what it deployed.'],
+          ['Check before you push', 'Both are public. A secret committed to <code>main</code> is a secret published to the world.'],
+        ],
+        commands: [
+          'git add -A && git commit -m "..."',
+          'git push origin main',
+          '# what is live right now',
+          'curl -s -o /dev/null -w "%{http_code}\\n" https://kajica2.github.io/digital-twin/pages/landing.html',
+        ],
+        note: '<strong>Committed as you are.</strong> This repository has a local <code>user.name</code> and <code>user.email</code> that override your global ones, so commits made by a tool ship as that identity. Vercel will refuse a deployment whose committer it cannot associate with a GitHub user, and it will not tell you that is why until the deploy fails.'
+      }
+    ];
+
+    // =====================================================================
+    // THE FLOWCHART RENDERER
+    //
+    // Nodes are placed in columns. Column 0 is the main path; column 1
+    // is a branch to the right, aligned with the row it branches from.
+    // =====================================================================
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderFlow(spec) {
+      if (!spec) return '';
+      var W = 250, H = 46, GAP = 30, COLGAP = 56, PAD = 12;
+      var byCol = {};
+      spec.nodes.forEach(function (n) {
+        var c = n.col || 0;
+        (byCol[c] = byCol[c] || []).push(n);
+      });
+
+      // Where each node sits.
+      var pos = {};
+      Object.keys(byCol).forEach(function (cKey) {
+        var c = Number(cKey);
+        var list = byCol[cKey];
+        if (c === 0) {
+          list.forEach(function (n, i) { pos[n.id] = { x: 0, y: i * (H + GAP), col: c }; });
+          return;
+        }
+        // A branch node sits on the row of the node it branches FROM.
+        var used = {};
+        list.forEach(function (n) {
+          var incoming = spec.edges.filter(function (e) { return e.to === n.id; });
+          var fromId = incoming.length ? incoming[0].from : null;
+          var baseY = fromId && pos[fromId] ? pos[fromId].y : 0;
+          var slot = used[baseY] || 0;
+          used[baseY] = slot + 1;
+          pos[n.id] = { x: c * (W + COLGAP), y: baseY + slot * (H + GAP), col: c };
+        });
+      });
+
+      var maxX = 0, maxY = 0;
+      Object.keys(pos).forEach(function (id) {
+        maxX = Math.max(maxX, pos[id].x + W);
+        maxY = Math.max(maxY, pos[id].y + H);
+      });
+
+      var svg = '<svg viewBox="0 0 ' + (maxX + PAD * 2) + ' ' + (maxY + PAD * 2) + '" '
+        + 'width="' + (maxX + PAD * 2) + '" height="' + (maxY + PAD * 2) + '" '
+        + 'role="img" aria-label="Flowchart">';
+
+      // A marker for the arrow heads.
+      svg += '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" '
+        + 'markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
+        + '<path d="M 0 0 L 10 5 L 0 10 z" fill="var(--ink-faint)"/></marker></defs>';
+
+      // The edges first, so the boxes sit on top of them.
+      spec.edges.forEach(function (e) {
+        var a = pos[e.from], b = pos[e.to];
+        if (!a || !b) return;
+        var x1 = a.x + W / 2 + PAD, y1 = a.y + H + PAD;
+        var x2 = b.x + W / 2 + PAD, y2 = b.y + PAD;
+        var d;
+        if (a.col === b.col) {
+          d = 'M ' + x1 + ' ' + y1 + ' L ' + x2 + ' ' + y2;
+        } else {
+          // Down, across, down.
+          var midY = y1 + (y2 - y1) / 2;
+          d = 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + midY
+            + ' L ' + x2 + ' ' + midY + ' L ' + x2 + ' ' + y2;
+        }
+        svg += '<path class="flow-edge" d="' + d + '" marker-end="url(#arrow)"/>';
+        if (e.label) {
+          var lx = a.col === b.col ? x1 + 6 : (x1 + x2) / 2;
+          var ly = a.col === b.col ? (y1 + y2) / 2 : midY - 6;
+          svg += '<text class="flow-edge-label" x="' + lx + '" y="' + ly + '">' + esc(e.label) + '</text>';
+        }
+      });
+
+      spec.nodes.forEach(function (n) {
+        var p = pos[n.id];
+        if (!p) return;
+        var x = p.x + PAD, y = p.y + PAD;
+        svg += '<g class="flow-node ' + esc(n.kind || 'do') + '">'
+          + '<rect x="' + x + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="10"/>'
+          + '<text x="' + (x + W / 2) + '" y="' + (y + H / 2 + 4) + '">' + esc(n.label) + '</text>'
+          + '</g>';
+      });
+
+      svg += '</svg>';
+      return svg;
+    }
+
+    // =====================================================================
+    // BUILD THE PAGE
+    // =====================================================================
+    var goalsEl = document.getElementById('goals');
+    var sectionsEl = document.getElementById('sections');
+
+    goalsEl.innerHTML = GOALS.map(function (g) {
+      return '<a class="goal-card" href="#' + g.id + '" data-search="'
+        + esc((g.title + ' ' + g.card + ' ' + g.lede).toLowerCase()) + '">'
+        + '<span class="n">' + esc(g.n) + '</span>'
+        + '<h3>' + esc(g.title) + '</h3>'
+        + '<p>' + esc(g.card) + '</p></a>';
+    }).join('');
+
+    sectionsEl.innerHTML = GOALS.map(function (g) {
+      var steps = g.steps.map(function (s) {
+        return '<li><strong>' + esc(s[0]) + '</strong><p>' + esc(s[1]) + '</p></li>';
+      }).join('');
+      var cmds = g.commands.map(function (c) {
+        return esc(c);
+      }).join('\n');
+      return '<section class="goal" id="' + g.id + '" data-search="'
+        + esc((g.title + ' ' + g.card + ' ' + g.lede + ' ' + g.steps.map(function (s) { return s[0] + ' ' + s[1]; }).join(' ')).toLowerCase()) + '">'
+        + '<div class="goal-head"><span class="n">' + esc(g.n) + '</span><h2>' + esc(g.title) + '</h2></div>'
+        + '<p class="goal-lede">' + esc(g.lede) + '</p>'
+        + '<div class="flow-wrap">' + renderFlow(FLOWS[g.flow]) + '</div>'
+        + '<h3>The steps</h3><ol class="steps">' + steps + '</ol>'
+        + '<h3>The commands</h3><pre class="cmd">' + cmds + '</pre>'
+        + '<div class="note">' + g.note + '</div>'
+        + '</section>';
+    }).join('');
+
+    // =====================================================================
+    // FIND
+    // =====================================================================
+    var find = document.getElementById('find');
+    var count = document.getElementById('count');
+    var noMatch = document.getElementById('no-match');
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.goal-card'));
+    var sections = Array.prototype.slice.call(document.querySelectorAll('.goal'));
+
+    function apply() {
+      var q = find.value.trim().toLowerCase();
+      var shown = 0;
+      cards.forEach(function (card, i) {
+        var hit = !q || card.getAttribute('data-search').indexOf(q) !== -1;
+        card.classList.toggle('hidden', !hit);
+        sections[i].classList.toggle('hidden', !hit);
+        if (hit) shown++;
+      });
+      count.textContent = shown + (shown === 1 ? ' goal' : ' goals');
+      noMatch.classList.toggle('hidden', shown !== 0);
+    }
+
+    find.addEventListener('input', apply);
+    apply();
+
+    // =====================================================================
+    // THEME
+    // =====================================================================
+    function paintThemeButtons() {
+      var pref = window.DTTheme ? window.DTTheme.pref : 'system';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === pref ? 'true' : 'false');
+      });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) {
+      b.addEventListener('click', function () {
+        if (window.DTTheme) window.DTTheme.set(b.getAttribute('data-theme-set'));
+        paintThemeButtons();
+      });
+    });
+
+    if (window.DTTheme) window.DTTheme.set(window.DTTheme.pref || 'system');
+    paintThemeButtons();
+  })();
+  </script>
+</body>
+</html>

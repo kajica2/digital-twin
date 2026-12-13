@@ -1,0 +1,16 @@
+{
+  "_note": "What this machine may spend, and what it must keep back. The governor in lib/twin-resources.js reads this before every pass: when the machine is over the limit, the agent runner refuses new work rather than making the laptop unusable. The numbers are conservative because the failure they prevent is a machine you cannot type on. A desktop with 32 cores and 64 GB can afford far more than an 8-core laptop with 8 GB — change them here, not in the code. `heavyPatterns` are regexes matched against a process's command line to decide what counts as expensive work on THIS machine.",
+  "warnLoadPerCpu": 0.8,
+  "maxLoadPerCpu": 1.5,
+  "warnFreeMemoryMb": 800,
+  "minFreeMemoryMb": 400,
+  "maxConcurrentHeavy": 2,
+  "warnProcessCpu": 80,
+  "heavyPatterns": [
+    "persistent-agent-loop\\.py",
+    "ffmpeg",
+    "mj-submitter",
+    "suno-mutator",
+    "build-showcase"
+  ]
+}
