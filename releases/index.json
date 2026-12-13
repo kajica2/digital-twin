@@ -1,0 +1,283 @@
+{
+  "generatedAt": "2026-11-24T19:30:38.078Z",
+  "platforms": [
+    {
+      "key": "spotify",
+      "label": "Spotify",
+      "lufs": -14,
+      "truePeak": -1
+    },
+    {
+      "key": "apple",
+      "label": "Apple Music",
+      "lufs": -16,
+      "truePeak": -1
+    },
+    {
+      "key": "youtube",
+      "label": "YouTube",
+      "lufs": -14,
+      "truePeak": -1
+    },
+    {
+      "key": "amazon",
+      "label": "Amazon Music",
+      "lufs": -14,
+      "truePeak": -1
+    },
+    {
+      "key": "tidal",
+      "label": "Tidal",
+      "lufs": -14,
+      "truePeak": -1
+    },
+    {
+      "key": "deezer",
+      "label": "Deezer",
+      "lufs": -15,
+      "truePeak": -1
+    },
+    {
+      "key": "bandcamp",
+      "label": "Bandcamp",
+      "lufs": -14,
+      "truePeak": -1
+    }
+  ],
+  "artworkSize": 3000,
+  "releases": [
+    {
+      "id": "keep-it-up",
+      "title": "Keep It Up",
+      "artist": "Kai",
+      "type": "ep",
+      "status": "draft",
+      "releaseDate": null,
+      "copyrightYear": 2026,
+      "upc": null,
+      "label": {
+        "name": "Two A.M. Infrastructure",
+        "catalogNumber": ""
+      },
+      "publishers": [],
+      "genres": [
+        "Jazz-funk",
+        "Spoken word"
+      ],
+      "moods": [
+        "Nocturnal"
+      ],
+      "artwork": null,
+      "credits": [
+        {
+          "name": "Kai",
+          "role": "Performer"
+        },
+        {
+          "name": "Kai",
+          "role": "Composer",
+          "share": 100
+        },
+        {
+          "name": "Kai",
+          "role": "Producer"
+        }
+      ],
+      "trackCount": 4,
+      "totalDurationSec": 659,
+      "missingIsrc": 4,
+      "missingIswc": 4,
+      "errors": [],
+      "warnings": [
+        "no artwork — every release needs a cover",
+        "3 of 4 tracks are off target for Spotify, YouTube, Amazon Music, Tidal, Bandcamp",
+        "1 of 4 tracks are off target for Deezer",
+        "no track is on target for Apple Music"
+      ],
+      "ok": true,
+      "tracks": [
+        {
+          "number": 1,
+          "title": "It Ain't What It Is",
+          "file": "../../assets/keep-it-up/audio/it-aint-what-it-is.mp3",
+          "durationSec": 180,
+          "isrc": null,
+          "iswc": null,
+          "bpm": 96,
+          "key": null,
+          "credits": [],
+          "lufs": -15.4,
+          "truePeak": -3.6,
+          "offTargetFor": [
+            "Spotify",
+            "Apple Music",
+            "YouTube",
+            "Amazon Music",
+            "Tidal",
+            "Bandcamp"
+          ],
+          "tooLoud": false
+        },
+        {
+          "number": 2,
+          "title": "Keep It Up",
+          "file": "../../assets/keep-it-up/audio/keep-it-up.mp3",
+          "durationSec": 212,
+          "isrc": null,
+          "iswc": null,
+          "bpm": 105,
+          "key": null,
+          "credits": [],
+          "lufs": -14.7,
+          "truePeak": -3.8,
+          "offTargetFor": [
+            "Spotify",
+            "Apple Music",
+            "YouTube",
+            "Amazon Music",
+            "Tidal",
+            "Bandcamp"
+          ],
+          "tooLoud": false
+        },
+        {
+          "number": 3,
+          "title": "Needle Drop Healer",
+          "file": "../../assets/keep-it-up/audio/needle-drop-healer.mp3",
+          "durationSec": 136,
+          "isrc": null,
+          "iswc": null,
+          "bpm": 100,
+          "key": null,
+          "credits": [],
+          "lufs": -13.7,
+          "truePeak": -3.5,
+          "offTargetFor": [
+            "Apple Music",
+            "Deezer"
+          ],
+          "tooLoud": false
+        },
+        {
+          "number": 4,
+          "title": "Slip Between the Beats",
+          "file": "../../assets/keep-it-up/audio/slip-between-the-beats.mp3",
+          "durationSec": 131,
+          "isrc": null,
+          "iswc": null,
+          "bpm": 108,
+          "key": null,
+          "credits": [],
+          "lufs": -15.3,
+          "truePeak": -3.8,
+          "offTargetFor": [
+            "Spotify",
+            "Apple Music",
+            "YouTube",
+            "Amazon Music",
+            "Tidal",
+            "Bandcamp"
+          ],
+          "tooLoud": false
+        }
+      ]
+    },
+    {
+      "id": "rado2",
+      "title": "Rado 2",
+      "artist": "Kai",
+      "type": "single",
+      "status": "draft",
+      "releaseDate": null,
+      "copyrightYear": 2026,
+      "upc": null,
+      "label": {
+        "name": "Two A.M. Infrastructure",
+        "catalogNumber": ""
+      },
+      "publishers": [],
+      "genres": [
+        "Electronic"
+      ],
+      "moods": [],
+      "artwork": null,
+      "credits": [
+        {
+          "name": "Kai",
+          "role": "Performer"
+        },
+        {
+          "name": "Kai",
+          "role": "Composer",
+          "share": 100
+        },
+        {
+          "name": "Kai",
+          "role": "Producer"
+        }
+      ],
+      "trackCount": 2,
+      "totalDurationSec": 414,
+      "missingIsrc": 2,
+      "missingIswc": 2,
+      "errors": [],
+      "warnings": [
+        "no artwork — every release needs a cover",
+        "track 1 (\"Rado 2 — Part One\") peaks at 0 dBFS — above the -1 dBTP ceiling, so it will distort",
+        "track 2 (\"Rado 2 — Part Two\") peaks at 0.1 dBFS — above the -1 dBTP ceiling, so it will distort",
+        "no track is on target for Spotify, YouTube, Amazon Music, Tidal, Bandcamp",
+        "no track is on target for Deezer",
+        "no track is on target for Apple Music"
+      ],
+      "ok": true,
+      "tracks": [
+        {
+          "number": 1,
+          "title": "Rado 2 — Part One",
+          "file": "../../assets/releases/rado2/rado2-mix.mp3",
+          "durationSec": 207,
+          "isrc": null,
+          "iswc": null,
+          "bpm": 95,
+          "key": null,
+          "credits": [],
+          "lufs": -12.9,
+          "truePeak": 0,
+          "offTargetFor": [
+            "Spotify",
+            "Apple Music",
+            "YouTube",
+            "Amazon Music",
+            "Tidal",
+            "Deezer",
+            "Bandcamp"
+          ],
+          "tooLoud": true
+        },
+        {
+          "number": 2,
+          "title": "Rado 2 — Part Two",
+          "file": "../../assets/releases/rado2/rado2-mix-p2.mp3",
+          "durationSec": 207,
+          "isrc": null,
+          "iswc": null,
+          "bpm": 95,
+          "key": null,
+          "credits": [],
+          "lufs": -13.2,
+          "truePeak": 0.1,
+          "offTargetFor": [
+            "Spotify",
+            "Apple Music",
+            "YouTube",
+            "Amazon Music",
+            "Tidal",
+            "Deezer",
+            "Bandcamp"
+          ],
+          "tooLoud": true
+        }
+      ]
+    }
+  ]
+}
