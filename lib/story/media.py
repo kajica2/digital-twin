@@ -9,10 +9,11 @@ by content hash, so the same file dropped twice is one file.
     python3 lib/story/media.py ingest ~/Movies/*.mp4      # add to the library
     python3 lib/story/media.py list                        # what is on the shelf
     python3 lib/story/media.py extract <clip> --out frames # frames for the director
+    python3 lib/story/media.py audio <clip>... --out audio # the sound, on its own
 
-Pure stdlib. `ffprobe` is the only external tool — probing a container does
-not need a 476 MB virtualenv, and the one that does (PyAV) stays where it
-earns its keep: frame-accurate decode in waveform.py.
+Pure stdlib. `ffprobe` and `ffmpeg` are the only external tools — probing a
+container does not need a 476 MB virtualenv, and the one that does (PyAV)
+stays where it earns its keep: frame-accurate decode in waveform.py.
 
 Exit:
   0  on success
@@ -151,8 +152,12 @@ def parse_probe(payload):
     return record
 
 
-def probe(path, timeout=60):
-    """Probe one file with ffprobe. Raises RuntimeError when it cannot be read."""
+def probe(path, timeout=60, require_video=True):
+    """Probe one file with ffprobe. Raises RuntimeError when it cannot be read.
+
+    `require_video=False` asks for the streams of an audio-only file: a clip
+    with no picture is not broken, and a still image has no sound either.
+    """
     ffprobe = shutil.which('ffprobe')
     if not ffprobe:
         raise RuntimeError('ffprobe is not on PATH')
@@ -174,7 +179,8 @@ def probe(path, timeout=60):
         payload = json.loads(result.stdout.decode('utf8', 'replace'))
     except ValueError as exc:
         raise RuntimeError('ffprobe returned unreadable JSON: %s' % exc)
-    if not any(s.get('codec_type') == 'video' for s in (payload.get('streams') or [])):
+    if require_video and not any(s.get('codec_type') == 'video'
+                                 for s in (payload.get('streams') or [])):
         raise RuntimeError('no video stream in the file')
     return parse_probe(payload)
 
@@ -440,6 +446,316 @@ def extract(clip, out_dir, fps=1.0, start=None, duration=None, library=CLIPS_DIR
 
 
 # --------------------------------------------------------------------------
+# audio — the sound of a clip, on its own
+# --------------------------------------------------------------------------
+
+# The formats the twin writes. MP3 is the default because it is what the song
+# indexer reads and what the reel watcher pairs a video with; WAV is there
+# for a lossless copy of a take.
+AUDIO_FORMATS = ('mp3', 'wav')
+
+# What ffmpeg prints when it measures a stream, and how to read it.
+VOLUME_RE = re.compile(r'(mean|max)_volume:\s*(-?inf|[-+]?\d+(?:\.\d+)?)\s*dB', re.IGNORECASE)
+TIME_RE = re.compile(r'time=\s*(\d+):(\d\d):(\d\d(?:\.\d+)?)')
+
+# How far an extracted track may drift from its source, in seconds. An mp3
+# frame is 26 ms at 44.1 kHz, so this is deliberately generous: it catches a
+# WRONG STREAM, not a rounding difference.
+DRIFT_TOLERANCE_S = 1.0
+# And how far its level may sit from the source's, in dB.
+LEVEL_TOLERANCE_DB = 1.0
+
+
+def audio_output_name(src, fmt='mp3'):
+    """The name an extracted track gets: the source's own basename with the
+    audio extension.
+
+    The pairing between a clip and its sound stays readable in a folder
+    listing — and the reel watcher pairs a video with its audio by exactly
+    that rule (basename + a supported audio extension).
+    """
+    stem = os.path.splitext(os.path.basename(src))[0]
+    return '%s.%s' % (stem, fmt)
+
+
+def plan_audio_command(ffmpeg, src, dst, fmt='mp3'):
+    """The ffmpeg argv for the extraction.
+
+    The binary is the FIRST argument, the way `build_ffmpeg_command` in
+    lyrics.py does it: a plan that omits the binary is a plan that spawns
+    `-hide_banner` as if it were a program, and the run fails with an
+    ENOENT that names the flag instead of the missing piece.
+
+    `-map 0:a:0` is not decoration: a file can carry an attached picture
+    (an mjpeg cover), and without an explicit map ffmpeg writes THAT
+    instead of the sound — a fraction of a second of file that is silent.
+    `-vn` keeps the picture out of the output. The sample rate and the
+    channel count are left alone: the track keeps the shape of its source.
+    """
+    if fmt not in AUDIO_FORMATS:
+        raise ValueError('unknown audio format "%s" (expected one of %s)'
+                         % (fmt, ', '.join(AUDIO_FORMATS)))
+    args = [ffmpeg, '-hide_banner', '-nostdin', '-y', '-i', src,
+            '-map', '0:a:0', '-vn']
+    if fmt == 'mp3':
+        args += ['-c:a', 'libmp3lame', '-b:a', '192k']
+    else:
+        args += ['-c:a', 'pcm_s16le']
+    args += [dst]
+    return args
+
+
+def parse_volume(text):
+    """ffmpeg's volumedetect output -> {'mean': dB, 'max': dB}.
+
+    A silent stream reports -inf, which is not a number: it becomes None,
+    so "silence" is never mistaken for a level of zero.
+    """
+    out = {'mean': None, 'max': None}
+    for kind, value in VOLUME_RE.findall(text or ''):
+        lowered = value.lower()
+        if lowered in ('inf', '+inf', '-inf'):
+            out[kind] = None
+            continue
+        try:
+            out[kind] = float(value)  # type: ignore[assignment]
+        except ValueError:
+            continue
+    return out
+
+
+def parse_decoded_seconds(text):
+    """The length ffmpeg actually decoded to, in seconds.
+
+    The LAST time= stamp wins: ffmpeg prints one per progress line, and the
+    final one is the end of the stream. A container's header is an estimate;
+    the decode is the measurement.
+    """
+    stamps = TIME_RE.findall(text or '')
+    if not stamps:
+        return None
+    hours, minutes, seconds = stamps[-1]
+    value = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+    return round(value, 3) if value > 0 else None
+
+
+def drift_ok(out_seconds, src_seconds, tolerance=DRIFT_TOLERANCE_S):
+    """Does an extracted track last as long as its source? None means no."""
+    if out_seconds is None or src_seconds is None:
+        return False
+    return abs(out_seconds - src_seconds) <= tolerance
+
+
+def level_ok(out_db, src_db, tolerance=LEVEL_TOLERANCE_DB):
+    """Is the extracted track as loud as its source? None means no."""
+    if out_db is None or src_db is None:
+        return False
+    return abs(out_db - src_db) <= tolerance
+
+
+def measure_audio(path, timeout=1800):
+    """Measure a file's sound: the length it DECODES to, and its level.
+
+    One pass: volumedetect prints the level, and the progress lines of the
+    same run carry the decoded length.
+    """
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        raise RuntimeError('ffmpeg is not on PATH')
+    cmd = [ffmpeg, '-hide_banner', '-nostdin', '-i', path, '-map', '0:a:0',
+           '-af', 'volumedetect', '-f', 'null', '-']
+    try:
+        result = subprocess.run(cmd, capture_output=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError('ffmpeg failed: %s' % exc)
+    text = result.stderr.decode('utf8', 'replace')
+    volume = parse_volume(text)
+    return {
+        'seconds': parse_decoded_seconds(text),
+        'mean_db': volume['mean'],
+        'max_db': volume['max'],
+    }
+
+
+def extract_audio(paths, out_dir, fmt='mp3', dry_run=False, manifest_path=None):
+    """Pull the sound out of files, and MEASURE what came out.
+
+    The sources are never touched: every output is a new file in `out_dir`.
+    Each one is checked against its source after it is written — a track
+    that is the wrong length, the wrong level, or the wrong number of
+    channels is a FAILED extraction, not a successful ffmpeg run.
+    """
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        raise RuntimeError('ffmpeg is not on PATH')
+    if fmt not in AUDIO_FORMATS:
+        raise ValueError('unknown audio format "%s"' % fmt)
+
+    os.makedirs(out_dir, exist_ok=True)
+    summary = {'written': 0, 'skipped': 0, 'failed': 0, 'rows': [], 'records': []}
+    seen = set()
+
+    for raw in paths:
+        src = os.path.abspath(os.path.expanduser(raw))
+        name = os.path.basename(src)
+
+        # The same file listed twice is ONE file. Say so rather than
+        # extracting it twice and counting it twice.
+        if src in seen:
+            summary['skipped'] += 1
+            summary['rows'].append((name, '-', 'duplicate', 'listed more than once'))
+            continue
+        seen.add(src)
+
+        if not os.path.isfile(src):
+            summary['failed'] += 1
+            summary['rows'].append((name, '-', 'FAILED: not a file', ''))
+            continue
+
+        try:
+            meta = probe(src, require_video=False)
+        except RuntimeError as exc:
+            summary['failed'] += 1
+            summary['rows'].append((name, '-', 'FAILED: unreadable', str(exc)[:40]))
+            continue
+
+        # A file with no sound is not broken — it is a file with no sound.
+        # It is reported by name, never dropped in silence.
+        if not meta.get('audio'):
+            summary['skipped'] += 1
+            summary['rows'].append((name, '-', 'no audio stream', 'nothing to extract'))
+            continue
+
+        dst = os.path.join(out_dir, audio_output_name(src, fmt))
+        if dry_run:
+            summary['rows'].append((name, os.path.basename(dst), 'would extract',
+                                    '%s %sHz' % (meta['audio'].get('codec'),
+                                                 meta['audio'].get('sample_rate'))))
+            continue
+
+        try:
+            source_measure = measure_audio(src)
+        except RuntimeError as exc:
+            summary['failed'] += 1
+            summary['rows'].append((name, '-', 'FAILED: unmeasurable', str(exc)[:40]))
+            continue
+
+        cmd = plan_audio_command(ffmpeg, src, dst, fmt)
+        try:
+            result = subprocess.run(cmd, capture_output=True, timeout=1800)
+        except (OSError, subprocess.SubprocessError) as exc:
+            summary['failed'] += 1
+            summary['rows'].append((name, os.path.basename(dst), 'FAILED: ffmpeg',
+                                    str(exc)[:40]))
+            continue
+        if result.returncode != 0:
+            detail = result.stderr.decode('utf8', 'replace').strip().splitlines()
+            summary['failed'] += 1
+            summary['rows'].append((name, os.path.basename(dst), 'FAILED: ffmpeg',
+                                    (detail[-1] if detail else 'ffmpeg failed')[:40]))
+            continue
+
+        # ---- verify, from the file that was just written ----
+        problems = []
+        if not os.path.exists(dst) or os.path.getsize(dst) == 0:
+            problems.append('no output')
+            out_measure = {'seconds': None, 'mean_db': None, 'max_db': None}
+            out_meta = {'audio': None}
+        else:
+            try:
+                out_measure = measure_audio(dst)
+                out_meta = probe(dst, require_video=False)
+            except RuntimeError as exc:
+                problems.append('unreadable output')
+                out_measure = {'seconds': None, 'mean_db': None, 'max_db': None}
+                out_meta = {'audio': None}
+
+        if not problems and not drift_ok(out_measure['seconds'], source_measure['seconds']):
+            problems.append('length drift')
+        if not problems and not level_ok(out_measure['mean_db'], source_measure['mean_db']):
+            problems.append('level differs')
+        if not problems:
+            out_channels = (out_meta.get('audio') or {}).get('channels')
+            src_channels = (meta.get('audio') or {}).get('channels')
+            if out_channels != src_channels:
+                problems.append('channels differ')
+
+        drift = None
+        if out_measure['seconds'] is not None and source_measure['seconds'] is not None:
+            drift = round(out_measure['seconds'] - source_measure['seconds'], 3)
+
+        record = {
+            'source': name,
+            'output': os.path.basename(dst),
+            'bytes': os.path.getsize(dst) if os.path.exists(dst) else 0,
+            'seconds': out_measure['seconds'],
+            'source_seconds': source_measure['seconds'],
+            'drift_s': drift,
+            'mean_db': out_measure['mean_db'],
+            'source_mean_db': source_measure['mean_db'],
+            'max_db': out_measure['max_db'],
+            'codec': (out_meta.get('audio') or {}).get('codec'),
+            'sample_rate': (out_meta.get('audio') or {}).get('sample_rate'),
+            'channels': (out_meta.get('audio') or {}).get('channels'),
+            'source_codec': (meta.get('audio') or {}).get('codec'),
+            'source_sample_rate': (meta.get('audio') or {}).get('sample_rate'),
+            'source_channels': (meta.get('audio') or {}).get('channels'),
+        }
+        summary['records'].append(record)
+
+        if problems:
+            summary['failed'] += 1
+            summary['rows'].append((name, os.path.basename(dst),
+                                    'FAILED: %s' % ', '.join(problems),
+                                    '%ss vs %ss' % (out_measure['seconds'],
+                                                    source_measure['seconds'])))
+            continue
+
+        summary['written'] += 1
+        summary['rows'].append((name, os.path.basename(dst), 'extracted',
+                                '%ss %s %sHz' % (out_measure['seconds'],
+                                                 record['codec'],
+                                                 record['sample_rate'])))
+
+    if manifest_path and not dry_run:
+        write_audio_manifest(summary['records'], manifest_path)
+    return summary
+
+
+def write_audio_manifest(records, manifest_path):
+    """Write the run's measurements. The manifest is the deliverable: it is
+    what a second, independent pass checks the files against."""
+    os.makedirs(os.path.dirname(os.path.abspath(manifest_path)), exist_ok=True)
+    payload = {
+        'generatedAt': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
+        'records': records,
+    }
+    tmp = manifest_path + '.tmp'
+    with open(tmp, 'w') as handle:
+        json.dump(payload, handle, indent=2, sort_keys=True)
+        handle.write('\n')
+    os.replace(tmp, manifest_path)
+    return payload
+
+
+def render_audio_manifest(records):
+    """The measurements, as a table a person reads."""
+    if not records:
+        return 'nothing was extracted'
+    columns = (('source', 'source'), ('output', 'output'), ('len', 'seconds'),
+               ('drift', 'drift_s'), ('mean', 'mean_db'), ('src', 'source_mean_db'),
+               ('codec', 'codec'), ('rate', 'sample_rate'), ('ch', 'channels'))
+    widths = []
+    for _, key in columns:
+        longest = max([len(str(r.get(key))) for r in records] + [len(key)])
+        widths.append(min(longest, 42))
+    lines = ['  '.join('%-*s' % (w, v) for w, (_, v) in zip(widths, columns))]
+    for row in records:
+        lines.append('  '.join('%-*s' % (w, str(row.get(key))) for w, (_, key) in zip(widths, columns)))
+    return '\n'.join(lines)
+
+
+# --------------------------------------------------------------------------
 # cli
 # --------------------------------------------------------------------------
 
@@ -519,6 +835,14 @@ def build_parser():
     cut.add_argument('--start', type=float, help='start this many seconds in')
     cut.add_argument('--duration', type=float, help='take this many seconds')
 
+    aud = sub.add_parser('audio', help="pull the sound out of files")
+    aud.add_argument('files', nargs='+', help='files to take the sound from')
+    aud.add_argument('--out', required=True, help='where the audio goes')
+    aud.add_argument('--format', default='mp3', choices=list(AUDIO_FORMATS),
+                     help='mp3 (default) or wav')
+    aud.add_argument('--manifest', help='where the measurements are written')
+    aud.add_argument('--dry-run', action='store_true', help='say what would happen, do nothing')
+
     man = sub.add_parser('manifest', help='write a redacted index for the web')
     man.add_argument('--out', required=True, help='where the manifest goes')
 
@@ -563,6 +887,26 @@ def main():
                              duration=args.duration, library=clips, index_path=index_path)
             print('%d frames -> %s' % (len(frames), os.path.abspath(args.out)))
             return 0
+
+        if args.command == 'audio':
+            manifest = args.manifest
+            if not manifest:
+                manifest = os.path.join(args.out, 'manifest.json')
+            summary = extract_audio(args.files, os.path.abspath(args.out),
+                                    fmt=args.format, dry_run=args.dry_run,
+                                    manifest_path=manifest)
+            width = max((len(row[0]) for row in summary['rows']), default=4)
+            for src, dst, status, info in summary['rows']:
+                print('  %s  %s  %s  %s' % (src[:width].ljust(width), dst.ljust(34),
+                                             status.ljust(22), info))
+            print('\n  %d extracted · %d skipped · %d failed%s  ->  %s'
+                  % (summary['written'], summary['skipped'], summary['failed'],
+                     '  (dry run)' if args.dry_run else '',
+                     os.path.abspath(args.out)))
+            if summary['records'] and not args.dry_run:
+                print()
+                print(render_audio_manifest(summary['records']))
+            return 1 if summary['failed'] else 0
 
         if args.command == 'manifest':
             records = read_index(index_path)

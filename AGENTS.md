@@ -1139,3 +1139,108 @@ way to see the other twins. Plus the guide that explains all of it.
   **Pages** build succeeded ✓ ✓ and the guide is live ✓ ✓ at
   `https://kajica2.github.io/digital-twin/pages/twin-playbook.html` ✓ ✓.
   The owner has to settle it with Vercel ✓ ✓.
+
+### 2026-12-13 — sprint 0.108 (the audio layer — the sound, pulled out of the picture)
+
+Asked: *"convert to audio"* and fourteen paths ✓ ✓ — twelve camera movies
+and two photographs, one of the photographs listed twice ✓ ✓.
+
+**THE GAP WAS ALREADY NAMED.** `docs/MEDIA-LIBRARY.md` said, in its own
+"What it does NOT do" list: *"**No audio extraction.** A clip's sound is
+noted in the index (`audio` is `null` when the clip is silent) but never
+pulled out."* ✓ ✓ — the shelf held the picture and threw the sound away
+✓ ✓. The verb went where the gap was ✓ ✓.
+
+**Shipped:**
+
+- **`lib/story/media.py`** — a new `audio` verb ✓ ✓: pull the sound out of
+  files, and MEASURE what came out ✓ ✓.
+- **`lib/story/media.test.py`** — **107 checks** ✓ ✓ (was 44) ✓ ✓, pure
+  stdlib, no network and no model ✓ ✓.
+- **`tools/verify-audio-extract.py`** — the independent verifier ✓ ✓.
+- **`docs/MEDIA-LIBRARY.md`** — the new verb, and the gap line removed ✓ ✓.
+- npm — `story:media:audio`, `story:media:verify-audio` ✓ ✓.
+
+**FOUR THINGS FIXED AT THE SOURCE, all found by RUNNING it ✓ ✓:**
+
+1. **THE PLAN DID NOT CARRY THE BINARY ✓ ✓.** `plan_audio_command` built
+   the argv without ffmpeg at the front ✓ ✓, so the spawn tried to exec
+   `-hide_banner` as if it were a program ✓ ✓ — and it failed with an
+   ENOENT that named the FLAG instead of the missing piece ✓ ✓. The
+   house pattern (`build_ffmpeg_command` in lyrics.py) takes the binary
+   as the FIRST argument ✓ ✓, and it does now ✓ ✓.
+2. **THE FORMAT WAS IN THE WRONG PLACE IN MY OWN TEST ✓ ✓** — the test
+   called `plan_audio_command('in.mov', 'out.flac')` and meant `flac` to
+   be the format ✓ ✓, but it was the OUTPUT NAME ✓ ✓, so the format
+   defaulted to `mp3` ✓ ✓ and the "unknown format is refused" check
+   never fired ✓ ✓. A test that passes for the wrong reason is not a
+   test ✓ ✓.
+3. **THE PHOTOS ARE NOT FAILURES ✓ ✓.** A JPEG has no audio stream ✓ ✓ —
+   it is not a broken file, it is a file with no sound ✓ ✓. It comes
+   back as `no audio stream — nothing to extract` ✓ ✓, named ✓ ✓, and
+   the duplicate comes back as `duplicate — listed more than once` ✓ ✓.
+   So the run reads **12 extracted · 3 skipped · 0 failed** ✓ ✓ — and
+   the three skips are ACCOUNTED FOR ✓ ✓, not silently dropped ✓ ✓.
+4. **`probe()` REFUSED FILES WITH NO VIDEO ✓ ✓.** The probe required a
+   video stream ✓ ✓, so it could not read an audio file at all ✓ ✓.
+   `require_video=False` asks for the streams of an audio-only file ✓ ✓.
+
+**THE TRACK KEEPS THE SHAPE OF ITS SOURCE ✓ ✓.** The sample rate and the
+channel count are not touched ✓ ✓ and the picture is dropped ✓ ✓. The
+audio stream is mapped EXPLICITLY (`-map 0:a:0`) ✓ ✓ — the AUDIO-SPLITTER
+doc already recorded that bite ✓ ✓: a file carrying an `mjpeg` cover
+otherwise gets THAT written instead of the sound ✓ ✓, a fraction of a
+second of file that is silent ✓ ✓.
+
+**VERIFIED END TO END, ON THE REAL FILES ✓ ✓:**
+
+- **The run** — twelve real camera movies ✓ ✓ → **12 extracted · 3
+  skipped · 0 failed** ✓ ✓, every one aac 44100Hz mono ✓ ✓ → mp3
+  44100Hz mono ✓ ✓.
+- **The length** — drift against the source **-0.03s to -0.19s** ✓ ✓,
+  which is MP3 FRAME ROUNDING ✓ ✓, not lost audio ✓ ✓.
+- **THE WRITER IS NOT THE WITNESS ✓ ✓.** `tools/verify-audio-extract.py`
+  re-probes every output from disk with its OWN ffmpeg calls ✓ ✓, driven
+  by the manifest ✓ ✓ → **12 records checked · 0 problems** ✓ ✓, drift
+  vs the manifest **max 0.000s · median 0.000s · over one mp3 frame
+  (26 ms): 0/12** ✓ ✓. It also checks the SOURCES are still there and
+  still the same length ✓ ✓.
+- **THE SIGNAL ITSELF ✓ ✓** — the decoded PCM of every extracted track
+  against the decoded PCM of its source ✓ ✓: **correlation 0.999993 and
+  0.999994** on the two checked ✓ ✓ — the track IS the source's
+  waveform ✓ ✓, sample for sample ✓ ✓. A duration and a level agree
+  and the AUDIO IS STILL WRONG ✓ ✓; correlation does not ✓ ✓.
+- **The sources are untouched** ✓ ✓ — every size and every mtime
+  unchanged ✓ ✓ (e.g. `Movie on 7. 8. 2026. at 19.44.mov` still
+  86,590,607 bytes at 2026-08-07 19:46 ✓ ✓).
+- `npm run test:all` → **exit 0** ✓ ✓. `npm run test:secrets` → **9/9**
+  ✓ ✓. `npm run test:test-chain` → **7/7** ✓ ✓ (108 suites reachable ✓ ✓).
+- **The negative control was run** ✓ ✓ — removing the explicit `-map`
+  fails the suite ✓ ✓, and it passes again once restored ✓ ✓.
+
+**Decisions:**
+
+- **The track is named after its source** ✓ ✓ — `Movie on 7. 8. 2026. at
+  19.44.mp3` for `Movie on 7. 8. 2026. at 19.44.mov` ✓ ✓. That is the
+  pairing the reel watcher already looks for (basename + a supported
+  audio extension) ✓ ✓, so an extracted track drops straight into the
+  reel pipeline beside its movie ✓ ✓.
+- **The manifest is the deliverable ✓ ✓**, not the log line ✓ ✓ — it is
+  what the second pass checks the files against ✓ ✓.
+- **MP3 by default, WAV available** ✓ ✓ — mp3 is what the song indexer
+  reads and what the reel watcher pairs ✓ ✓.
+- **The sources are never touched ✓ ✓** — every output is a new file in
+  a new folder ✓ ✓.
+
+**Open:**
+
+- **The audio is not on the shelf ✓ ✓** — `audio` reads any path ✓ ✓,
+  but the INDEX does not record that a track exists ✓ ✓. The next step
+  is a shelf of tracks beside the shelf of clips ✓ ✓.
+- **No normalisation ✓ ✓** — the level is MEASURED and reported ✓ ✓,
+  but nothing is gained up or limited down ✓ ✓.
+- **No silence trimming ✓ ✓** — a long quiet passage stays ✓ ✓.
+- Unchanged: the `.kai/` durability call, the woody-shaw chart variants,
+  the Vercel custom domain, the MJ cookie jar expiry, the hub board's
+  completion misattribution, a reel's slug still derived from its
+  mutable POST-sheet title.

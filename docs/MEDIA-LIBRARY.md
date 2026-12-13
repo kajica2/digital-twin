@@ -76,10 +76,65 @@ index nobody can read — and `--force` would grow it on every run.
 | `ingest FILE...` | add clips. `--move` moves instead of copying, `--force` re-ingests a known file, `--dry-run` says what would happen and does nothing |
 | `list` | the shelf as a table. `--json` for machine-readable output |
 | `extract CLIP` | pull frames out of a clip. `--fps`, `--start`, `--duration` window it |
+| `audio FILE...` | pull the SOUND out of files. `--out` is the folder, `--format` is `mp3` or `wav`, `--manifest` is where the measurements go, `--dry-run` says what would happen and does nothing |
 
 `extract` accepts a path, an exact library name, or a stem — so
 `kisna-soba` finds `kisna-soba-ep1-ep2-cut-20261109.mp4`. A stem that matches
 several clips is an error, not a guess.
+
+## The sound, on its own
+
+`audio` takes the audio track out of a movie and leaves an audio file
+behind. The sources are never touched: every output is a new file in
+`--out`, named after its source.
+
+```bash
+npm run story:media:audio -- "Movie on 7. 8. 2026. at 19.44.mov" --out ~/Movies/audio
+```
+
+**The track keeps the shape of its source.** The sample rate and the
+channel count are not touched, and the picture is dropped (`-vn`). The
+audio stream is mapped explicitly (`-map 0:a:0`) — a file can carry an
+attached picture, an `mjpeg` cover, and without the explicit map ffmpeg
+writes THAT instead of the sound: a fraction of a second of file that is
+silent.
+
+**Every output is measured against its source before it is called done.**
+A track that is the wrong length, the wrong level, or the wrong number of
+channels is a FAILED extraction, not a successful ffmpeg run. The
+measurements are written to a manifest — that manifest is the deliverable,
+because it is what a second pass checks the files against.
+
+```json
+{
+  "source": "Movie on 7. 8. 2026. at 19.44.mov",
+  "output": "Movie on 7. 8. 2026. at 19.44.mp3",
+  "seconds": 129.47, "source_seconds": 129.51, "drift_s": -0.04,
+  "mean_db": -18.1, "source_mean_db": -17.8,
+  "codec": "mp3", "sample_rate": 44100, "channels": 1
+}
+```
+
+**A file with no sound is reported, not dropped.** A still photograph has
+no audio stream; it comes back as `no audio stream — nothing to extract`,
+and it is named in the output. The same file listed twice is one file:
+`duplicate — listed more than once`.
+
+### Verifying the batch
+
+The writer is not the witness. `tools/verify-audio-extract.py` re-probes
+every output from disk, with its own ffmpeg calls, and compares what it
+finds against the manifest:
+
+```bash
+npm run story:media:verify-audio -- ~/Movies/audio/manifest.json --sources ~
+```
+
+It reports the measured drift rather than a pass count — on a real batch of
+12 camera movies: **max drift 0.000s · median 0.000s · over one mp3 frame
+(26 ms): 0/12 · 0 problems**. It also checks the SOURCES are still there
+and still the same length, because the extraction must not have touched
+them.
 
 ## Exit codes
 
@@ -105,7 +160,5 @@ redaction, the ffprobe parsing and the index's round trip. It is wired into
   on the shelf until it is handed over.
 - **No transcoding.** The shelf holds the files as they are; `extract` pulls
   frames at the source's own resolution.
-- **No audio extraction.** A clip's sound is noted in the index (`audio` is
-  `null` when the clip is silent) but never pulled out.
 - **No search.** The shelf is small enough to read as a table. When it is
   not, `--json` plus `grep` does the job.

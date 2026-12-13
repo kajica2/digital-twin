@@ -14,6 +14,7 @@ import datetime as dt
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -21,9 +22,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from media import (  # noqa: E402
     build_manifest,
+    extract_audio,
     format_duration,
     parse_fraction,
     parse_probe,
+    parse_decoded_seconds,
+    parse_volume,
+    audio_output_name,
+    plan_audio_command,
+    drift_ok,
+    level_ok,
     render_list,
     slug,
     source_label,
@@ -226,10 +234,152 @@ def test_manifest_redaction():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_audio_output_name():
+    print("audio — the name a track gets")
+    eq(audio_output_name('/Users/someone/Movies/clip.mov'), 'clip.mp3',
+       "the source's own name, with the audio extension")
+    eq(audio_output_name('Movie on 7. 8. 2026. at 19.44.mov'),
+       'Movie on 7. 8. 2026. at 19.44.mp3',
+       "the spaces and dots of the source are kept")
+    eq(audio_output_name('/x/a/b.mov', 'wav'), 'b.wav', "wav is wav")
+    # The pairing the reel watcher looks for: basename + audio extension.
+    eq(audio_output_name('/x/Movie.mov'), audio_output_name('/x/Movie.mp4').replace('.mp4', '.mov').replace('Movie.mov', 'Movie.mp3'),
+       "the same source name pairs with the same track name")
+
+
+def test_plan_audio_command():
+    print("audio — the ffmpeg argument list")
+    args = plan_audio_command('ffmpeg', 'in.mov', 'out.mp3')
+    eq(args[0], 'ffmpeg', "the binary comes first — a plan that omits it spawns a flag")
+    check('-map' in args and '0:a:0' in args,
+          "the audio stream is mapped explicitly")
+    check('-vn' in args, "the picture is left out")
+    check('libmp3lame' in args, "mp3 is encoded with libmp3lame")
+    check(args[-1] == 'out.mp3', "the output is the last argument")
+    check(args.index('-i') < args.index('-map'),
+          "the input comes before the map")
+    wav = plan_audio_command('ffmpeg', 'in.mov', 'out.wav', 'wav')
+    check('pcm_s16le' in wav, "wav is PCM")
+    check('libmp3lame' not in wav, "wav is not an mp3")
+    try:
+        plan_audio_command('ffmpeg', 'in.mov', 'out.flac', 'flac')
+        check(False, "an unknown format is refused")
+    except ValueError:
+        check(True, "an unknown format is refused")
+
+
+def test_parse_volume():
+    print("audio — the level ffmpeg reports")
+    text = ('[Parsed_volumedetect_0 @ 0x1] mean_volume: -17.8 dB\n'
+            '[Parsed_volumedetect_0 @ 0x1] max_volume: 0.0 dB\n')
+    vol = parse_volume(text)
+    eq(vol['mean'], -17.8, "the mean level is read")
+    eq(vol['max'], 0.0, "the peak level is read")
+    # Silence reports -inf, which is NOT zero.
+    silent = parse_volume('[Parsed_volumedetect_0 @ 0x1] mean_volume: -inf dB\n')
+    eq(silent['mean'], None, "silence is None, not 0.0")
+    eq(parse_volume('')['mean'], None, "no output at all is None")
+    eq(parse_volume(None)['max'], None, "None text is None")
+
+
+def test_parse_decoded_seconds():
+    print("audio — the length ffmpeg decoded to")
+    text = ('frame= 100 time=00:00:05.00 bitrate= 1.0kbits/s\n'
+            'frame= 200 time=00:01:05.50 bitrate= 1.0kbits/s\n')
+    eq(parse_decoded_seconds(text), 65.5, "the LAST stamp is the end of the stream")
+    eq(parse_decoded_seconds('frame=1 time=00:00:02.25'), 2.25, "one stamp is enough")
+    eq(parse_decoded_seconds('no stamps here'), None, "no stamp measures nothing")
+    eq(parse_decoded_seconds(''), None, "an empty log measures nothing")
+    eq(parse_decoded_seconds('time=01:00:00.00'), 3600.0, "an hour is 3600 seconds")
+
+
+def test_drift_and_level():
+    print("audio — what counts as the same sound")
+    check(drift_ok(129.5, 129.5), "the same length is the same")
+    check(drift_ok(129.5, 129.2), "a third of a second of drift is rounding")
+    check(not drift_ok(129.5, 160.0), "thirty seconds of drift is a failure")
+    check(not drift_ok(None, 129.5), "an unmeasured track is not a match")
+    check(not drift_ok(129.5, None), "a source of unknown length is not a match")
+    check(level_ok(-17.8, -17.9), "the same level is the same")
+    check(level_ok(-17.8, -18.2), "half a dB of difference is nothing")
+    check(not level_ok(-17.8, -30.0), "twelve decibels of difference is a failure")
+    check(not level_ok(None, -17.8), "an unmeasured level is not a match")
+    check(not level_ok(-17.8, None), "a source of unknown level is not a match")
+
+
+def test_audio_end_to_end():
+    print("audio — the whole verb, against a real file")
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        print("  \033[33mskip\033[0m  no ffmpeg on PATH — the extraction is not exercised")
+        return
+    tmp = tempfile.mkdtemp(prefix='dt-media-audio-')
+    try:
+        # A real movie with real sound: three seconds of tone in a video.
+        movie = os.path.join(tmp, 'Movie on 7. 8. 2026. at 19.44.mov')
+        made = subprocess.run([
+            ffmpeg, '-hide_banner', '-v', 'error', '-y',
+            '-f', 'lavfi', '-i', 'testsrc=duration=3:size=320x240:rate=30',
+            '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3',
+            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', movie,
+        ], capture_output=True, timeout=120)
+        if made.returncode != 0 or not os.path.exists(movie):
+            print("  \033[33mskip\033[0m  could not make the fixture — the extraction is not exercised")
+            return
+
+        out_dir = os.path.join(tmp, 'audio')
+        summary = extract_audio([movie, movie], out_dir, manifest_path=None)
+        eq(summary['written'], 1, "the movie's sound was extracted")
+        eq(summary['failed'], 0, "nothing failed")
+        eq(summary['skipped'], 1, "the file listed twice is one file")
+        eq(len(summary['records']), 1, "one measurement was recorded")
+
+        track = os.path.join(out_dir, 'Movie on 7. 8. 2026. at 19.44.mp3')
+        check(os.path.exists(track), "the track was written")
+        check(os.path.getsize(track) > 0, "the track is not empty")
+
+        record = summary['records'][0]
+        check(record['seconds'] is not None, "the track's length was measured")
+        check(abs(record['seconds'] - 3.0) < 0.5,
+              "the track is three seconds long (got %s)" % record['seconds'])
+        check(record['drift_s'] is not None and abs(record['drift_s']) <= 1.0,
+              "the track and its source are the same length (drift %s)" % record['drift_s'])
+        eq(record['channels'], 1, "the tone was mono, so the track is mono")
+        eq(record['codec'], 'mp3', "the track is an mp3")
+        check(record['mean_db'] is not None and record['mean_db'] > -60,
+              "the track is not silent (mean %s dB)" % record['mean_db'])
+
+        # The source is untouched.
+        check(os.path.exists(movie), "the source still exists")
+        check(os.path.getsize(movie) > 0, "the source is not emptied")
+
+        # A file with no sound is REPORTED, not dropped in silence.
+        still = os.path.join(tmp, 'Photo on 18. 8. 2026. at 09.05 #6.jpg')
+        made_jpg = subprocess.run([
+            ffmpeg, '-hide_banner', '-v', 'error', '-y',
+            '-f', 'lavfi', '-i', 'testsrc=duration=1:size=320x240', '-frames:v', '1', still,
+        ], capture_output=True, timeout=60)
+        if made_jpg.returncode == 0 and os.path.exists(still):
+            quiet = extract_audio([still], out_dir)
+            eq(quiet['written'], 0, "a still yields no audio")
+            eq(quiet['skipped'], 1, "a still is skipped, not failed")
+            check(any('no audio stream' in row[2] for row in quiet['rows']),
+                  "the still is reported by name")
+
+        # A file that is not there at all is a failure, not a silent skip.
+        missing = extract_audio([os.path.join(tmp, 'nope.mov')], out_dir)
+        eq(missing['failed'], 1, "a missing file fails")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     for test in (test_slug, test_source_label, test_parse_fraction,
                  test_parse_probe, test_index_round_trip, test_duration_format,
-                 test_render_list, test_manifest_redaction):
+                 test_render_list, test_manifest_redaction,
+                 test_audio_output_name, test_plan_audio_command,
+                 test_parse_volume, test_parse_decoded_seconds,
+                 test_drift_and_level, test_audio_end_to_end):
         test()
     print()
     if _failures:
