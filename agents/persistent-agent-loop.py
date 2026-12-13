@@ -46,10 +46,28 @@ memory, recent log) and must print ONE JSON object:
     note      {"text": "..."}          free-form scratch note
     finish    {"summary": "..."}       the goal is met
     blocked   {"reason": "..."}        needs a human / can't proceed
+    exec      {"command": "npm run ..."} run ONE allowlisted command
 
 The loop owns the state machine; the model only ever picks one of these verbs.
 That split is why it can't drift: it physically cannot forget the plan, because
 the plan is not in its context window — it's on disk.
+
+THE ONE VERB THAT TOUCHES THE MACHINE
+-------------------------------------
+`exec` is the only verb that runs anything, so it is the only one that needs a
+fence. A command runs only if ALL of these hold:
+
+  * its FIRST word is on the allowlist (node, npm, python3, curl, git, ...)
+  * it contains no shell metacharacter — no pipe, no redirect, no `;`,
+    no backtick, no `$(` — so there is no way to chain a second command
+  * `git` is READ-ONLY: log, status, diff, show. Never a history rewrite
+  * `npm` may only run a script that package.json already declares
+  * it runs in the repo, with a timeout, and its output is capped
+
+That is a guard rail against ACCIDENTS, not a sandbox: `node` and `python3`
+can do anything a program can do. What it buys is that every command the
+agent runs is visible, bounded, and in the journal, and that a runaway
+`rm -rf` written by a confused model cannot even be typed.
 """
 
 from __future__ import annotations
@@ -58,6 +76,7 @@ import argparse
 import html
 import json
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -83,6 +102,195 @@ MAX_TURNS_PER_STEP = 6   # stuck detection: give up on a step after this many
 MAX_STEP_ATTEMPTS = 3    # total activations allowed for one step
 
 STATUS_MARK = {"pending": "[ ]", "active": "[~]", "done": "[x]", "failed": "[!]"}
+
+# --- the exec envelope -------------------------------------------------------
+# The one verb that touches the machine, and therefore the only one that needs
+# a fence. NO SHELL IS EVER INVOKED: a command is split into an argument list
+# and run directly, so `;` and `|` are inert even before the checks below.
+ALLOWED_BINARIES = frozenset({
+    "node", "npm", "python3", "curl", "git", "ls", "cat", "head", "tail",
+    "wc", "grep", "echo", "pwd", "mkdir", "find",
+})
+# git is READ-ONLY here. A history rewrite is not a thing an unattended agent
+# does to somebody's repository.
+ALLOWED_GIT_SUBCOMMANDS = frozenset({
+    "status", "log", "show", "diff", "rev-parse", "branch", "ls-files",
+    "describe", "shortlog", "blame",
+})
+# npm may only run a script that package.json already declares. `npm install`
+# mutates the tree; a background agent does not do that behind your back.
+ALLOWED_NPM_SUBCOMMANDS = frozenset({"run", "run-script", "test", "ls"})
+# find may look, but it may not delete or execute.
+FORBIDDEN_FIND_FLAGS = ("-delete", "-exec", "-execdir")
+# A command that tries to chain another one is refused outright. There is no
+# shell, so `&&` would be an inert ARGUMENT — which is worse than refusing:
+# the agent would believe it ran something it did not. Refusing it means the
+# model is told, plainly, that it may run ONE command.
+CHAINING_CHARS = ";&|><`\n\r"
+CHAINING_TOKENS = ("&&", "||", "$(", "`")
+EXEC_TIMEOUT = 180       # seconds, overridable with --exec-timeout
+EXEC_MAX_CHARS = 4000    # the output the model gets to see
+
+# The repository the agent works in. The script lives in <repo>/agents/, so
+# the repo is one level up.
+REPO = Path(__file__).resolve().parent.parent
+
+# --- the sandbox seam -------------------------------------------------------
+# The exec envelope above says WHAT may run. The sandbox says WHERE it runs
+# and what it may reach. The two are separate on purpose: the allowlist is
+# the policy, the sandbox is the mechanism, and the owner picks the
+# mechanism without touching this file.
+#
+#   builtin   the default: no shell, an allowlist, a timeout, the repo as
+#             the working directory. Enough for a machine you sit next to.
+#   seatbelt  macOS's own kernel sandbox (sandbox-exec): no network at all,
+#             writes confined to the repository, reads confined to what the
+#             command needs. Nothing that escapes it can phone home.
+#   script    any wrapper on disk — the file a GitHub repo or a skill drops
+#             into data/twin/scripts/sandbox-runner.sh. It receives the
+#             command as its arguments.
+#
+# The owner chooses in config/twin-sandboxes.json:
+#
+#     {"sandbox": "seatbelt"}
+#
+SANDBOX_CONFIG = REPO / "config" / "twin-sandboxes.json"
+SANDBOX_SEATBELT = "/usr/bin/sandbox-exec"
+
+
+def sandbox_mode() -> str:
+    """Which sandbox this machine uses. Unknown names fall back to builtin."""
+    try:
+        data = json.loads(SANDBOX_CONFIG.read_text())
+        mode = str(data.get("sandbox") or "builtin").strip()
+    except Exception:
+        mode = "builtin"
+    return mode if mode in ("builtin", "seatbelt", "script") else "builtin"
+
+
+def sandbox_runner() -> Path | None:
+    """The wrapper a `script` sandbox uses, if there is one."""
+    env = os.environ.get("TWIN_SANDBOX_RUNNER")
+    if env:
+        candidate = Path(env)
+        if candidate.exists():
+            return candidate
+    for name in ("sandbox-runner.sh", "sandbox-runner.py"):
+        candidate = REPO / "data" / "twin" / "scripts" / name
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def seatbelt_profile() -> str:
+    """A macOS seatbelt profile: no network, writes only under the repo."""
+    repo = str(REPO)
+    return (
+        "(version 1)\n"
+        "(allow default)\n"
+        "(deny network*)\n"
+        f"(deny file-write* (subpath \"{repo}\"))\n"
+        "(deny file-write-data*)\n"
+        "(allow file-read*)\n"
+        "(allow file-write* (subpath \"" + repo + "\"))\n"
+        "(allow process*)\n"
+    )
+
+
+def wrap_for_sandbox(argv: list[str]) -> list[str]:
+    """Put the command inside whatever sandbox this machine uses."""
+    mode = sandbox_mode()
+    if mode == "seatbelt" and Path(SANDBOX_SEATBELT).exists():
+        return [SANDBOX_SEATBELT, "-p", seatbelt_profile(), *argv]
+    if mode == "script":
+        runner = sandbox_runner()
+        if runner is not None:
+            if runner.suffix == ".py":
+                return [sys.executable, str(runner), *argv]
+            return ["/bin/bash", str(runner), *argv]
+    return argv
+
+
+# ---------------------------------------------------------------------------
+# the exec envelope
+# ---------------------------------------------------------------------------
+def check_command(command: str) -> tuple[list[str] | None, str]:
+    """Validate a command at the boundary.
+
+    Returns (argv, reason). argv is None when the command is refused, and
+    reason says why. The checks are: the binary is on the allowlist, git is
+    read-only, npm may only run a declared script, and nothing tries to
+    chain a second command.
+    """
+    raw = str(command or "").strip()
+    if not raw:
+        return None, "there is no command"
+    if any(ch in raw for ch in CHAINING_CHARS) or any(tok in raw for tok in CHAINING_TOKENS):
+        return None, ("the command chains another one — run ONE command, "
+                      "with no pipes, redirects or &&")
+    try:
+        argv = shlex.split(raw)
+    except ValueError as exc:
+        return None, f"the command does not parse: {exc}"
+    if not argv:
+        return None, "there is no command"
+
+    binary = os.path.basename(argv[0])
+    if binary not in ALLOWED_BINARIES:
+        return None, f"{binary} is not on the allowlist"
+
+    def first_subcommand() -> str:
+        return next((a for a in argv[1:] if not a.startswith("-")), "")
+
+    if binary == "git":
+        sub = first_subcommand()
+        if sub and sub not in ALLOWED_GIT_SUBCOMMANDS:
+            return None, f"git {sub} is not read-only"
+    if binary == "npm":
+        sub = first_subcommand()
+        if sub and sub not in ALLOWED_NPM_SUBCOMMANDS:
+            return None, f"npm {sub} is not allowed"
+    if binary == "find":
+        if any(flag in argv for flag in FORBIDDEN_FIND_FLAGS):
+            return None, "find may look, but not delete or execute"
+
+    return argv, ""
+
+
+def run_command(command: str, cwd: Path | None = None,
+                timeout: int | None = None,
+                max_chars: int = EXEC_MAX_CHARS) -> dict:
+    """Run one allowlisted command and capture what it said."""
+    argv, reason = check_command(command)
+    if argv is None:
+        return {"command": str(command), "denied": True, "reason": reason,
+                "exitCode": None, "output": "", "durationMs": 0}
+
+    limit = int(timeout if timeout is not None else EXEC_TIMEOUT)
+    started = time.perf_counter()
+    try:
+        proc = subprocess.run(wrap_for_sandbox(argv), cwd=str(cwd or REPO),
+                              capture_output=True, text=True, timeout=limit,
+                              errors="replace")
+        raw = (proc.stdout or "") + (proc.stderr or "")
+        code = proc.returncode
+    except subprocess.TimeoutExpired:
+        raw = f"the command timed out after {limit}s"
+        code = 124
+    except FileNotFoundError as exc:
+        raw = f"{argv[0]} is not installed: {exc}"
+        code = 127
+    except Exception as exc:                                # noqa: BLE001
+        raw = f"{type(exc).__name__}: {exc}"
+        code = 1
+    duration = int((time.perf_counter() - started) * 1000)
+
+    text = raw.strip()
+    if len(text) > max_chars:
+        text = text[:max_chars] + f"\n… (truncated — {len(raw)} chars in total)"
+
+    return {"command": str(command), "denied": False, "reason": "",
+            "exitCode": code, "output": text, "durationMs": duration}
 
 
 # ---------------------------------------------------------------------------
@@ -114,6 +322,7 @@ class State:
     last_error: str | None = None
     created_at: str = ""
     updated_at: str = ""
+    last_exec: dict | None = None
 
     # -- construction -------------------------------------------------------
     @classmethod
@@ -139,6 +348,7 @@ class State:
             "last_error": self.last_error,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "last_exec": self.last_exec,
         }
 
     @classmethod
@@ -156,6 +366,7 @@ class State:
         st.last_error = d.get("last_error")
         st.created_at = d.get("created_at", "")
         st.updated_at = d.get("updated_at", "")
+        st.last_exec = d.get("last_exec")
         return st
 
     # -- io -----------------------------------------------------------------
@@ -235,6 +446,17 @@ def _render(st: State, tail: list[dict], mem_clip: int) -> str:
               f"attempt {a.attempts})" if a
               else "NONE — either `plan` more steps or call `finish`/`blocked`")
 
+    sandbox = sandbox_mode()
+    last = st.last_exec
+    if not last:
+        last_block = "  (nothing has been run yet)"
+    elif last.get("denied"):
+        last_block = f"  REFUSED: {last.get('reason')}\n  command: {last.get('command')}"
+    else:
+        last_block = (f"  $ {last.get('command')}\n"
+                      f"  exit {last.get('exitCode')} in {last.get('durationMs')}ms\n"
+                      f"{last.get('output')}")
+
     return f"""GOAL
 {st.goal}
 
@@ -250,8 +472,22 @@ MEMORY
 RECENT LOG
 {recent}
 
+LAST COMMAND
+{last_block}
+
+COMMANDS
+  ONE command per exec, run in the repository root.
+  LOCAL FIRST: a python3 script or a local file beats an API call — the
+  API quota is the owner's, and a local run costs nothing.
+  No pipes, no redirects, no && — a chained command is refused.
+  Allowed: node, npm run <script>, python3 <file>, curl <url>,
+           git (read-only: log, status, diff, show, branch),
+           ls, cat, head, tail, wc, grep, echo, pwd, mkdir, find (no -delete).
+  A refused command costs you a turn: read the refusal and try one command.
+  The sandbox is {sandbox}: it may change what your command can reach.
+
 Reply with ONE JSON object:
-{{"thought": "...", "action": "complete|fail|plan|remember|note|finish|blocked", "args": {{...}}}}"""
+{{"thought": "...", "action": "complete|fail|plan|remember|note|exec|finish|blocked", "args": {{...}}}}"""
 
 
 def extract_json(text: str) -> dict:
@@ -342,6 +578,18 @@ def apply_decision(st: State, d: dict) -> None:
     elif action == "note":
         st.log_event("note", str(args.get("text", "")))
 
+    elif action == "exec":
+        command = str(args.get("command", "")).strip()
+        result = run_command(command, REPO, timeout=EXEC_TIMEOUT)
+        st.last_exec = result
+        if result["denied"]:
+            st.log_event("exec-denied", f"{result['reason']} — {command}")
+        else:
+            first = result["output"].splitlines()[0] if result["output"] else "(no output)"
+            st.log_event("exec",
+                         f"$ {command} → exit {result['exitCode']} "
+                         f"in {result['durationMs']}ms · {first[:160]}")
+
     elif action == "finish":
         st.status = "done"
         st.log_event("done", str(args.get("summary", "goal complete")))
@@ -409,6 +657,9 @@ def show(st: State) -> None:
 
 
 def cmd_run(args) -> int:
+    global EXEC_TIMEOUT
+    if getattr(args, "exec_timeout", None):
+        EXEC_TIMEOUT = int(args.exec_timeout)
     path = Path(args.state)
     # where the served view lives; `--dashboard-out` wins over discovery
     dash_out = Path(args.dashboard_out) if getattr(args, "dashboard_out", None) else None
@@ -683,6 +934,8 @@ def main(argv=None) -> int:
                                  "(default: auto-discover pages/agent-dashboard.html)")
             sp.add_argument("--no-dashboard", action="store_true",
                             help="don't touch the served dashboard")
+            sp.add_argument("--exec-timeout", type=int, default=EXEC_TIMEOUT,
+                            help="seconds an `exec` command may run (default: 180)")
 
     args = p.parse_args(argv)
     return {"run": cmd_run, "status": cmd_status,

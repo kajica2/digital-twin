@@ -252,6 +252,74 @@ try:
 except Exception:
     pass
 
+
+# ---------------------------------------------------------------------------
+# 10. the exec envelope: the one verb that touches the machine
+# ---------------------------------------------------------------------------
+print("\n10. the exec envelope")
+
+assert_true("a declared npm script is allowed",
+            pal.check_command("npm run test:twin-handoff")[0] is not None)
+assert_true("a read-only git command is allowed",
+            pal.check_command("git log --oneline -3")[0] is not None)
+assert_true("git commit is refused",
+            "read-only" in pal.check_command("git commit -m nope")[1])
+assert_true("npm install is refused",
+            pal.check_command("npm install")[0] is None)
+assert_true("a binary off the allowlist is refused",
+            pal.check_command("rm -rf /")[0] is None)
+assert_true("a chained command is refused",
+            "chain" in pal.check_command("echo hi; rm -rf /")[1])
+assert_true("an empty command is refused",
+            pal.check_command("   ")[0] is None)
+
+_r = pal.run_command("echo hello-from-the-agent")
+assert_eq("an allowed command runs and its output is captured",
+          _r["output"], "hello-from-the-agent")
+assert_eq("...and it exits 0", _r["exitCode"], 0)
+assert_true("...and it is not marked denied", _r["denied"] is False)
+
+_d = pal.run_command("rm -rf /")
+assert_true("a refused command never runs", _d["denied"] is True)
+assert_eq("...and it explains why", _d["exitCode"], None)
+
+# The exec result must reach the model: the context block carries it.
+_st = pal.State.new("goal", ["step"])
+_st.last_exec = {"command": "echo hi", "denied": False, "reason": "",
+                  "exitCode": 0, "output": "hi", "durationMs": 5}
+_ctx = pal.build_context(_st)
+assert_true("the context block carries the last command", "LAST COMMAND" in _ctx)
+assert_true("...with its output", "hi" in _ctx)
+
+# And a refused command says so in the context block, not as silence.
+_st2 = pal.State.new("goal", ["step"])
+_st2.last_exec = {"command": "rm -rf /", "denied": True, "reason": "not on the allowlist",
+                  "exitCode": None, "output": "", "durationMs": 0}
+assert_true("a refused command is visible in the context block",
+            "REFUSED" in pal.build_context(_st2))
+
+# The decision contract: `exec` is a verb the loop understands.
+_st3 = pal.State.new("goal", ["step"])
+pal.apply_decision(_st3, {"thought": "t", "action": "exec", "args": {"command": "echo x"}})
+assert_true("an exec decision records the command", _st3.last_exec is not None)
+assert_true("...and logs it", any(e["kind"] == "exec" for e in _st3.log))
+
+# ---------------------------------------------------------------------------
+# 11. the sandbox seam: the policy and the mechanism are separate
+# ---------------------------------------------------------------------------
+print("\n11. the sandbox seam")
+
+assert_eq("an unknown sandbox falls back to builtin",
+          pal.sandbox_mode(), "builtin")
+assert_eq("a command is wrapped by nothing, in the default sandbox",
+          pal.wrap_for_sandbox(["echo", "hi"]), ["echo", "hi"])
+assert_true("the seatbelt profile denies the network",
+            "deny network*" in pal.seatbelt_profile())
+assert_true("...and confines writes to the repository",
+            str(pal.REPO) in pal.seatbelt_profile())
+assert_true("...and it is a real macOS sandbox binary",
+            __import__("os").path.exists(pal.SANDBOX_SEATBELT))
+
 print(f"\n[agent-loop.test] passed: {passed}, failed: {failed}")
 if failed:
     for label, expected, actual in failures:

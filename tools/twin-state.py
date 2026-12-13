@@ -55,6 +55,7 @@ DEFAULT_OUT = ROOT / "data" / "twin" / "state.json"
 # running, and a label that is not INSTALLED at all is not the twin's.
 AGENT_LABELS = [
     "com.kaidjuric.digital-twin.server",
+    "com.kaidjuric.digital-twin.agent",
     "com.kaidjuric.digital-twin.chart-watcher",
     "com.kaidjuric.digital-twin.songs-watcher",
     "com.kaidjuric.digital-twin.mj-watcher",
