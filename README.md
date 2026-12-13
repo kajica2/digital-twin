@@ -12,6 +12,13 @@ A personal AI twin that knows your stack, your taste, your schedule,
 your weird preferences. Built to run locally, learn from patterns, and
 turn ten open tabs into one calm surface.
 
+**→ [The Playbook](https://kajica2.github.io/digital-twin/pages/twin-playbook.html) — the guide indexed by the goal you are trying to reach.**
+
+| | |
+|---|---|
+| [The Swarm](https://kajica2.github.io/digital-twin/pages/twin-swarm.html) | The dashboard: workers, the queue, the fleet, the providers, and what the machine is spending. |
+| [The Network](https://kajica2.github.io/digital-twin/pages/twin-network.html) | Every twin in the network: its identity, its addresses, where it is, and what its agents are doing. |
+
 Part of [kai-systems](https://kajica2.github.io/kai-systems/) — the
 meta-layer that makes all the other kai-systems stacks run
 themselves.
@@ -100,6 +107,10 @@ For now, what's here:
 - **`lib/treblo-upload.js`** — batch-uploads audio files to Treblo's
   developer API (`POST /v1/uploads`) and writes down every id it gets
   back. See `docs/TREBLO-UPLOAD.md`.
+- **`lib/youtube-playlist.js`** — makes a YouTube playlist out of a set
+  list. Takes "Title — Artist" lines, resolves each to a video, creates
+  the playlist and fills it, then reads the playlist back to confirm
+  what is in it. See `docs/YOUTUBE-PLAYLIST.md`.
 - **`lib/audio-splitter/`** — finds the tracks inside a long recording and
   cuts them apart. The room tone on an album rip sits at -44 dBFS, so the
   boundaries are found from the energy profile, not from silence. See

@@ -897,3 +897,222 @@ URL ✓ ✓.
   custom domain, the MJ cookie jar expiry, the hub board's completion
   misattribution, a reel's slug still derived from its mutable POST-sheet
   title — all unchanged ✓ ✓.
+
+### 2026-12-13 — sprint 0.106 (the swarm — the twin learns to hand work over)
+
+The twin could do things. It could not hand anything to anything else. This
+sprint is the plumbing that lets a goal, a claim, a lease, an answer and a
+lesson travel between machines — and it ends with a dashboard that says
+what is happening right now, on a phone, from a QR code.
+
+**Shipped:**
+
+- **`lib/twin-handoff.js`** — the handoff contract ✓ ✓: a goal, what
+  "done" means, the evidence, a **lease** with a clock on it, a journal,
+  and a portable bundle another twin can adopt ✓ ✓. The lease is the
+  point: a twin that dies mid-task cannot strand the work ✓ ✓, because
+  the lease expires and the handoff returns to the queue with its state
+  intact ✓ ✓. 22 checks ✓ ✓.
+- **`lib/twin-agent-runner.js`** — the living agent ✓ ✓. It polls the
+  queue, claims a handoff with a lease, does the work through
+  `agents/persistent-agent-loop.py`, records the evidence, and publishes
+  it ✓ ✓. A **lease race** between five processes has exactly one winner
+  ✓ ✓.
+- **`lib/twin-provider.js`** — the model providers ✓ ✓: credential
+  discovery, probes, and a report that says whether a provider was
+  **measured** or merely **configured** ✓ ✓. A missing credential reads
+  as *no credential* ✓ ✓, not as a failure.
+- **`lib/twin-github.js`** — scripts down from GitHub, handoffs up to it
+  as issues ✓ ✓.
+- **`lib/twin-incentive.js`** — the growth ledger ✓ ✓: the twin reviews
+  its own work, finds the threads it shares with what it has done before,
+  and earns an incentive whose points are all measurements ✓ ✓.
+- **`lib/twin-swarm-key.js`** / **`lib/twin-instance.js`** /
+  **`lib/twin-qr.js`** — the key (0600, gitignored) ✓ ✓, the identity ✓ ✓,
+  and the QR ✓ ✓ that encodes *which* twin, so a scan always lands on the
+  right one ✓ ✓. The QR is verified by a real Swift reader, not a
+  checksum ✓ ✓.
+- **`lib/api/handoff-routes.mjs`** — the API the phone talks to ✓ ✓:
+  swarm, handoffs, agents, providers, instance, QR ✓ ✓. Gated by the
+  key ✓ ✓, and a refused caller gets a **sentence** ✓ ✓, never an empty
+  list that would look like "there is no work" ✓ ✓.
+- **`pages/twin-swarm.html`** + **`e2e/twin-swarm.spec.mjs`** — the
+  dashboard ✓ ✓, and the spec that holds it to its contract ✓ ✓.
+
+**FIVE FINDINGS THE PLAN DID NOT PREDICT ✓ ✓:**
+
+1. **A green suite that asserted NOTHING ✓ ✓.** `lib/twin-handoff.test.js`
+   collected **22** checks into an array and then never ran them ✓ ✓ —
+   it printed `passed: 0, failed: 0` and exited **0** ✓ ✓. It was in the
+   chain, it was reachable, and it was green ✓ ✓, and it covered no
+   ground at all ✓ ✓. The runner is now written ✓ ✓, and the suite
+   **self-guards**: it compares the checks it collected against the
+   checks it executed, and a mismatch is a **failure** ✓ ✓.
+2. **And the gate now says so ✓ ✓.** `lib/test-chain.test.js` asks a
+   question it did not ask before: not only "does every suite run?" but
+   "does every suite **assert** something?" ✓ ✓ A suite that reports a
+   pass count must increment a counter, or gate its exit on a failures
+   collection ✓ ✓. Verified with a **negative control** — the broken
+   suite is caught ✓ ✓ — and the rule has **zero false positives**
+   across all 107 suites ✓ ✓.
+3. **An idle worker looked DEAD ✓ ✓.** The heartbeat was written only
+   when there was **work** ✓ ✓ — so a worker on an empty queue, which is
+   the normal state of a healthy swarm, wrote one heartbeat at start-up
+   and went quiet ✓ ✓. Five minutes later the dashboard called it
+   STALE ✓ ✓, and the one question the dashboard exists to answer came
+   back **wrong** for the most common case there is ✓ ✓. Every pass
+   writes the heartbeat now ✓ ✓, and `lib/twin-agent-runner.test.js` —
+   which did not exist before — proves it ✓ ✓.
+4. **The pause button did NOTHING ✓ ✓.** `isPaused()` was defined in the
+   runner and **never called** ✓ ✓ — the dashboard's pause button moved
+   a file and the agent kept claiming handoffs exactly as before ✓ ✓.
+   A control that does nothing is worse than no control ✓ ✓: it says
+   "I have paused this" and means it ✓ ✓.
+5. **The QR pointed at a page that did not exist ✓ ✓.** The whole entry
+   point was a **404** ✓ ✓ and no test noticed ✓ ✓. The page is built
+   now ✓ ✓, and the spec that holds it is in CI ✓ ✓.
+
+**TWO MORE THE SPRINT LOG OWES ✓ ✓:**
+
+- **The fleet said "stopped" for a running agent ✓ ✓.**
+  `launchctl list` prints PID, STATUS, LABEL — and STATUS is the **last
+  exit status** ✓ ✓, not the state of the process ✓ ✓. A job running
+  right now can carry a non-zero status from the run before it ✓ ✓. The
+  dashboard said "stopped" a few lines above the worker heartbeat saying
+  "idle" ✓ ✓ — two sections of one screen, disagreeing ✓ ✓. The PID is
+  the column that says "this is alive" ✓ ✓.
+- **The server never reloaded when the API changed ✓ ✓.** The reload map
+  watched `lib/serve.js` ✓ ✓ and not the router it imports ✓ ✓, so a
+  pull that changed the routes left a server answering with the **old**
+  routes ✓ ✓ — the same "old module in memory" trap, one directory
+  down ✓ ✓. The map now takes a **list** of files per agent ✓ ✓, and
+  the test asserts every file in it **exists** ✓ ✓.
+
+---
+
+### 2026-12-13 — sprint 0.107 (the governor, the memory, and the network)
+
+Three things the swarm needed that it did not have: a machine that knows
+what it is spending, a memory that cannot be quietly overwritten, and a
+way to see the other twins. Plus the guide that explains all of it.
+
+**Shipped:**
+
+- **`lib/twin-resources.js`** — the resource governor ✓ ✓. It measures
+  the cores, the load **per core**, the free memory, the memory
+  **pressure** ✓ ✓ (free bytes do not know about swapping ✓ ✓), and each
+  of the twin's own agents with its CPU and its resident memory ✓ ✓.
+  The verdict is **ok / busy / critical** ✓ ✓, and it is a **pure
+  function** of the measurement ✓ ✓ — which is why it can be tested
+  without a machine ✓ ✓. 16 checks ✓ ✓.
+- **The runner asks before it takes work ✓ ✓.** Over the budget, the
+  agent **refuses** the handoff and it stays in the queue ✓ ✓ — and the
+  refusal is written onto the handoff's **journal** ✓ ✓, so the record
+  shows the work was held back **on purpose** ✓ ✓, not lost ✓ ✓. The
+  reason is logged **once** ✓ ✓, not every twenty seconds ✓ ✓.
+- **`lib/twin-memory.js`** — the swarm's memory ✓ ✓: markdown files per
+  swarm ✓ ✓, with a manifest that records the revision, the digest and
+  the size of every note ✓ ✓. The **switch** has three interlocks ✓ ✓:
+  the **seal** ✓ ✓ (nothing is written at all ✓ ✓), the **base
+  revision** ✓ ✓ (no blind overwrite ✓ ✓ — a write that presents the
+  wrong revision is REFUSED ✓ ✓ and the writer is told ✓ ✓), and the
+  **history** ✓ ✓ (the replaced revision is always kept ✓ ✓, and there
+  is no delete operation at all ✓ ✓). The manifest is written
+  **atomically** ✓ ✓. 19 checks ✓ ✓.
+- **`lib/twin-network.js`** — who else is out there ✓ ✓. Each twin
+  publishes a **presence** ✓ ✓: its identity ✓ ✓, its host ✓ ✓, its
+  addresses ✓ ✓, the place it says it is ✓ ✓, and what its agents are
+  doing ✓ ✓. The registry is **local** ✓ ✓ (a JSON file, a shared disk)
+  or **Firestore** ✓ ✓, and the cloud one is written with the
+  **caller's** Firebase ID token ✓ ✓ — this machine never holds a
+  Firebase credential of its own ✓ ✓.
+- **`pages/twin-network.html`** — the network view ✓ ✓, with the cloud
+  identity panel ✓ ✓: **anonymous** by default ✓ ✓ (a stable identity
+  without making anyone an account ✓ ✓), an OAuth sign-in on top ✓ ✓,
+  and a panel that says honestly when there is **no** cloud identity ✓ ✓
+  rather than showing a signed-in state that never happened ✓ ✓.
+- **`pages/twin-playbook.html`** — the guide ✓ ✓, indexed by the **goal**
+  you are trying to reach ✓ ✓ rather than by the tool that does it ✓ ✓.
+  Eight goals ✓ ✓, each with a flowchart ✓ ✓ drawn by a small SVG
+  renderer ✓ ✓ from a node-and-edge spec ✓ ✓, so a flow can be edited
+  without touching a coordinate ✓ ✓. The search box **filters** ✓ ✓,
+  and the spec proves it ✓ ✓ — a search that does not filter is worse
+  than no search box ✓ ✓, because it looks like it works ✓ ✓.
+- **`config/twin-resources.json`** / **`config/twin-network.json`** —
+  the budget, and this machine's name and place ✓ ✓. A machine cannot
+  know which room it is standing in ✓ ✓, and guessing from an IP address
+  would be worse than asking ✓ ✓.
+- **`e2e/twin-network.spec.mjs`** / **`e2e/twin-playbook.spec.mjs`** —
+  both in CI ✓ ✓, both leaving the repo as they found it ✓ ✓.
+
+**FOUR FINDINGS THE PLAN DID NOT PREDICT ✓ ✓:**
+
+1. **The memory module could not be loaded at all ✓ ✓.** `const rel`
+   shadowed a parameter of the same name ✓ ✓ — a **SyntaxError** ✓ ✓,
+   on a module that had never been required ✓ ✓. It was found by a
+   delegated test writer running the suite against the real file ✓ ✓,
+   after the suite had already passed against a patched copy ✓ ✓. The
+   lesson is the one the repo keeps relearning: a module that nothing
+   imports is a module that nothing tests ✓ ✓.
+2. **The history was recorded and the flag was not ✓ ✓.** `writeNote`
+   read `entry.content` — which the manifest never stored ✓ ✓ — so
+   `replaced` was **always false** ✓ ✓, even when it had just replaced
+   something ✓ ✓.
+3. **`null` is not zero ✓ ✓.** `Number(null)` is `0` ✓ ✓, so a write
+   that passed no revision at all was silently treated as "I read
+   revision 0" ✓ ✓ — and on a note that did not exist yet, that would
+   have been an accidental create ✓ ✓. A write must now say which
+   revision it read, or it is refused ✓ ✓.
+4. **A budget that was not wired to anything ✓ ✓.** `heavyPatterns` was
+   in the config and in the defaults, and `measureHeavy()` used a
+   constant instead ✓ ✓ — so the machine's own list of what counts as
+   expensive work did nothing ✓ ✓. The same report found that a load of
+   `undefined` was judged **quiet** ✓ ✓, because only `null` was
+   treated as unmeasurable ✓ ✓.
+
+**FIVE MORE FINDINGS ✓ ✓:**
+
+5. **A unit test rewrote a TRACKED repo file ✓ ✓.** The runner's test
+   called the **real** long horizon loop once, before the work was
+   stubbed ✓ ✓ — and the loop auto-discovers
+   `pages/agent-dashboard.html` and rewrites it in place ✓ ✓, so the
+   committed dashboard ended up holding a **test's goal string** in its
+   title ✓ ✓. Nothing failed ✓ ✓: the file is a **generated output** ✓ ✓,
+   so a dirty diff looks like a normal run ✓ ✓. Every check now runs
+   against a stubbed loop ✓ ✓, **and** the suite measures that file
+   before and after and fails if it moved ✓ ✓ — verified with a
+   **negative control** ✓ ✓, where removing one stub dirties the file
+   and the check catches it ✓ ✓.
+6. **The `hidden` class was not defined on the pages that used it ✓ ✓.**
+   The gate on the swarm dashboard was `class="hidden"` with **no rule
+   anywhere** to hide it ✓ ✓, so the page showed "This swarm is locked"
+   **above** the live swarm ✓ ✓. The class lived in one page's own
+   stylesheet and was never shared ✓ ✓. It is in `assets/swarm.css`
+   now ✓ ✓, and the e2e asserts the gate is **actually invisible** —
+   computed style, not just a class toggle ✓ ✓ — because "the class is
+   on the element" and "the thing is hidden" are different claims ✓ ✓.
+7. **The `getIdToken()` promise went into a header ✓ ✓.** The network
+   page sent the caller's Firebase token as `[object Promise]` ✓ ✓,
+   which the cloud would reject ✓ ✓ — and the failure would have looked
+   like a **permissions problem** rather than a bug ✓ ✓. It is awaited
+   now ✓ ✓.
+8. **The twin's identity was not gitignored ✓ ✓.**
+   `data/twin/instance.json` is the twin's **own id** ✓ ✓, and the
+   module's own comment says it is local state and is **not shipped**
+   ✓ ✓ — two twins sharing one id would make every QR point at the
+   wrong machine ✓ ✓. It was sitting in the working tree untracked ✓ ✓.
+   Now ignored, with the registry, the downloaded scripts and the fetch
+   manifest ✓ ✓.
+9. **The designer agent produced nothing ✓ ✓.** It was engaged to do the
+   UI pass and terminated before writing a file ✓ ✓, so the pass was
+   done here instead ✓ ✓ — which found the `hidden` bug ✓ ✓ that the
+   agent's own brief would have had to check anyway ✓ ✓.
+
+**Open:**
+
+- The Firebase path is **implemented but unexercised** ✓ ✓ — this
+  machine has no project configured ✓ ✓, so the registry falls back to
+  local ✓ ✓ and the page says so ✓ ✓. The cloud rules and the OAuth
+  provider are the owner's to set up ✓ ✓.
+- The **deploy-test loop** against the deployed URL has still not been
+  re-run since the last push ✓ ✓.
