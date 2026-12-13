@@ -182,7 +182,18 @@ async function main() {
             // Catalogs are generated artifacts (gitignored), so a deployed
             // page legitimately 404s on them and the panel renders its
             // "not indexed yet" state. Ignore those.
-            if (/catalog[^/]*\.json/.test(url) && text.includes('404')) return;
+            //
+            // The twin's OWN state and its media manifest are in the
+            // same boat: data/twin/state.json and
+            // data/twin/media-manifest.json are gitignored too, so a
+            // fresh clone and the deployed site both answer them with a
+            // 404, and the page handles their absence by design. Without
+            // them in this filter the spec fails on any checkout that
+            // has not run the twin-state tooling — which is every CI
+            // runner. Measured against a pristine origin/main on
+            // 2026-12-13: 4 console errors, 1 check failed.
+            const optional = /catalog[^/]*\.json|state\.json|media-manifest\.json/;
+            if (optional.test(url) && text.includes('404')) return;
             // data/flux/* are gitignored generated assets, not deployed.
             if (/data\/flux\//.test(url) && text.includes('404')) return;
             // Some script tags reference gitignored paths (fallback behavior).
