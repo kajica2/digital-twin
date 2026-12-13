@@ -1,0 +1,1099 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Color Tales turns your own pictures and music into a living, beat-synced story. Vectorize artwork, colour it to the rhythm, and export it as SVG or video."><meta name="theme-color" content="#294d3d"><title>Color Tales · Creative Studio</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23294d3d'/%3E%3Cpath d='M16 5l3.1 6.9 7.4.8-5.5 5 1.5 7.3L16 21.4 9.5 25l1.5-7.3-5.5-5 7.4-.8z' fill='%23d9eeab'/%3E%3C/svg%3E"><style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#263d36;font-family:Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0}header{display:flex;align-items:center;justify-content:space-between;padding:24px 5%;border-bottom:1px solid #dedfd3}.brand{font-family:Georgia;font-size:28px;font-weight:bold}.brand span{color:#df875f}.tiny{text-transform:uppercase;letter-spacing:2px;font-size:10px;font-weight:bold;color:#5d6a61}.sound{border:1px solid #d4d9ca;background:transparent;border-radius:30px;padding:12px 18px;color:#344c40}main{max-width:1400px;margin:auto;padding:32px 5%}.intro{display:flex;align-items:end;justify-content:space-between;margin-bottom:26px}h1{font:normal clamp(28px,4vw,48px) Georgia;margin:10px 0}.intro p{color:#788477;font-size:14px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px}.book{background:#e4eadd;border-radius:22px;overflow:hidden;position:relative;box-shadow:0 12px 40px #344c4010}.scene{width:100%;display:block;touch-action:none;cursor:crosshair;aspect-ratio:1.62}.story{background:#fffdf5;padding:24px 30px;display:flex;align-items:center;gap:20px}.story h2{font:normal 26px Georgia;margin:0 0 8px}.story p{margin:0;line-height:1.6;font-size:14px;color:#718175}.page-count{color:#a3ab98;font:italic 32px Georgia;margin-left:auto}.badge{position:absolute;left:22px;top:20px;background:#ffffffb8;border-radius:20px;padding:8px 13px;font-size:11px;color:#486050;pointer-events:none}.panel{background:#fffdf7;border:1px solid #e1e3d7;border-radius:20px;padding:24px}.panel h3{font:24px Georgia;margin:0 0 8px}.hint{font-size:12px;line-height:1.7;color:#7c8879}.label{font-size:10px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;display:block;margin:26px 0 12px}.swatches{display:flex;gap:9px}.swatch{width:32px;height:32px;border-radius:50%;border:4px solid #fff;outline:1px solid transparent}.swatch.active{outline-color:#38594b}.range{width:100%;accent-color:#50755d}.modes{display:flex;background:#eeefe6;border-radius:10px;padding:4px}.modes button{flex:1;padding:9px 2px;border-radius:7px;background:transparent;font-size:11px;color:#5d6a61}.modes button.active{background:white;color:#294c38;box-shadow:0 2px 4px #0001}.wide{width:100%;border-radius:11px;padding:13px;margin-top:12px;background:#355a43;color:white;font-size:12px}.secondary{background:#eeefe4;color:#52684f}.bottom{display:flex;justify-content:space-between;align-items:center;margin:24px 0}.nav{border:1px solid #d5dccc;background:transparent;border-radius:30px;padding:12px 21px;color:#375a42}.nav:disabled{opacity:.3;cursor:default}.dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:280px}.dot{width:26px;height:26px;border-radius:50%;background:transparent;padding:0;position:relative;flex:none}.dot::after{content:'';position:absolute;inset:9px;border-radius:50%;background:#d7ddce;transition:inset .18s ease,background .18s ease}.dot:hover::after{background:#aebfa5}.dot.active{width:38px;border-radius:8px;background:transparent}.dot.active::after{inset:9px 6px;border-radius:8px;background:var(--green)}.foot{text-align:center;font-size:11px;color:#89917e;margin-top:25px}select{width:100%;padding:9px;background:#f5f5ed;border:1px solid #dce1d0;border-radius:8px;color:#466044}footer{display:flex;justify-content:space-between;margin-top:30px;color:var(--muted);font-size:11px}.upload{position:relative;overflow:hidden}.upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}#status{min-height:18px;font-size:11px;color:var(--muted);margin-top:12px} @media(max-width:800px){.layout{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.intro{display:block}.panel h3,.panel>.hint{grid-column:1/-1}header .tiny{display:none}.story{padding:20px}.scene{aspect-ratio:1.25}main{padding:20px 4%}}@media(prefers-reduced-motion:no-preference){.book{animation:appear .6s ease}@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+.soundtrack{margin:18px 0;display:block}.soundtrack .upload{display:inline-block;width:auto}.soundtrack audio{width:min(100%,420px);margin:12px 0;display:block}.upload:focus-within{outline:2px solid #50755d;outline-offset:2px}.soundtrack audio[hidden]{display:none}.sound-meter,.record-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sound-meter{font-size:12px;margin:12px 0}.sound-meter meter{width:145px}.auto-option{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px}.record-controls button{width:auto}.record-controls a{color:#355a43;font-weight:bold}
+:root{--paper:#f7f6f2;--ink:#253e35;--muted:#5d6a61;--line:#e0e4dc;--accent:#d9eeab;--green:#294d3d}html{scroll-behavior:smooth}body{background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:14px}button,label.upload,a,input,select{ -webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b07645;outline-offset:4px}button{transition:background .16s,transform .16s}button:active:not(:disabled){transform:translateY(1px)}button:disabled{cursor:not-allowed;opacity:.42}[hidden]{display:none!important}header{max-width:1600px;margin:auto;padding:20px 36px;gap:18px;border-bottom:1px solid var(--line)}.brand{font:700 25px Georgia;letter-spacing:-1px}.brand span{color:#9a6045}.header-tag{border-left:1px solid var(--line);padding-left:20px;margin-right:auto;font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}.header-action{background:var(--green);color:#fff;border-radius:9px;padding:12px 18px;font-weight:600}main{max-width:1600px;padding:28px 36px;margin:auto}.intro{align-items:center;margin-bottom:26px;gap:20px}.intro h1{font:normal clamp(28px,3.2vw,44px) Georgia;letter-spacing:-1.3px;margin:0 0 9px}.intro p{font-size:13px;color:var(--muted);line-height:1.6;margin:0}.workflow{display:flex;gap:20px;align-items:center;font-size:12px;color:var(--muted)}.workflow span{display:flex;align-items:center;gap:8px;white-space:nowrap}.workflow b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid #cfd7c8;font-size:11px;font-weight:500}.workflow span:first-child b{background:var(--green);color:white;border-color:var(--green)}.layout{grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}.preview-column{min-width:0;position:sticky;top:20px}.preview-shell{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #344c4006}.preview-bar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;gap:12px;border-bottom:1px solid var(--line);font-size:12px}.preview-bar strong{font-weight:600}.preview-state{font-size:11px;display:flex;gap:7px;align-items:center;color:var(--muted)}.preview-state:before{content:'';width:6px;height:6px;border-radius:50%;background:#90a478}.book{border-radius:0;box-shadow:none;background:#e9ede4}.scene{min-height:280px;max-height:58vh}.badge{left:18px;top:16px;font-size:10px;background:#fffdf5ed;border:1px solid #dce3d4}.story{padding:18px 22px;background:#fff;gap:12px;border-top:1px solid var(--line)}.story h2{font:22px Georgia;margin:7px 0 5px;overflow-wrap:anywhere}.story p{font-size:12px;line-height:1.6;color:var(--muted)}.page-count{font:italic 26px Georgia;color:#6d7a69}.progress-wrap{padding:14px 22px 0;margin-top:0!important}.bottom{padding:0 18px;margin:14px 0 18px;gap:12px}.nav{border-radius:8px;padding:10px 12px;font-size:11px;min-height:38px}.dots{gap:4px}.dot{min-width:26px;height:26px}.dot.active{background:transparent}.export-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:#fafbf7;border-top:1px solid var(--line)}.export-bar .wide{margin:0;width:auto;padding:11px 14px;border-radius:8px}.export-bar .record-controls{gap:10px}.export-bar #recordColor{background:var(--green)}.export-bar a{font-size:12px}.export-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}.controls{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.control-tabs{display:flex;padding:6px;margin:10px;background:#f1f3ed;border-radius:10px;gap:4px}.control-tabs button{flex:1;padding:11px;background:transparent;border-radius:7px;color:var(--muted);font-size:12px;font-weight:600}.control-tabs button[aria-selected=true]{background:white;color:var(--ink);box-shadow:0 2px 5px #1e382414}.controls .panel{display:block;padding:20px;border:0;border-radius:0;background:transparent;margin:0}.controls .panel+.panel{border-top:1px solid var(--line)}.panel h3{font:600 14px Arial;margin:0 0 8px;letter-spacing:0}.panel h3 .step{font:10px Arial;color:#6d7a69;margin-right:8px}.hint{font-size:11px;line-height:1.65;color:var(--muted)}.panel>.hint{margin:0 0 16px}.wide{border-radius:9px;min-height:40px;font-size:12px}.secondary{background:#f0f3e9;color:#36513b}.wide:hover:not(:disabled){filter:brightness(.97)}.upload{display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:8px;border:1px dashed #b6c7a4!important;background:#f3f7eb!important;color:#304f35!important;min-height:100px;padding:16px!important;text-align:center;width:100%!important;font-size:12px;font-weight:600}.upload small{font-size:10px;font-weight:400;color:var(--muted)}.upload-icon{font-size:23px;font-weight:400}.upload:focus-within{outline:3px solid #b07645;outline-offset:3px}.soundtrack audio{width:100%;height:36px;margin:14px 0}.auto-option{font-size:11px;gap:10px;flex-wrap:wrap;line-height:1.5;margin:18px 0}.auto-option input[type=range]{flex:1;min-width:75px;width:90px;accent-color:var(--green)}input[type=checkbox]{accent-color:var(--green);width:15px;height:15px}.auto-option .value{background:#eef3e5;border-radius:5px;padding:3px 7px;font-variant-numeric:tabular-nums;color:#36513b;font-size:11px}.sound-meter{margin:14px 0;font-size:10px;gap:8px}.sound-meter meter{width:65px;flex:1}.sound-meter span{font-variant-numeric:tabular-nums}#soundStatus,#frameStatus{margin:12px 0 0;line-height:1.6;font-size:11px}#frameStatus:empty,#soundStatus:empty{display:none}.label{font-size:10px;margin:20px 0 10px;letter-spacing:1px;color:var(--muted)}.panel select{font-size:12px;min-height:38px;background:#fafbf7}#paintPanel .upload{min-height:64px;font-size:11px}#paintPanel>h3,#paintPanel>.hint{display:none}.sound-settings{border-top:1px solid var(--line);padding:18px 20px}.sound-settings summary{font-size:12px;cursor:pointer;color:var(--muted)}.sound-settings .sound{padding:10px 13px;font-size:11px;min-height:36px;width:100%;margin-top:10px;border-radius:8px}.sound-settings select{width:100%!important;font-size:12px;margin-top:14px}.foot{font-size:10px;margin:18px 0;color:var(--muted)}footer{border-top:1px solid var(--line);padding:18px 0;margin-top:28px;font-size:10px;color:var(--muted)}.empty-preview{min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:35px 20px;text-align:center;background:radial-gradient(ellipse at 50% 45%,#f3f5eb,#e6ebdf)}.empty-art{width:210px;height:150px;position:relative;margin-bottom:22px}.art-card{position:absolute;left:36px;top:5px;width:135px;height:135px;background:#fffdf5;border:5px solid #fffdf5;border-radius:10px;box-shadow:0 8px 18px #344c4014;overflow:hidden}.art-card.back{transform:rotate(-15deg);background:#d3dfbc;left:16px;top:8px}.art-card.front{transform:rotate(8deg)}.art-card .sun{position:absolute;top:16px;right:16px;width:45px;height:45px;background:#e8a27e;border-radius:50%}.art-card .hill{position:absolute;bottom:-40px;left:-20px;width:160px;height:120px;border-radius:50%;background:#a9bf8e;transform:rotate(-25deg)}.art-card .hill.second{left:45px;bottom:-53px;background:#50755d}.empty-preview h2{font:28px Georgia;margin:0 0 10px;letter-spacing:-.5px}.empty-preview p{max-width:290px;font-size:12px;line-height:1.7;color:var(--muted);margin:0 0 18px}.empty-preview button{border-radius:9px;background:var(--green);color:#fff;padding:12px 20px;font-size:12px}.empty-preview .formats{margin:13px 0 0;font-size:10px;letter-spacing:.5px}.book.is-empty>.scene,.book.is-empty>.story,.book.is-empty>.badge{display:none}.ready-label{font-size:10px;color:#748466}.save-actions{display:flex;gap:8px;align-items:center}@media(min-width:1450px){.layout{grid-template-columns:minmax(0,1fr) 360px}.empty-preview{min-height:470px}}@media(max-width:1000px){header{padding:18px 22px}main{padding:24px 22px}.layout{grid-template-columns:minmax(0,1fr) 310px;gap:18px}.workflow{display:none}.preview-bar{padding:14px 18px}.empty-preview{min-height:340px}.export-label{display:none}.export-bar{padding:14px}.export-bar .wide{padding:10px}.scene{min-height:230px}}@media(max-width:760px){header{padding:16px 18px;gap:10px}.header-tag{font-size:9px;letter-spacing:1px;padding-left:12px}.header-action{font-size:11px;padding:10px 13px}.brand{font-size:22px}main{padding:24px 16px}.intro{display:block;margin-bottom:20px}.intro h1{font-size:33px}.layout{grid-template-columns:1fr;gap:18px}.preview-column{position:static}.controls{width:100%}.empty-preview{min-height:320px}.scene{max-height:60vh}.controls .panel{padding:20px}.controls .panel h3,.controls .panel>.hint{grid-column:auto}.export-bar{flex-wrap:wrap}.bottom{padding:0 12px}.dots{max-width:160px}.story{padding:16px 18px}.intro p{font-size:12px}footer{gap:15px;line-height:1.6}.preview-state{font-size:10px}}@media(max-width:390px){.header-tag{display:none}.header-action{margin-left:auto}.export-bar .wide{font-size:11px;padding:9px}.empty-preview h2{font-size:25px}}
+
+.daily-card{padding:20px;background:#f7f8f1;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.daily-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:9px;letter-spacing:1px;color:#637455}.daily-heading time{font-size:9px;letter-spacing:0;color:var(--muted)}#dailyArt{border:1px solid #e3e5d7;border-radius:9px;overflow:hidden}#dailyArt svg{display:block;width:100%;height:auto}.daily-card h3{font:19px Georgia;margin:13px 0 5px}.daily-card p{font-size:11px;color:var(--muted);line-height:1.6;margin:0 0 12px}.daily-card button{width:100%;background:#e4edce;color:#344b2e;border-radius:8px;padding:12px;font-size:11px;font-weight:600}.daily-card button:hover{background:#dae7ba}
+
+.region-limit>.hint{margin:-8px 0 16px;font-size:10px;line-height:1.6}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.current-color{display:flex;align-items:center;gap:9px;margin-top:13px;font-size:11px;color:var(--muted)}
+.current-dot{width:17px;height:17px;border-radius:50%;background:#e79572;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none}
+.preview-hint{margin:8px 0 0;font-size:10px;color:var(--muted)}
+</style><header><div class="brand">✳ Color<span>tales</span></div><div class="tiny">Little stories. Endless possibilities.</div><button id="music" class="sound" aria-pressed="false">♫ Music off</button></header><main><div class="intro"><div><div class="tiny">An interactive coloring storybook</div><h1>A little magic in your hands.</h1></div><p>Pick a color. Paint a feeling. Follow the story.<br><a href="#beatFrames" style="color:#355a43">Upload artwork and music ↓</a></p></div><div class="layout"><div><div class="book"><div class="badge">✧ Drag to bring the story to life</div><svg id="canvas" class="scene" viewBox="0 0 900 550" role="img" aria-label="Interactive woodland coloring scene"></svg><div class="story"><div><div class="tiny" id="chapter"></div><h2 id="title"></h2><p id="text"></p></div><div class="page-count" id="pageCount"></div></div></div><div style="margin-top:18px"><label for="coverage" id="coverageText" class="hint">Paint 60% of the picture to unlock the next sheet · 0%</label><progress id="coverage" max="100" value="0" style="display:block;width:100%;height:12px;accent-color:#50755d;margin-top:8px"></progress></div><div class="bottom"><button id="prev" class="nav">← Previous</button><div id="dots" class="dots" aria-label="Story pages"></div><button id="next" class="nav">Next sheet →</button></div></div><div class="panel" id="paintPanel"><h3>Your magic brush</h3><p class="hint">A splash of curiosity is all you need.<br>Drag your finger or mouse to paint.</p><div><label class="label" style="letter-spacing:0;text-transform:none"><input id="generative" type="checkbox" checked> New color + pattern each stroke</label><p class="hint" id="patternInfo" aria-live="polite">Original serial patterns · music follows your brush</p><div class="label" id="swatchLabel">Color companions</div><div id="swatches" class="swatches" role="group" aria-labelledby="swatchLabel"></div><div class="current-color"><span class="current-dot" id="currentDot"></span><span id="currentColorName">Ready to paint</span></div><label class="label" for="size">Brush size <span id="sizeVal">55</span></label><input id="size" class="range" type="range" min="15" max="110" value="55"><div class="label" id="modeLabel">Brush feeling</div><div class="modes" role="group" aria-labelledby="modeLabel"><button data-mode="soft" class="active">Soft glow</button><button data-mode="ink">Ink</button><button data-mode="erase">Erase</button></div></div><div><label for="palette" class="label">A world of color</label><select id="palette"><option>Forest daydream</option><option>Peach sunset</option><option>Moonlight magic</option></select><button id="random" class="wide">✧ Surprise me</button><button id="undo" class="wide secondary">↶ Undo last stroke</button><button id="clear" class="wide secondary">Start this page again</button><label class="wide secondary upload" style="display:block;text-align:center">＋ Try your own SVG<input id="upload" type="file" accept=".svg,image/svg+xml" aria-label="Upload your own SVG"></label><label class="wide secondary upload" style="display:block;text-align:center">＋ Detect characters from a sheet<input id="sheetUpload" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a character contact sheet"></label><button id="save" class="wide secondary">↓ Save your painted page</button><div id="status" role="status"></div></div></div></div><div class="foot">Made for wandering imaginations · 13 character sheets · No right or wrong colors</div><footer><span>COLOR TALES / CHARACTER COLLECTION</span><span>Touch, explore & make it yours ✳</span></footer></main><script>
+const BUILTIN_PAGES=[
+ {title:'The little forest friend',line:'A quiet morning, and someone who stayed.',scene:'forest'},
+ {title:'Girl and her puppy',line:'The pond keeps every secret it is given.',scene:'pond'},
+ {title:'The striped sweater',line:'Every field turns into a dance floor.',scene:'meadow'},
+ {title:'The masked cat',line:'The moon lights a path for the brave.',scene:'night'},
+ {title:'The sunshine cat',line:'A new day opens without asking permission.',scene:'sunrise'}
+];
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';let pages=BUILTIN_PAGES.map(item=>[item.title,item.line,{builtin:true,scene:item.scene}]);;const palettes=[['#e79572','#dfb84b','#87a985','#92bac3','#b49ec5'],['#ef8b83','#f5bc73','#bd87a2','#94bab2','#d9d27c'],['#9693d0','#82bdd1','#ddb9d3','#e5cf78','#8fae9c']];let page=0,color=palettes[0][0],mode='soft',drawing=false,current=null,states=pages.map(()=>[]),custom=null;const svg=$('#canvas');
+function tree(x,y,s=1,tone){const t={trunk:'#6e7f5b',leaf:'#a4b68e',branch:'#768c65',...tone};return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-9 0L-5-180H6L10 0" fill="${t.trunk}"/><path d="M0-285C-115-242-118-133-76-108C-127-55-41-39 0-75C47-36 129-66 79-116C128-157 86-253 0-285Z" fill="${t.leaf}"/><path d="M0-207V-18M0-118L-40-153M0-158L35-190" stroke="${t.branch}" fill="none" stroke-width="3"/></g>`}
+function fox(x,y,tone,extra){const t={body:'#c58d65',head:'#d99a70',ear:'#dfaa7c',cream:'#fff0ce',eye:'#394a3b',...tone};return `<g transform="translate(${x} ${y})"><path d="M35 37C-62 75-75-17-12 5C-44 12-16 40 35 17" fill="${t.body}"/>${extra||''}<ellipse cx="48" cy="25" rx="32" ry="36" fill="${t.head}"/><path d="M20 7L17-53L47-27L74-51L80 6Q50 53 20 7" fill="${t.ear}"/><path d="M22-8L47 9L75-8Q72 32 48 32Q24 28 22-8" fill="${t.cream}"/><circle cx="34" cy="-7" r="3" fill="${t.eye}"/><circle cx="63" cy="-7" r="3" fill="${t.eye}"/><path d="M44 9L53 9L49 15Z" fill="${t.eye}"/></g>`}
+function flower(x,y,r,petal,heart,stem){let petals='';for(let a=0;a<6;a++)petals+=`<ellipse cx="${(x+Math.cos(a*Math.PI/3)*r).toFixed(1)}" cy="${(y+Math.sin(a*Math.PI/3)*r).toFixed(1)}" rx="${(r*.56).toFixed(1)}" ry="${(r*.5).toFixed(1)}" fill="${petal}"/>`;return `<g><path d="M${x} ${y+r}V${y+r+86}" stroke="${stem}" stroke-width="4"/><path d="M${x} ${y+r+46}q-19-15-27-4q9 15 27 8" fill="${stem}"/>${petals}<circle cx="${x}" cy="${y}" r="${(r*.42).toFixed(1)}" fill="${heart}"/></g>`}
+function starPath(cx,cy,r,points){let d='';for(let i=0;i<points*2;i++){const rr=i%2?r*.44:r,a=-Math.PI/2+i*Math.PI/points;d+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(1)+' '+(cy+Math.sin(a)*rr).toFixed(1)}return d+'Z'}
+function sparkle(x,y,r,fill,opacity){return `<path d="${starPath(x,y,r,4)}" fill="${fill}" opacity="${opacity}"/>`}
+function bird(x,y,s,fill){return `<path d="M-15 0Q-7-11 0 0Q7-11 15 0" transform="translate(${x} ${y}) scale(${s})" stroke="${fill}" stroke-width="3" fill="none" stroke-linecap="round"/>`}
+function butterfly(x,y,s,fill){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-17-17-27-6-21 7C-15 17-5 10 0 0Z" fill="${fill}"/><path d="M0 0C17-17 27-6 21 7C15 17 5 10 0 0Z" fill="${fill}" opacity=".72"/><path d="M0-7V8" stroke="#6d6350" stroke-width="2"/></g>`}
+function grass(count,fill,base){let out='';for(let i=0;i<count;i++){const x=(i*137+50)%900,y=base+(i*23)%70;out+=`<path d="M${x} ${y}q-10-20-15-22m15 22q8-24 18-27" stroke="${fill}" stroke-width="2" fill="none"/>`}return out}
+function buildScene(id){
+ let out=`<rect width="900" height="550" fill="${({forest:'#e7efdc',pond:'#dcecef',meadow:'#eceaf2',night:'#33465a',sunrise:'#f6ead9'})[id]||'#e7efdc'}"/>`;
+ if(id==='night'){
+  for(let i=0;i<48;i++)out+=sparkle((i*173+37)%900,(i*91+23)%320,1.6+(i%3)*.8,'#f7f1d8',(.4+(i%4)*.15).toFixed(2));
+  out+=`<path d="M614 92A74 74 0 1 0 640 212A64 64 0 0 1 614 92Z" fill="#f5e7b3"/>`;
+  out+=`<path d="M0 360Q220 250 460 350T900 330V550H0" fill="#2c4356"/><path d="M0 445Q300 345 560 432T900 415V550H0" fill="#1f3349"/>`;
+  out+=tree(118,505,1.25,{trunk:'#243539',leaf:'#33505a',branch:'#2b4450'})+tree(802,508,1.4,{trunk:'#243539',leaf:'#2e4954',branch:'#2b4450'});
+  out+=fox(432,444,{body:'#8d6a55',head:'#9c7761',ear:'#a8846c',cream:'#d7c9b3'});
+  out+=`<circle cx="545" cy="262" r="13" fill="#fff4b5" opacity=".72"/><circle cx="545" cy="262" r="30" fill="#fff4b5" opacity=".14"/>`;
+  return out;
+ }
+ if(id==='pond'){
+  out+=`<circle cx="176" cy="104" r="50" fill="#f7e7b0" opacity=".85"/><circle cx="176" cy="104" r="78" fill="#f7e7b0" opacity=".18"/>`;
+  out+=`<path d="M0 320Q200 230 450 332T900 302V550H0" fill="#c6d8cf"/><path d="M0 392Q250 320 520 400T900 386V550H0" fill="#b2c9bc"/>`;
+  out+=`<ellipse cx="530" cy="452" rx="300" ry="92" fill="#9ebfc0"/><path d="M292 440H452M548 470H692M408 494H498" stroke="#dcebe4" stroke-width="4" stroke-linecap="round"/>`;
+  out+=`<ellipse cx="604" cy="424" rx="46" ry="12" fill="#819e70"/><ellipse cx="608" cy="404" rx="20" ry="17" fill="#a8b97b"/><circle cx="600" cy="393" r="4" fill="#3f4b36"/><circle cx="617" cy="393" r="4" fill="#3f4b36"/>`;
+  out+=tree(98,398,.9)+tree(802,392,.85);
+  out+=fox(186,440);
+  out+=`<path d="M742 462q-6-34-2-52M760 466q2-32 10-48M778 470q10-28 22-40" stroke="#7f9a76" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  out+=bird(300,150,1.2,'#7d93a0');
+  return out;
+ }
+ if(id==='meadow'){
+  out+=`<circle cx="664" cy="102" r="56" fill="#f6dfae"/><circle cx="664" cy="102" r="86" fill="#f6dfae" opacity=".2"/>`;
+  out+=`<path d="M0 340Q220 250 470 346T900 320V550H0" fill="#cfd8c0"/><path d="M0 428Q300 330 560 436T900 420V550H0" fill="#bccfa8"/>`;
+  for(let i=0;i<7;i++){const x=65+i*130,y=316+(i%2)*68;out+=`<ellipse cx="${x}" cy="${y+58}" rx="96" ry="26" fill="#e3ead0" opacity=".85"/>`;out+=flower(x,y-38,26,['#d8acb0','#c9a6d6','#e8b8a8'][i%3],'#e6cf85','#7b9871');}
+  out+=fox(432,442,{},`<path d="M-38 16q30-11 60 2l8 44q-32 13-64 1Z" fill="#d97b6a"/><path d="M-34 30q26-9 52 1M-31 46q26-8 50 1" stroke="#f5e2d5" stroke-width="5" fill="none"/>`);
+  out+=butterfly(250,250,1.2,'#c9a6d6')+butterfly(660,300,1,'#e8b8a8');
+  out+=grass(24,'#839b70',452);
+  return out;
+ }
+ if(id==='sunrise'){
+  out+=`<circle cx="450" cy="180" r="78" fill="#f2c078"/><circle cx="450" cy="180" r="118" fill="#f2c078" opacity=".22"/>`;
+  out+=`<path d="M0 350Q240 268 500 356T900 330V550H0" fill="#dcc7a6"/><path d="M0 442Q320 352 600 446T900 430V550H0" fill="#bfd0a2"/>`;
+  out+=`<path d="M470 550Q380 428 588 372Q452 452 660 550" fill="#f0e4c6"/>`;
+  out+=tree(138,472,1.1)+tree(806,482,1.3);
+  out+=fox(432,440);
+  out+=flower(700,392,20,'#e8b8a8','#e6cf85','#7b9871');
+  out+=grass(22,'#8fa679',448);
+  return out;
+ }
+ out+=`<circle cx="690" cy="110" r="53" fill="#f5e7b3"/><circle cx="690" cy="110" r="86" fill="#f5e7b3" opacity=".18"/>`;
+ out+=`<path d="M0 330Q180 210 420 333T900 300V550H0" fill="#c3d0b0"/><path d="M0 410Q260 290 510 404T900 390V550H0" fill="#b1c39b"/>`;
+ out+=`<path d="M480 550Q360 400 590 338Q430 430 660 550" fill="#eee7cc"/>`;
+ out+=tree(110,470,1.35)+tree(780,475,1.55)+tree(295,350,.75);
+ out+=fox(420,437);
+ out+=`<g fill="#fff4b5"><circle cx="540" cy="265" r="13"/><circle cx="540" cy="265" r="30" opacity=".18"/></g>`;
+ out+=grass(22,'#839b70',450);
+ out+=bird(360,160,1.1,'#7f9a8a');
+ return out;
+}
+function scene(){const spec=pages[page][2];if(spec&&!spec.builtin){if(spec.vector)return spec.vector;if(spec.asset)return `<rect width="900" height="550" fill="#fffdf5"/><image href="${spec.asset}" x="${spec.bounds[0]}" y="${spec.bounds[1]}" width="${spec.bounds[2]}" height="${spec.bounds[3]}"/>`;}return buildScene(spec?.scene||'forest')}
+
+function render(){svg.innerHTML=`<defs><filter id="blur"><feGaussianBlur stdDeviation="9"/></filter><filter id="colorize"><feColorMatrix type="saturate" values="1.9"/><feComponentTransfer><feFuncR type="gamma" amplitude="1.1" exponent=".85"/><feFuncG type="gamma" amplitude="1.05" exponent=".95"/></feComponentTransfer></filter><mask id="paint-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="550"><rect width="900" height="550" fill="black"/></mask></defs><g id="art">${custom||scene()}</g><g id="paint" style="mix-blend-mode:multiply" mask="url(#paint-mask)" filter="url(#colorize)"></g>`;states[page].forEach(addStroke);$('#chapter').textContent=`Sheet ${page+1} of ${pages.length} · Story collection`;$('#title').textContent=pages[page][0];$('#text').textContent=pages[page][1];$('#pageCount').textContent=String(page+1).padStart(2,'0');$('#prev').disabled=page===0;$('#next').disabled=page===pages.length-1;$('.foot').textContent=`Made for wandering imaginations · ${pages.length} sheets · No right or wrong colors`;$('#dots').innerHTML=pages.map((_,i)=>`<button class="dot ${i===page?'active':''}" aria-label="Sheet ${i+1}" ${i===page?'aria-current="page"':''} data-page="${i}"></button>`).join('');$('#undo').disabled=!states[page].length;updateCoverage()}
+function pathNode(s,mask){const p=document.createElementNS(NS,'path');p.setAttribute('d',s.d);p.setAttribute('fill','none');p.setAttribute('stroke',mask?(s.mode==='erase'?'black':'white'):s.color);p.setAttribute('stroke-width',s.size);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');if(s.mode==='soft')p.setAttribute('filter','url(#blur)');return p}
+function addStroke(s){if(s.filled){for(const [selector,fill] of [['#paint-mask','white'],['#paint',s.color]]){const node=document.createElementNS(NS,'path');node.setAttribute('d',s.d);node.setAttribute('fill',fill);$(selector).append(node)}return}$('#paint-mask').append(pathNode(s,true));if(s.mode!=='erase')$('#paint').append(pathNode(s,false))}
+function point(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+svg.onpointerdown=e=>{e.preventDefault();drawing=true;svg.setPointerCapture(e.pointerId);const p=point(e);if($('#generative').checked&&mode!=='erase')generatePattern();current={d:`M${p.x} ${p.y}l.1 .1`,color,mode,size:+$('#size').value};states[page].push(current);addStroke(current);$('#undo').disabled=false};svg.onpointermove=e=>{if(!drawing)return;const p=point(e);current.d+=` L${p.x} ${p.y}`;const m=$('#paint-mask').lastChild;m.setAttribute('d',current.d);if(mode!=='erase')$('#paint').lastChild.setAttribute('d',current.d);queueCoverage()};svg.onpointerup=svg.onpointercancel=()=>{drawing=false;current=null;updateCoverage()};
+function setCurrentColor(value,label){color=value;const dot=$('#currentDot');if(dot)dot.style.background=value;const name=$('#currentColorName');if(name)name.textContent=label||value}
+function swatches(){const cols=palettes[$('#palette').selectedIndex];$('#swatches').innerHTML=cols.map((c,i)=>`<button class="swatch ${!i?'active':''}" style="background:${c}" data-color="${c}" aria-label="Paint ${c}"></button>`).join('');setCurrentColor(cols[0],cols[0])}
+$('#swatches').onclick=e=>{if(!e.target.dataset.color)return;const picked=e.target.dataset.color;document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('active',b===e.target));setCurrentColor(picked,picked)};$('.modes').onclick=e=>{if(!e.target.dataset.mode)return;mode=e.target.dataset.mode;document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('active',b===e.target))};$('#palette').onchange=swatches;$('#size').oninput=e=>$('#sizeVal').textContent=e.target.value;function turn(n,options={}){if(!Number.isInteger(n)||n<0||n>=pages.length)return;if(n===page)return;drawing=false;current=null;page=n;silence();if(options.instant){render();return}fadeSwap(render)}$('#prev').onclick=()=>turn(page-1);$('#next').onclick=()=>turn(page+1);$('#dots').onclick=e=>{if(e.target.dataset.page)turn(+e.target.dataset.page)};$('#clear').onclick=()=>{states[page]=[];touchCoverage();coverageCache.clear();render()};$('#undo').onclick=()=>{states[page].pop();touchCoverage();render()};$('#random').onclick=()=>{$('#palette').selectedIndex=Math.floor(Math.random()*palettes.length);swatches();$('#status').textContent='A new palette! Keep brushing to finish your picture.'};
+$('#upload').onchange=async e=>{let f=e.target.files[0];if(!f)return;if(f.size>1000000){$('#status').textContent='Choose an SVG smaller than 1 MB.';return}const doc=new DOMParser().parseFromString(await f.text(),'image/svg+xml'),root=doc.documentElement;if(root.localName!=='svg'||doc.querySelector('parsererror')){$('#status').textContent='That file is not a valid SVG.';return}const allowed=new Set(['svg','g','path','rect','circle','ellipse','polygon','polyline','line','defs','linearGradient','radialGradient','stop','title','desc']);for(const n of [...root.querySelectorAll('*')]){if(!allowed.has(n.localName)){n.remove();continue}for(const a of [...n.attributes])if(a.name.startsWith('on')||/href|style|filter|mask|clip-path/i.test(a.name)||/url\s*\(/i.test(a.value))n.removeAttribute(a.name)}for(const a of [...root.attributes])if(!['viewBox','width','height'].includes(a.name))root.removeAttribute(a.name);root.setAttribute('x','0');root.setAttribute('y','0');root.setAttribute('width','900');root.setAttribute('height','550');custom=new XMLSerializer().serializeToString(root);pages=[['My artwork','Paint your picture. Every color tells a story.',null]];states=[[]];page=0;touchCoverage();coverageCache.clear();render();$('#status').textContent='Your SVG is ready on the canvas.'};
+$('#save').onclick=async()=>{const copy=svg.cloneNode(true);copy.setAttribute('xmlns',NS);copy.removeAttribute('style');copy.querySelectorAll('[data-beat-region]').forEach(path=>path.removeAttribute('opacity'));for(const img of copy.querySelectorAll('image')){const href=img.getAttribute('href');if(href&&!href.startsWith('data:')){const source=await(await fetch(href)).blob();const encoded=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(source)});img.setAttribute('href',encoded)}}const box=copy.getAttribute('viewBox').split(/[ ,]+/).map(Number);copy.setAttribute('width',Math.round(box[2]));copy.setAttribute('height',Math.round(box[3]));const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`color-tales-sheet-${page+1}.svg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('#status').textContent='Your painted SVG has been saved.'};
+let audio,music=false,voices=new Set(),patternNumber=0,lastHue=Math.random()*360;
+function shuffle(values){const out=[...values];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
+function silence(){for(const v of voices){try{v.stop()}catch{}}voices.clear()}
+function generatePattern(){
+ patternNumber++;lastHue=(lastHue+97+Math.random()*70)%360;
+ const saturation=58+Math.floor(Math.random()*25),lightness=49+Math.floor(Math.random()*15);
+ const generated=`hsl(${lastHue.toFixed(1)} ${saturation}% ${lightness}%)`;
+ document.querySelectorAll('.swatch').forEach(b=>b.classList.remove('active'));
+ setCurrentColor(generated,`Pattern ${patternNumber} color`);
+ const row=shuffle(Array.from({length:12},(_,i)=>i)),durations=shuffle([.12,.16,.2,.24,.28,.32,.36,.4,.44,.48,.52,.56]);
+ const dynamics=shuffle(Array.from({length:12},(_,i)=>.018+i*.002));
+ const retrograde=Math.random()<.5,inversion=Math.random()<.5;
+ let pitches=retrograde?[...row].reverse():[...row];if(inversion)pitches=pitches.map(n=>(12-n)%12);
+ $('#patternInfo').textContent=`Pattern ${patternNumber} · ${inversion?'inverted':'prime'}${retrograde?' / reverse':''} · 12 pitches, new rhythm & color`;
+ $('#status').textContent=music?'Your brush is composing.':'New color ready. Turn music on to hear the pattern.';
+ if(!music||!audio||audio.state!=='running')return;
+ playDynamicPhrase();
+}
+$('#music').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();await audio.resume();music=!music;$('#music').textContent=music?'♫ Music on':'♫ Music off';$('#music').setAttribute('aria-pressed',music);if(music)generatePattern();else silence()};
+const priorRandom=$('#random').onclick;$('#random').onclick=()=>{priorRandom();if($('#generative').checked)generatePattern()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();music=false;$('#music').textContent='♫ Music off';$('#music').setAttribute('aria-pressed','false')}});
+
+let coverageVersion=0;
+const coverageCache=new Map();
+function touchCoverage(){coverageVersion++}
+const coverageCanvas=document.createElement('canvas');coverageCanvas.width=180;coverageCanvas.height=110;
+const coverageContext=coverageCanvas.getContext('2d',{willReadFrequently:true});let coverageFrame=0;
+function pageCoverage(index){
+ const strokes=states[index];
+ if(!strokes)return 0;
+ const cached=coverageCache.get(index);
+ if(cached&&cached.version===coverageVersion&&cached.length===strokes.length)return cached.value;
+ const ctx=coverageContext;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,180,110);ctx.scale(.2,.2);
+ for(const stroke of states[index]){ctx.globalCompositeOperation=stroke.mode==='erase'?'destination-out':'source-over';ctx.strokeStyle='#fff';ctx.lineWidth=stroke.size;ctx.lineCap='round';ctx.lineJoin='round';if(stroke.filled){ctx.fillStyle='#fff';ctx.fill(new Path2D(stroke.d))}else ctx.stroke(new Path2D(stroke.d))}
+ const pixels=ctx.getImageData(0,0,180,110).data;let covered=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=128)covered++;
+ const bounds=custom?null:pages[index][2]?.bounds;let value;if(bounds){covered=0;let total=0;for(let y=0;y<110;y++)for(let x=0;x<180;x++){if((x+.5)*5>=bounds[0]&&(x+.5)*5<bounds[0]+bounds[2]&&(y+.5)*5>=bounds[1]&&(y+.5)*5<bounds[1]+bounds[3]){total++;if(pixels[(y*180+x)*4+3]>=128)covered++}}value=covered===total?100:Math.min(99,Math.floor(covered/total*100))}else{const ratio=covered/(180*110);value=covered===180*110?100:Math.min(99,Math.floor(ratio*100))}
+ coverageCache.set(index,{version:coverageVersion,length:strokes.length,value});
+ return value;
+}
+function updateCoverage(){
+ const percent=pageCoverage(page);
+ $('#coverage').value=percent;
+ $('#coverageText').textContent=percent>=100?`Sheet ${page+1} is fully painted · lovely!`:`Sheet ${page+1} painted ${percent}% · keep going, there is no wrong color`;
+ $('#next').disabled=page===pages.length-1;
+ $('#next').textContent=page===pages.length-1?'Story complete':'Next sheet →';
+ document.querySelectorAll('[data-page]').forEach(button=>{button.disabled=false;button.style.opacity='1'});
+}
+function queueCoverage(){if(coverageFrame)return;coverageFrame=requestAnimationFrame(()=>{coverageFrame=0;updateCoverage()})}
+
+$('#sheetUpload').onchange=async event=>{
+ const file=event.target.files[0];if(!file)return;if(file.size>12000000){$('#status').textContent='Choose a sheet smaller than 12 MB.';return}
+ $('#status').textContent='Finding bordered character panels…';
+ let bitmap;try{
+ bitmap=await createImageBitmap(file);if(bitmap.width*bitmap.height>40000000)throw Error('Image is too large.');
+ const scale=Math.min(1,552/bitmap.width),w=Math.round(bitmap.width*scale),h=Math.round(bitmap.height*scale);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.drawImage(bitmap,0,0,w,h);
+ const data=ctx.getImageData(0,0,w,h).data,seen=new Uint8Array(w*h),queue=new Int32Array(w*h),boxes=[];
+ const white=i=>(data[i*4]+data[i*4+1]+data[i*4+2])/3>=175;
+ for(let start=0;start<w*h;start++){if(seen[start]||!white(start))continue;let head=0,tail=0,minX=w,minY=h,maxX=0,maxY=0;queue[tail++]=start;seen[start]=1;
+ while(head<tail){const at=queue[head++],x=at%w,y=Math.floor(at/w);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+ for(const next of [x>0?at-1:-1,x<w-1?at+1:-1,y>0?at-w:-1,y<h-1?at+w:-1])if(next>=0&&!seen[next]&&white(next)){seen[next]=1;queue[tail++]=next}}
+ if(tail>w*h*.007&&maxX-minX>w*.1&&maxY-minY>h*.1)boxes.push([minX,minY,maxX+1,maxY+1]);
+ }
+ let panels=boxes.filter((b,i)=>!boxes.some((a,j)=>i!==j&&b[0]>=a[0]&&b[1]>=a[1]&&b[2]<=a[2]&&b[3]<=a[3]));
+ panels.sort((a,b)=>Math.abs(a[1]-b[1])<h*.025?a[0]-b[0]:a[1]-b[1]);
+ if(!panels.length)throw Error('No bordered panels found. Try a sheet with dark dividers and light backgrounds.');
+ if(panels.length>60)throw Error('Too many panels. Choose a smaller contact sheet.');
+ const generated=panels.map((b,i)=>{const x=b[0]/scale,y=b[1]/scale,bw=(b[2]-b[0])/scale,bh=(b[3]-b[1])/scale;
+ const crop=document.createElement('canvas');crop.width=Math.ceil(bw);crop.height=Math.ceil(bh);crop.getContext('2d').drawImage(bitmap,x,y,bw,bh,0,0,crop.width,crop.height);
+ const fit=Math.min(900/bw,550/bh),iw=bw*fit,ih=bh*fit;
+ return [`Character ${i+1}`,'Paint 60% of the picture to unlock your next character.',{asset:crop.toDataURL('image/png'),bounds:[(900-iw)/2,(550-ih)/2,iw,ih]}]});
+ silence();pages=generated;states=pages.map(()=>[]);page=0;custom=null;render();$('#status').textContent=`${pages.length} panels detected · ${pages.length} sheets created automatically.`;
+ }catch(error){$('#status').textContent=error.message||'Could not read this image.'}finally{if(bitmap)bitmap.close();event.target.value=''}
+};
+swatches();render();
+// Painting tools share the existing undo, mask, music and coverage pipeline.
+let paintTool='brush',brushKind='crayon',fillBusy=false,artVersion=0,fillCache=null,lastPaintPoint=null;
+const toolUI=document.createElement('div');toolUI.innerHTML=`<label class="label" for="paintTool">Painting tool</label><select id="paintTool"><option value="brush">Brush</option><option value="fill">Fill enclosed area</option></select><label class="label" for="brushKind">Brush texture</label><select id="brushKind"><option value="crayon">Crayon</option><option value="spray">Spray</option><option value="smooth">Smooth</option></select><p id="toolHint" class="hint">Drag to draw with textured crayon.</p>`;$('.panel').insertBefore(toolUI,$('.panel').children[2]);
+$('#paintTool').onchange=e=>{paintTool=e.target.value;$('#brushKind').disabled=paintTool==='fill';$('#toolHint').textContent=paintTool==='fill'?'Tap an enclosed area. Dark outlines stop the fill.':'Drag to paint with the selected brush.'};$('#brushKind').onchange=e=>brushKind=e.target.value;
+let customBounds=null;
+function orientCanvas(){let b=customBounds||pages[page][2]?.bounds;if(!b)b=[0,0,900,550];svg.setAttribute('viewBox',b.join(' '));svg.style.aspectRatio=`${b[2]} / ${b[3]}`;svg.setAttribute('preserveAspectRatio','xMidYMid meet');artVersion++;fillCache=null}
+const baseRender=render;render=function(){baseRender();orientCanvas()};
+const uploadOriginal=$('#upload').onchange;$('#upload').onchange=async e=>{const f=e.target.files[0];if(!f)return;let bounds=null;try{const doc=new DOMParser().parseFromString(await f.text(),'image/svg+xml'),r=doc.documentElement;const vb=(r.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number);let w=vb.length===4?vb[2]:parseFloat(r.getAttribute('width')),h=vb.length===4?vb[3]:parseFloat(r.getAttribute('height'));if(w>0&&h>0){const fit=Math.min(900/w,550/h);bounds=[(900-w*fit)/2,(550-h*fit)/2,w*fit,h*fit]}}catch{}await uploadOriginal(e);if(custom){customBounds=bounds;orientCanvas()}};
+const sheetsOriginal=$('#sheetUpload').onchange;$('#sheetUpload').onchange=async e=>{await sheetsOriginal(e);if(!custom){customBounds=null;orientCanvas()}};
+function stampStroke(p){const radius=current.brushSize/2;let d='';const count=brushKind==='spray'?35:55;for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*radius,x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;d+=`M${x} ${y}l${brushKind==='crayon'?1.5:.1} .1 `}current.d+=d;}
+function syncCurrent(){ $('#paint-mask').lastChild.setAttribute('d',current.d);if(current.mode!=='erase')$('#paint').lastChild.setAttribute('d',current.d);touchCoverage()}
+async function rasterArt(){if(fillCache)return fillCache;const version=artVersion;const copy=svg.cloneNode(true);copy.setAttribute('xmlns',NS);copy.setAttribute('viewBox','0 0 900 550');copy.setAttribute('width','900');copy.setAttribute('height','550');copy.removeAttribute('style');copy.querySelector('#paint')?.remove();copy.querySelectorAll('[data-beat-region]').forEach(path=>path.removeAttribute('opacity'));for(const image of copy.querySelectorAll('image')){const href=image.getAttribute('href');if(href&&!href.startsWith('data:')){const response=await fetch(href);if(!response.ok)throw Error('Could not load the picture for area detection.');const blob=await response.blob();const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});image.setAttribute('href',data)}}const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml'}),url=URL.createObjectURL(blob);try{const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Could not detect areas in this image.'));image.src=url});const c=document.createElement('canvas');c.width=900;c.height=550;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,900,550);ctx.drawImage(image,0,0,900,550);const result=ctx.getImageData(0,0,900,550).data;if(version!==artVersion)throw Error('Picture changed. Tap again.');fillCache=result;return result}finally{URL.revokeObjectURL(url)}}
+function detectArea(data,x,y,w=900,h=550){const start=y*w+x,seen=new Uint8Array(w*h),queue=new Int32Array(w*h),seed=start*4;const open=i=>{const k=i*4;return Math.min(data[k],data[k+1],data[k+2])>75&&Math.max(Math.abs(data[k]-data[seed]),Math.abs(data[k+1]-data[seed+1]),Math.abs(data[k+2]-data[seed+2]))<65};if(!open(start))return seen;let head=0,tail=1;queue[0]=start;seen[start]=1;while(head<tail){const at=queue[head++],px=at%w,py=Math.floor(at/w);for(const next of [px>0?at-1:-1,px<w-1?at+1:-1,py>0?at-w:-1,py<h-1?at+w:-1])if(next>=0&&!seen[next]&&open(next)){seen[next]=1;queue[tail++]=next}}return seen}
+async function fillArea(p){if(fillBusy)return;fillBusy=true;const version=artVersion;$('#status').textContent='Detecting enclosed area…';try{const data=await rasterArt();if(version!==artVersion)return;const x=Math.max(0,Math.min(899,Math.floor(p.x))),y=Math.max(0,Math.min(549,Math.floor(p.y))),area=detectArea(data,x,y);let d='',count=0;for(let y=0;y<550;y++){for(let x=0;x<900;x++){if(!area[y*900+x])continue;const start=x;while(x+1<900&&area[y*900+x+1])x++;d+=`M${start} ${y+.5}H${x+1} `;count+=x-start+1}}if(!count){$('#status').textContent='Tap inside an area, away from the dark outline.';return}if($('#generative').checked)generatePattern();const stroke={d,color,mode:'ink',size:1};states[page].push(stroke);addStroke(stroke);touchCoverage();$('#undo').disabled=false;updateCoverage();$('#status').textContent='Area filled. Undo is available.'}catch(e){$('#status').textContent=e.message}finally{fillBusy=false}}
+svg.onpointerdown=e=>{e.preventDefault();if(fillBusy)return;const p=point(e);if(paintTool==='fill'){fillArea(p);return}drawing=true;svg.setPointerCapture(e.pointerId);if($('#generative').checked&&mode!=='erase')generatePattern();const textured=mode!=='erase'&&brushKind!=='smooth';current={d:'',color,mode:textured?'ink':mode,size:textured?(brushKind==='spray'?1:1.6):+$('#size').value,brushSize:+$('#size').value};if(textured)stampStroke(p);else current.d=`M${p.x} ${p.y}l.1 .1`;lastPaintPoint=p;states[page].push(current);addStroke(current);touchCoverage();$('#undo').disabled=false};
+svg.onpointermove=e=>{if(!drawing||!current)return;const p=point(e);if(current.brushSize&&current.size<2){const distance=Math.hypot(p.x-lastPaintPoint.x,p.y-lastPaintPoint.y),steps=Math.max(1,Math.ceil(distance/Math.max(2,current.brushSize/7)));for(let i=1;i<=steps;i++)stampStroke({x:lastPaintPoint.x+(p.x-lastPaintPoint.x)*i/steps,y:lastPaintPoint.y+(p.y-lastPaintPoint.y)*i/steps})}else current.d+=` L${p.x} ${p.y}`;lastPaintPoint=p;syncCurrent();queueCoverage()};svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=()=>{drawing=false;current=null;lastPaintPoint=null;updateCoverage()};
+orientCanvas();
+svg.setAttribute('tabindex','0');
+svg.addEventListener('keydown',event=>{
+ if(event.key==='ArrowRight'){event.preventDefault();turn(page+1)}
+ else if(event.key==='ArrowLeft'){event.preventDefault();turn(page-1)}
+ else if(event.key==='Home'){event.preventDefault();turn(0)}
+ else if(event.key==='End'){event.preventDefault();turn(pages.length-1)}
+});
+
+const soundtrackPanel = document.createElement('section');
+soundtrackPanel.className = 'panel soundtrack';
+soundtrackPanel.innerHTML = `
+ <h3>Soundtrack &amp; recording</h3>
+ <p class="hint">Choose a music file to start automatic coloring to its beat. Your file stays in this browser.</p>
+ <label class="wide secondary upload">♫ Upload music &amp; start auto-fill
+   <input id="soundFile" type="file" accept="audio/*,video/mp4,.mp4,.m4a" aria-label="Upload music or MP4">
+ </label>
+ <audio id="soundtrack" controls preload="metadata" hidden></audio>
+ <button id="startAutoFill" class="wide" hidden>▶ Play &amp; start auto-fill</button>
+ <div class="sound-meter"><label class="sr-only" for="soundLevel">Sound level</label><meter id="soundLevel" min="-60" max="0" value="-60" aria-label="Sound level"></meter>
+ <span id="soundReading">−60 dBFS · waiting for sound</span></div>
+ <label class="auto-option"><input id="autoColor" type="checkbox" disabled> Auto-color to the music</label>
+ <label class="auto-option" for="autoSensitivity">Sensitivity <input id="autoSensitivity" type="range" min="0" max="100" value="55"></label>
+ <div class="record-controls">
+   <button id="recordColor" class="wide">● Start recording</button>
+   <a id="recordDownload" hidden>Download recording</a>
+ </div>
+ <p id="soundStatus" class="hint" role="status"></p>`;
+$('.layout').after(soundtrackPanel);
+const soundtrack = $('#soundtrack');
+const soundStatus = $('#soundStatus');
+let soundtrackUrl, trackInput, analyser, audioCapture;
+let wave, spectrum, audioFrame = 0, nextFillAt = 0;
+let autoArt = -1, autoVisited, autoBusy = false, previousLevel = 0;
+let bassBaseline = 0, previousBass = 0;
+
+function soundContext() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (!audioCapture) audioCapture = audio.createMediaStreamDestination();
+  return audio;
+}
+
+function connectSoundtrack() {
+  if (trackInput) return;
+  const context = soundContext();
+  trackInput = context.createMediaElementSource(soundtrack);
+  analyser = context.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = .55;
+  wave = new Float32Array(analyser.fftSize);
+  spectrum = new Float32Array(analyser.frequencyBinCount);
+  trackInput.connect(analyser);
+  analyser.connect(context.destination);
+  analyser.connect(audioCapture);
+}
+
+$('#soundFile').onchange = event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  soundtrack.pause();
+  if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+  soundtrackUrl = URL.createObjectURL(file);
+  soundtrack.src = soundtrackUrl;
+  soundtrack.hidden = false;
+  $('#autoColor').checked = true;
+  $('#autoColor').disabled = true;
+  $('#startAutoFill').hidden = true;
+  previousLevel = bassBaseline = previousBass = 0;
+  nextFillAt = 0;
+  try { connectSoundtrack(); } catch {
+    soundStatus.textContent = "Audio analysis is unavailable in this browser.";
+    return;
+  }
+  soundContext().resume().catch(() => {});
+  soundtrack.play().catch(() => {
+    $('#startAutoFill').hidden = false;
+    soundStatus.textContent = 'Music ready. Press Play & start auto-fill to begin.';
+  });
+  soundStatus.textContent = `${file.name} · loading soundtrack…`;
+  event.target.value = '';
+};
+
+soundtrack.addEventListener('loadedmetadata', () => {
+  $('#autoColor').disabled = false;
+  soundStatus.textContent = soundtrack.paused ? 'Music ready. Press Play & start auto-fill to begin.' : 'Auto-fill is listening for beats. Pause the music to pause coloring.';
+  $('#startAutoFill').hidden = !soundtrack.paused;
+});
+$('#startAutoFill').onclick = async () => {
+  try {
+    connectSoundtrack();
+    await audio.resume();
+    $('#autoColor').checked = true;
+    await soundtrack.play();
+  } catch {
+    soundStatus.textContent = 'Could not start playback. Try another music file.';
+  }
+};
+soundtrack.addEventListener('error', () => {
+  $('#startAutoFill').hidden = true;
+  $('#autoColor').checked = false;
+  $('#autoColor').disabled = true;
+  soundStatus.textContent = 'This file could not be played. Try an MP3, WAV, or an MP4 with a supported audio track.';
+});
+soundtrack.addEventListener('play', async () => {
+  try {
+    connectSoundtrack();
+    await audio.resume();
+    if (music) {
+      silence();
+      music = false;
+      $('#music').textContent = '♫ Music off';
+      $('#music').setAttribute('aria-pressed', 'false');
+    }
+    $('#startAutoFill').hidden = true;
+    soundStatus.textContent = 'Auto-fill is listening for beats. Pause the music to pause coloring.';
+    if (!audioFrame) audioFrame = requestAnimationFrame(analyzeSound);
+  } catch {
+    soundtrack.pause();
+    soundStatus.textContent = 'Audio analysis is unavailable in this browser.';
+  }
+});
+const toggleBrushMusic = $('#music').onclick;
+$('#music').onclick = () => {
+  if (!music) soundtrack.pause();
+  return toggleBrushMusic();
+};
+
+function measureSound() {
+  analyser.getFloatTimeDomainData(wave);
+  analyser.getFloatFrequencyData(spectrum);
+  const rms = Math.sqrt(wave.reduce((sum, sample) => sum + sample * sample, 0) / wave.length);
+  const db = Math.max(-60, 20 * Math.log10(Math.max(rms, .001)));
+  const bands = [0, 0, 0];
+  const bins = [0, 0, 0];
+  for (let i = 1; i < spectrum.length; i++) {
+    const hz = i * audio.sampleRate / analyser.fftSize;
+    if (hz < 35 || hz > 8000) continue;
+    const band = hz < 250 ? 0 : hz < 2000 ? 1 : 2;
+    bands[band] += Math.pow(10, spectrum[i] / 10);
+    bins[band]++;
+  }
+  const energy = bands.map((sum, i) => sum / Math.max(1, bins[i]));
+  return { rms, db, bass: Math.sqrt(energy[0]), band: energy.indexOf(Math.max(...energy)) };
+}
+
+function analyzeSound(now) {
+  audioFrame = 0;
+  if (soundtrack.paused || soundtrack.ended) {
+    $('#soundLevel').value = -60;
+    $('#soundReading').textContent = '−60 dBFS · paused';
+    previousLevel = bassBaseline = previousBass = 0;
+    showBeatFrame();
+    return;
+  }
+  const { rms, db, bass, band } = measureSound();
+  $('#soundLevel').value = db;
+  $('#soundReading').textContent = `${Math.round(db)} dBFS · ${['bass', 'midrange', 'treble'][band]}`;
+  const sensitivity = Number($('#autoSensitivity').value);
+  const rising = rms > previousLevel * (1.65 - sensitivity * .006);
+  previousLevel = previousLevel * .94 + rms * .06;
+  const frame = currentBeatFrame();
+  const bassOnset = bass > bassBaseline * (2.15 - sensitivity * .009) && bass > previousBass * 1.06;
+  bassBaseline = bassBaseline * .95 + bass * .05;
+  previousBass = bass;
+  if ($('#autoColor').checked && !slideFadeActive && !drawing && !fillBusy && !autoBusy && now >= nextFillAt &&
+      db >= -16 - sensitivity * .4 && (rising || (frame && bassOnset))) {
+    nextFillAt = now + 320 - sensitivity * 1.5;
+    if (frame) advanceBeatFrame();
+    else autoPaint(band, db);
+  }
+  audioFrame = requestAnimationFrame(analyzeSound);
+}
+
+function regionPath(area, width, height) {
+  const runs = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!area[y * width + x]) continue;
+      const start = x;
+      while (x + 1 < width && area[y * width + x + 1]) x++;
+      runs.push(`M${start} ${y}H${x + 1}v1H${start}Z`);
+    }
+  }
+  return runs.join(' ');
+}
+
+async function autoPaint(band, db) {
+  autoBusy = true;
+  const version = artVersion;
+  try {
+    const pixels = await rasterArt();
+    if (version !== artVersion || soundtrack.paused || !$('#autoColor').checked || drawing) return;
+    if (autoArt !== version) {
+      autoArt = version;
+      autoVisited = new Uint8Array(900 * 550);
+    }
+    const [left, top, width, height] = svg.getAttribute('viewBox').split(' ').map(Number);
+    for (let attempt = 0; attempt < 48; attempt++) {
+      const x = Math.floor(left + Math.random() * width);
+      const y = Math.floor(top + Math.random() * height);
+      if (x < 0 || x >= 900 || y < 0 || y >= 550 || autoVisited[y * 900 + x]) continue;
+      const area = detectArea(pixels, x, y);
+      autoVisited[y * 900 + x] = 1;
+      let count = 0;
+      for (let i = 0; i < area.length; i++) {
+        if (area[i] && !autoVisited[i]) count++;
+        if (area[i]) autoVisited[i] = 1;
+      }
+      if (count < 24) continue;
+      const hue = [20, 155, 255][band] + Math.round(Math.random() * 35);
+      const intensity = Math.max(0, Math.min(1, (db + 55) / 55));
+      const stroke = {
+        d: regionPath(area, 900, 550),
+        color: `hsl(${hue} ${48 + Math.round(intensity * 44)}% ${77 - Math.round(intensity * 24)}%)`,
+        mode: 'ink', filled: true
+      };
+      states[page].push(stroke);
+      addStroke(stroke);
+      touchCoverage();
+      $('#undo').disabled = false;
+      updateCoverage();
+      return;
+    }
+  } catch (error) {
+    $('#autoColor').checked = false;
+    soundStatus.textContent = error.message || 'Could not detect areas on this page.';
+  } finally {
+    autoBusy = false;
+  }
+}
+
+const recordingButton = $('#recordColor');
+const downloadRecording = $('#recordDownload');
+let recording, recordingUrl, recordingStarting = false, recordingStopped = false;
+let recordingFrame, recordingStream, pendingFrame;
+const recordingCanvas = document.createElement('canvas');
+const recordingContext = recordingCanvas.getContext('2d', { alpha: false });
+const embeddedImages = new Map();
+
+function embedImage(href) {
+  if (!embeddedImages.has(href)) {
+    const task = fetch(href).then(response => {
+      if (!response.ok) throw Error('Could not load the coloring image for recording.');
+      return response.blob();
+    }).then(blob => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    })).catch(error => {
+      embeddedImages.delete(href);
+      throw error;
+    });
+    embeddedImages.set(href, task);
+  }
+  return embeddedImages.get(href);
+}
+
+async function drawRecordingFrame() {
+  const frame = svg.cloneNode(true);
+  frame.setAttribute('xmlns', NS);
+  const fadeOpacity = getComputedStyle(svg).opacity;
+  const liveRegions = svg.querySelectorAll('[data-beat-region]');
+  frame.querySelectorAll('[data-beat-region]').forEach((path, index) => {
+    path.setAttribute('opacity', getComputedStyle(liveRegions[index]).opacity);
+  });
+  frame.removeAttribute('style');
+  frame.setAttribute('opacity', fadeOpacity);
+  frame.setAttribute('width', recordingCanvas.width);
+  frame.setAttribute('height', recordingCanvas.height);
+  await Promise.all([...frame.querySelectorAll('image')].map(async image => {
+    const href = image.getAttribute('href');
+    if (href && !href.startsWith('data:')) image.setAttribute('href', await embedImage(href));
+  }));
+  const blob = new Blob([new XMLSerializer().serializeToString(frame)], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    recordingContext.fillStyle = '#fffdf5';
+    recordingContext.fillRect(0, 0, recordingCanvas.width, recordingCanvas.height);
+    recordingContext.drawImage(image, 0, 0);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function stopColorRecording() {
+  if (!recording || recordingStopped) return;
+  recordingStopped = true;
+  recordingButton.disabled = true;
+  clearInterval(recordingFrame);
+  soundStatus.textContent = 'Finishing recording…';
+  Promise.resolve(pendingFrame).catch(() => {}).finally(() => {
+    if (recording?.state !== 'inactive') recording.stop();
+  });
+}
+
+recordingButton.onclick = async () => {
+  if (recording) return stopColorRecording();
+  if (recordingStarting) return;
+  recordingStarting = true;
+  recordingButton.disabled = true;
+  downloadRecording.hidden = true;
+  try {
+    if (!window.MediaRecorder || !recordingCanvas.captureStream) throw Error('Video recording is unavailable in this browser.');
+    const context = soundContext();
+    await context.resume();
+    const [, , width, height] = svg.getAttribute('viewBox').split(' ').map(Number);
+    const scale = 1080 / Math.max(width, height);
+    recordingCanvas.width = Math.max(2, 2 * Math.round(width * scale / 2));
+    recordingCanvas.height = Math.max(2, 2 * Math.round(height * scale / 2));
+    await drawRecordingFrame();
+    recordingStream = recordingCanvas.captureStream(20);
+    recordingStream.addTrack(audioCapture.stream.getAudioTracks()[0].clone());
+    const formats = [
+      'video/mp4;codecs=avc1.42001f,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm'
+    ];
+    for (const mimeType of formats) {
+      if (!MediaRecorder.isTypeSupported(mimeType)) continue;
+      try {
+        recording = new MediaRecorder(recordingStream, { mimeType, videoBitsPerSecond: 4500000 });
+        recording.start(500);
+        break;
+      } catch {
+        recording = null;
+      }
+    }
+    if (!recording) throw Error('No supported video encoder could start.');
+    const chunks = [];
+    let failure = '';
+    recording.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    recording.onerror = () => { failure = 'Recording stopped because the encoder reported an error.'; stopColorRecording(); };
+    recording.onstop = () => {
+      const mimeType = chunks[0]?.type || recording.mimeType;
+      const extension = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+      if (chunks.length && !failure) {
+        if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+        recordingUrl = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
+        downloadRecording.href = recordingUrl;
+        downloadRecording.download = `color-tales.${extension}`;
+        downloadRecording.textContent = `Download ${extension.toUpperCase()}`;
+        downloadRecording.hidden = false;
+      }
+      clearInterval(recordingFrame);
+      recordingStream.getTracks().forEach(track => track.stop());
+      recording = null;
+      recordingStopped = false;
+      recordingButton.disabled = false;
+      recordingButton.textContent = '● Start recording';
+      soundStatus.textContent = failure || (chunks.length ? 'Your recording is ready.' : 'No frames were recorded. Try again.');
+    };
+    recordingFrame = setInterval(() => {
+      if (pendingFrame) return;
+      pendingFrame = drawRecordingFrame().catch(error => {
+        failure = error.message || 'Could not capture the coloring frame.';
+        stopColorRecording();
+      }).finally(() => { pendingFrame = null; });
+    }, 67);
+    recordingButton.textContent = '■ Stop recording';
+    soundStatus.textContent = recording.mimeType.startsWith('video/mp4')
+      ? 'Recording MP4 · paint or let the soundtrack paint.'
+      : 'Recording WebM · MP4 encoding is unavailable in this browser.';
+  } catch (error) {
+    recordingStream?.getTracks().forEach(track => track.stop());
+    soundStatus.textContent = error.message || 'Could not start recording.';
+  } finally {
+    recordingStarting = false;
+    recordingButton.disabled = false;
+  }
+};
+let slideFadeTimer = 0;
+let slideFadeActive = false;
+let pendingFade=null;
+function fadeSwap(apply){
+ pendingFade=apply;
+ if(slideFadeActive)return;
+ slideFadeActive=true;
+ svg.style.transition='opacity 300ms ease';
+ svg.style.opacity='0';
+ svg.style.pointerEvents='none';
+ clearTimeout(slideFadeTimer);
+ slideFadeTimer=setTimeout(()=>{
+  const fn=pendingFade;pendingFade=null;
+  if(fn)fn();
+  svg.style.opacity='1';
+  setTimeout(()=>{
+   slideFadeActive=false;
+   svg.style.pointerEvents='';
+   svg.style.opacity='';
+   svg.style.transition='';
+  },320);
+ },300);
+}
+let lastMusicPhrase = -Infinity;
+const musicalKeys = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const keyControl = document.createElement('select');
+keyControl.setAttribute('aria-label','Musical key');
+keyControl.id='musicKey';
+keyControl.name='musicKey';
+keyControl.style.width = '150px';
+keyControl.innerHTML = musicalKeys.map((name,root) => ['major','minor'].map(mode => `<option value="${root},${mode}">${name} ${mode}</option>`).join('')).join('');
+$('header').insertBefore(keyControl,$('#music'));
+keyControl.onchange = () => { silence(); lastMusicPhrase = -Infinity; if(music) generatePattern(); };
+function playDynamicPhrase() {
+ if (!music || !audio || audio.state !== 'running') return;
+ if (audio.currentTime - lastMusicPhrase < .65) return;
+ lastMusicPhrase = audio.currentTime;
+ silence();
+ const [key,modeName] = keyControl.value.split(',');
+ const scale = modeName === 'minor' ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+ const root = 48 + Number(key);
+ const beat = 60 / (90 + Math.floor(Math.random()*35));
+ const start = audio.currentTime + .03;
+ function voice(note,when,length,level,type,position) {
+  const oscillator = audio.createOscillator();
+  const envelope = audio.createGain();
+  const stereo = audio.createStereoPanner();
+  oscillator.type = type;
+  oscillator.frequency.value = 440 * Math.pow(2,(note-69)/12);
+  stereo.pan.value = position;
+  envelope.gain.setValueAtTime(0,when);
+  envelope.gain.linearRampToValueAtTime(level,when+.018);
+  envelope.gain.exponentialRampToValueAtTime(.0001,when+length);
+  oscillator.connect(envelope).connect(stereo).connect(audio.destination);
+  if(audioCapture) stereo.connect(audioCapture);
+  voices.add(oscillator);
+  oscillator.onended=()=>{voices.delete(oscillator);oscillator.disconnect();envelope.disconnect();stereo.disconnect()};
+  oscillator.start(when);oscillator.stop(when+length+.02);
+ }
+ for(let step=0;step<12;step++) {
+  const when=start+step*beat/2+(step%2?beat*.12:0);
+  const degree=(step+Math.floor(Math.random()*4))%7;
+  const accent=step%4===0?1.35:.8+Math.random()*.3;
+  if(Math.random()>.12) voice(root+12+scale[degree],when,beat*(.35+Math.random()*.8),.025*accent,step%3?'sine':'triangle',Math.sin(step)*.55);
+  if(step%4===0) voice(root-12+scale[step===4?4:0],when,beat*1.6,.05,'sine',0);
+  if(step%4===2) voice(root+scale[(degree+2)%7],when+beat*.18,beat*.8,.014,'triangle',-.3);
+ }
+ $('#patternInfo').textContent=`Phrase ${patternNumber} · ${musicalKeys[Number(key)]} ${modeName} · swinging melody, bass & replies`;
+}
+const coverageBeforeFade = updateCoverage;
+updateCoverage = function() {
+ if (currentBeatFrame()) {
+  $('#next').disabled = page === pages.length - 1;
+  $('#next').textContent = 'Next frame →';
+  showBeatFrame();
+  return;
+ }
+ coverageBeforeFade();
+};
+const frameControls = document.createElement('section');
+frameControls.className = 'panel soundtrack';
+frameControls.id = 'beatFrames';
+frameControls.innerHTML = `
+ <h3>Beat frames</h3>
+ <p class="hint">Choose up to 24 PNG, JPG, or WebP images. Each image becomes a frame made of editable SVG paths. Use flat-color art for the cleanest split.</p>
+ <label class="wide secondary upload">＋ Upload frame images
+   <input id="frameFiles" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple aria-label="Upload frame images">
+ </label>
+ <label class="auto-option" for="regionsPerBeat">Regions per beat <input id="regionsPerBeat" type="range" min="1" max="8" value="2"> <span class="value" id="regionRate" aria-live="polite">2</span></label>
+ <button id="replayFrames" class="wide secondary" disabled>↺ Replay from frame 1</button>
+ <p id="frameStatus" class="hint" role="status">Add artwork here, then add music below.</p>`;
+soundtrackPanel.before(frameControls);
+const frameStatus = $('#frameStatus');
+let frameImport = 0;
+
+$('#regionsPerBeat').oninput = event => { $('#regionRate').textContent = event.target.value; };
+
+async function vectorizeFrame(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    if (bitmap.width * bitmap.height > 40000000) throw Error('Choose an image under 40 megapixels.');
+    const scale = Math.min(1, 288 / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const rgba = ctx.getImageData(0, 0, w, h).data;
+
+    const buckets = new Map();
+    const pixelKeys = new Int16Array(w * h).fill(-1);
+    for (let i = 0; i < pixelKeys.length; i++) {
+      const k = i * 4;
+      if (rgba[k + 3] < 96) continue;
+      const key = ((rgba[k] >> 5) << 6) | ((rgba[k + 1] >> 5) << 3) | (rgba[k + 2] >> 5);
+      pixelKeys[i] = key;
+      if (!buckets.has(key)) buckets.set(key, [0, 0, 0, 0]);
+      const bucket = buckets.get(key);
+      for (let c = 0; c < 3; c++) bucket[c] += rgba[k + c];
+      bucket[3]++;
+    }
+    if (!buckets.size) throw Error('The image has no visible pixels.');
+
+    const colors = [...buckets.values()].sort((a, b) => b[3] - a[3]).slice(0, 12)
+      .map(bucket => bucket.slice(0, 3).map(sum => Math.round(sum / bucket[3])));
+    const nearest = new Uint8Array(512);
+    for (const [key, bucket] of buckets) {
+      let min = Infinity;
+      colors.forEach((rgb, index) => {
+        const distance = rgb.reduce((sum, value, c) => sum + (value - bucket[c] / bucket[3]) ** 2, 0);
+        if (distance < min) { min = distance; nearest[key] = index; }
+      });
+    }
+
+    const labels = new Int8Array(pixelKeys.length);
+    for (let i = 0; i < labels.length; i++) labels[i] = pixelKeys[i] < 0 ? -1 : nearest[pixelKeys[i]];
+    const queue = new Int32Array(labels.length);
+    const mainRegions = [];
+    const detailRuns = colors.map(() => []);
+    const addNeighbor = (index, color, tail) => {
+      if (labels[index] === color) {
+        labels[index] = -1;
+        queue[tail++] = index;
+      }
+      return tail;
+    };
+    const largest = Math.max(4, Math.round(w * h * .004));
+    for (let start = 0; start < labels.length; start++) {
+      const color = labels[start];
+      if (color < 0) continue;
+      let tail = addNeighbor(start, color, 0);
+      for (let head = 0; head < tail; head++) {
+        const index = queue[head];
+        const x = index % w;
+        if (x) tail = addNeighbor(index - 1, color, tail);
+        if (x + 1 < w) tail = addNeighbor(index + 1, color, tail);
+        if (index >= w) tail = addNeighbor(index - w, color, tail);
+        if (index + w < labels.length) tail = addNeighbor(index + w, color, tail);
+      }
+
+      const pixels = queue.subarray(0, tail);
+      pixels.sort();
+      const runs = [];
+      for (let i = 0; i < tail;) {
+        const left = pixels[i] % w;
+        const y = Math.floor(pixels[i] / w);
+        let right = left + 1;
+        i++;
+        while (right < w && i < tail && pixels[i] === y * w + right) { right++; i++; }
+        runs.push(`M${left} ${y}H${right}v1H${left}Z`);
+      }
+      if (tail >= largest) mainRegions.push({ color, area: tail, runs });
+      else for (const run of runs) detailRuns[color].push(run);
+    }
+    mainRegions.sort((a, b) => b.area - a.area);
+    const regions = mainRegions.slice(0, 24);
+    for (const region of mainRegions.slice(24)) {
+      for (const run of region.runs) detailRuns[region.color].push(run);
+    }
+    detailRuns.forEach((runs, color) => { if (runs.length) regions.push({ color, runs }); });
+
+    const fit = Math.min(900 / w, 550 / h);
+    const bounds = [(900 - w * fit) / 2, (550 - h * fit) / 2, w * fit, h * fit];
+    const markup = regions.map(({ color, runs }, i) =>
+      `<path data-beat-region="${i}" fill="rgb(${colors[color].join(',')})" d="${runs.join(' ')}"/>`).join('');
+    return [file.name, 'The soundtrack reveals these SVG regions in order.', {
+      bounds, beatFrame: { count: regions.length, revealed: 0 },
+      vector: `<svg x="${bounds[0]}" y="${bounds[1]}" width="${bounds[2]}" height="${bounds[3]}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${markup}</svg>`
+    }];
+  } finally {
+    bitmap.close();
+  }
+}
+
+$('#frameFiles').onchange = async event => {
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  if (!files.length) return;
+  const job = ++frameImport;
+  if (files.length > 24 || files.some(file => file.size > 16000000)) {
+    frameStatus.textContent = 'Choose up to 24 images, each under 16 MB.';
+    return;
+  }
+  const frames = [];
+  try {
+    for (const file of files) {
+      frameStatus.textContent = `Splitting image ${frames.length + 1} of ${files.length} into SVG regions…`;
+      frames.push(await vectorizeFrame(file));
+      if (job !== frameImport) return;
+    }
+    drawing = false;
+    current = null;
+    clearTimeout(slideFadeTimer);
+    custom = null;
+    customBounds = null;
+    pages = frames;
+    states = pages.map(() => []);
+    page = 0;
+    if (soundtrackUrl) $('#autoColor').checked = true;
+    render();
+  } catch (error) {
+    if (job === frameImport) frameStatus.textContent = error.message || 'Could not split that image.';
+  }
+};
+
+function currentBeatFrame() {
+  return custom ? null : pages[page][2]?.beatFrame;
+}
+
+function showBeatFrame(pulseStart = -1) {
+  const frame = currentBeatFrame();
+  if (!frame) return;
+  const paths = svg.querySelectorAll('[data-beat-region]');
+  paths.forEach(path => {
+    const index = Number(path.getAttribute('data-beat-region'));
+    path.setAttribute('opacity', index < frame.revealed ? '1' : '.08');
+    if (index >= pulseStart && pulseStart >= 0 && index < frame.revealed &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      path.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    }
+  });
+  $('#chapter').textContent = `Frame ${page + 1} of ${pages.length} · Beat frames`;
+  $('.foot').textContent = `${pages.length} uploaded ${pages.length === 1 ? 'frame' : 'frames'} · SVG paths`;
+  $('#coverage').value = Math.round(100 * frame.revealed / frame.count);
+  $('#coverageText').textContent = `Frame ${page + 1} of ${pages.length} · ${frame.revealed}/${frame.count} regions revealed`;
+  frameStatus.textContent = frame.revealed === frame.count && page === pages.length - 1
+    ? 'All frames revealed. Replay to start again.'
+    : `${frame.count} SVG regions in this frame · ${soundtrack.paused ? 'Play music to reveal them.' : 'Listening for beats.'}`;
+}
+
+function advanceBeatFrame() {
+  let frame = currentBeatFrame();
+  if (frame.revealed === frame.count) {
+    if (page === pages.length - 1) return;
+    turn(page + 1, { instant: true });
+    frame = currentBeatFrame();
+  }
+  const start = frame.revealed;
+  frame.revealed = Math.min(frame.count, start + Number($('#regionsPerBeat').value));
+  showBeatFrame(start);
+}
+
+$('#replayFrames').onclick = () => {
+  if (!currentBeatFrame()) return;
+  pages.forEach(([, , spec]) => { spec.beatFrame.revealed = 0; });
+  turn(0);
+  if (!soundtrackUrl) return;
+  soundtrack.currentTime = 0;
+  $('#startAutoFill').click();
+};
+
+const renderBeforeFrames = render;
+render = function() {
+  renderBeforeFrames();
+  $('#replayFrames').disabled = !currentBeatFrame();
+  showBeatFrame();
+};
+
+updateCoverage();
+// Arrange the existing controls without replacing their event handlers.
+const paintPanel = $('#paintPanel');
+const previewColumn = $('.layout').firstElementChild;
+previewColumn.classList.add('preview-column');
+const previewShell = document.createElement('div');
+previewShell.className = 'preview-shell';
+while (previewColumn.firstChild) previewShell.append(previewColumn.firstChild);
+previewColumn.append(previewShell);
+$('.book').nextElementSibling.classList.add('progress-wrap');
+const progressWrap=$('.book').nextElementSibling;
+const navHint=document.createElement('p');
+navHint.className='hint preview-hint';
+navHint.textContent='Drag to paint · use ← and → to move between sheets';
+progressWrap.append(navHint);
+const previewBar = document.createElement('div');
+previewBar.className = 'preview-bar';
+previewBar.innerHTML = '<strong>Live preview</strong><span class="preview-state" id="previewState">Ready when you are</span>';
+previewShell.prepend(previewBar);
+const exportBar = document.createElement('div');
+exportBar.className = 'export-bar';
+exportBar.innerHTML = '<span class="export-label">Make it yours</span><div class="save-actions"></div>';
+exportBar.querySelector('.save-actions').append($('#save'), $('.record-controls'));
+exportBar.querySelector('#save').textContent = '↓ Save SVG';
+previewShell.append(exportBar);
+const controls = document.createElement('aside');
+controls.className = 'controls';
+controls.setAttribute('aria-label', 'Creative controls');
+controls.innerHTML = '<div class="control-tabs" role="tablist" aria-label="Editor mode"><button id="animateTab" role="tab" aria-controls="animatePanel" aria-selected="true">♫ Animate to music</button><button id="paintTab" role="tab" aria-controls="paintPanel" aria-selected="false" tabindex="-1">✎ Paint by hand</button></div><div id="animatePanel" role="tabpanel" aria-labelledby="animateTab"></div>';
+$('.layout').append(controls);
+$('#animatePanel').append(frameControls, soundtrackPanel);
+controls.append(paintPanel);
+paintPanel.setAttribute('role','tabpanel');
+paintPanel.setAttribute('aria-labelledby','paintTab');
+paintPanel.hidden = true;
+const selectEditor = name => {
+  for (const key of ['animate','paint']) {
+    const selected = name === key;
+    $('#'+key+'Tab').setAttribute('aria-selected', String(selected));
+    $('#'+key+'Tab').tabIndex = selected ? 0 : -1;
+    $('#'+key+'Panel').hidden = !selected;
+  }
+};
+for (const name of ['animate','paint']) {
+  const button = $('#'+name+'Tab');
+  button.onclick = () => selectEditor(name);
+  button.onkeydown = event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 'animate' : event.key === 'End' ? 'paint' : name === 'paint' ? 'animate' : 'paint';
+    selectEditor(next);
+    $('#'+next+'Tab').focus();
+  };
+}
+frameControls.querySelector('h3').innerHTML = '<span class="step">01</span> Your artwork';
+frameControls.querySelector('.hint').textContent = 'Add a collection of images. We’ll turn each one into a frame that fills with the beat.';
+soundtrackPanel.querySelector('h3').innerHTML = '<span class="step">02</span> Your soundtrack';
+soundtrackPanel.querySelector('.hint').textContent = 'Add a track and let the rhythm bring your frames to life.';
+function styleUpload(input, title, subtitle, icon) {
+  const label = input.parentElement;
+  const text = document.createElement('span');
+  text.innerHTML = '<span class="upload-icon" aria-hidden="true">'+icon+'</span><br>'+title;
+  const note = document.createElement('small');
+  note.textContent = subtitle;
+  label.replaceChildren(text, note, input);
+}
+styleUpload($('#frameFiles'), 'Choose your images', 'PNG, JPG, WebP · up to 24 images', '＋');
+styleUpload($('#soundFile'), 'Choose a music file', 'WAV, MP3, M4A or MP4', '♫');
+$('#replayFrames').textContent = '↺ Replay frames';
+const soundSettings = document.createElement('details');
+soundSettings.className = 'sound-settings';
+soundSettings.innerHTML = '<summary>Brush sound & musical key</summary>';
+const keyLabel=document.createElement('label');
+keyLabel.className='label';
+keyLabel.setAttribute('for','musicKey');
+keyLabel.textContent='Musical key';
+soundSettings.append(keyLabel,keyControl,$('#music'));
+paintPanel.append(soundSettings);
+$('header .tiny').remove();
+const headerTag = document.createElement('span');
+headerTag.className = 'header-tag';
+headerTag.textContent = 'Creative studio';
+$('header').append(headerTag);
+const addImages = document.createElement('button');
+addImages.className = 'header-action';
+addImages.textContent = '＋ Add images';
+addImages.onclick = () => { selectEditor('animate'); $('#frameFiles').click(); };
+$('header').append(addImages);
+$('.intro').innerHTML = '<div><h1>Every picture has a rhythm.</h1><p>Turn your artwork into a living, music-filled story.</p></div><div class="workflow" aria-label="Workflow"><span><b>1</b> Add artwork</span><span><b>2</b> Add music</span><span><b>3</b> Create & export</span></div>';
+$('footer').innerHTML = '<span>COLOR TALES · MADE TO PLAY</span><span>Your images and music stay in your browser.</span>';
+const emptyPreview = document.createElement('div');
+emptyPreview.className = 'empty-preview';
+emptyPreview.innerHTML = '<div class="empty-art" aria-hidden="true"><div class="art-card back"></div><div class="art-card front"><div class="sun"></div><div class="hill"></div><div class="hill second"></div></div></div><h2>A little art. A little rhythm.</h2><p>Bring your pictures. Add your favorite track.<br>Watch the colors find their way.</p><button type="button">＋ Start with your images</button><p class="formats">PNG · JPG · WEBP</p>';
+emptyPreview.querySelector('button').onclick = addImages.onclick;
+$('.book').append(emptyPreview);
+function syncStudioPreview() {
+  const spec = pages[page][2];
+  const hasArtwork = Boolean(custom || spec?.asset || spec?.vector || spec?.builtin);
+  $('.book').classList.toggle('is-empty', !hasArtwork);
+  emptyPreview.hidden = hasArtwork;
+  $('.progress-wrap').hidden = !hasArtwork;
+  $('.bottom').hidden = !hasArtwork;
+  $('#save').disabled = !hasArtwork;
+  $('#recordColor').disabled = !hasArtwork || recordingStarting;
+  $('.foot').hidden = !hasArtwork;
+  $('#previewState').textContent = !hasArtwork ? 'Ready when you are'
+    : soundtrack.paused ? (spec?.builtin ? 'Starter scene · add your own to replace it' : 'Ready to create')
+    : 'Playing to the beat';
+  $('.badge').textContent = currentBeatFrame() ? '♫ Color follows the beat' : '✧ Drag to paint your story';
+  svg.setAttribute('aria-label', currentBeatFrame() ? 'Beat-reactive artwork preview' : 'Interactive coloring canvas');
+}
+const studioRender = render;
+render = function() { studioRender(); syncStudioPreview(); };
+soundtrack.addEventListener('play', syncStudioPreview);
+soundtrack.addEventListener('pause', syncStudioPreview);
+soundtrack.addEventListener('ended', syncStudioPreview);
+syncStudioPreview();
+
+// A deterministic local calendar selects the daily poster without uploading user media.
+const dailyStories = [
+  { title: 'A little light, a long way.', line: 'Even the smallest glow can guide you home.', scene: 'moon', colors: ['#e5e9ee','#53667b','#c6d1cf','#efd4a0'] },
+  { title: 'Let the day unfold.', line: 'There is a new color waiting around the corner.', scene: 'sun', colors: ['#f5e9d8','#728c67','#b7c5a1','#e7a16e'] },
+  { title: 'Small things are growing.', line: 'Give your quiet dreams a little room.', scene: 'garden', colors: ['#edf0df','#4c7564','#adc493','#de9c81'] },
+  { title: 'A soft place to land.', line: 'The rain has a story. Listen for a while.', scene: 'rain', colors: ['#e5edeb','#5d7e88','#acc2c1','#e7b598'] },
+  { title: 'Follow the gentle current.', line: 'You can move forward at your own pace.', scene: 'boat', colors: ['#f0eadc','#4a7b7a','#a3c6ba','#d99470'] },
+  { title: 'Room for a little wonder.', line: 'Look up. There is more sky than you think.', scene: 'stars', colors: ['#e8e7ef','#63627e','#b7b5cd','#e8c990'] },
+  { title: 'Somewhere, a new beginning.', line: 'One small step is a beautiful place to start.', scene: 'mountains', colors: ['#f0e9df','#638171','#adc1a9','#dba77b'] }
+];
+function dailyStoryForDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'Europe/Belgrade', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(date);
+  const part = type => parts.find(item => item.type === type).value;
+  const key = `${part('year')}-${part('month')}-${part('day')}`;
+  const day = Math.floor(Date.parse(key+'T12:00:00Z') / 86400000);
+  const story = dailyStories[day % dailyStories.length];
+  const label = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Belgrade',day:'numeric',month:'long',year:'numeric'}).format(date);
+  return { ...story, key, label };
+}
+function dailyPosterSvg(story) {
+  const [paper, deep, soft, glow] = story.colors;
+  const region = (index, shapes) => `<g data-beat-region="${index}">${shapes}</g>`;
+  const dot = (x,y,r,color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
+  let motif = '';
+  if (story.scene === 'sun') motif = dot(450,220,76,glow);
+  if (story.scene === 'moon') motif = `<path d="M485 135A83 83 0 1 0 514 279A75 75 0 0 1 485 135Z" fill="${glow}"/>`;
+  if (story.scene === 'garden') motif = `<path d="M450 320V205M450 275Q380 210 365 250Q370 292 450 300M450 255Q512 194 535 229Q529 270 450 278" fill="${deep}" stroke="${deep}" stroke-width="5"/>${dot(450,190,35,glow)}${dot(450,190,12,paper)}`;
+  if (story.scene === 'rain') motif = `<path d="M365 205Q345 160 391 155Q413 113 454 145Q498 119 516 166Q560 170 541 209Z" fill="${deep}"/><path d="M389 235l-10 22M435 232l-10 22M481 235l-10 22M523 232l-10 22" stroke="${glow}" stroke-width="9" stroke-linecap="round"/>`;
+  if (story.scene === 'boat') motif = `<path d="M355 276H542L510 310H391Z" fill="${deep}"/><path d="M446 265V142L369 265Z" fill="${glow}"/><path d="M459 176L515 265H459Z" fill="${paper}"/>`;
+  if (story.scene === 'stars') motif = `<path d="M450 133l18 54 57 1-46 34 17 55-46-33-46 33 17-55-46-34 57-1Z" fill="${glow}"/>${dot(350,179,8,deep)}${dot(550,237,7,deep)}`;
+  if (story.scene === 'mountains') motif = `<path d="M316 305L419 142 525 305Z" fill="${deep}"/><path d="M422 305L505 192 586 305Z" fill="${glow}"/><path d="M392 184L419 142 447 186 427 178 417 189 406 179Z" fill="${paper}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="550" viewBox="0 0 900 550">
+    <title>${story.title}</title><desc>${story.line} Daily story for ${story.label}.</desc>
+    <rect width="900" height="550" fill="${paper}"/>
+    <text x="450" y="51" text-anchor="middle" fill="${deep}" font-family="Arial,sans-serif" font-size="11" letter-spacing="4">COLOR TALES / DAILY STORY</text>
+    ${region(0,`<rect x="264" y="84" width="372" height="278" rx="139" fill="${soft}" opacity=".45"/>`)}
+    ${region(1,`<path d="M275 306Q377 230 454 304T625 303V346H275Z" fill="${soft}"/>`)}
+    ${region(2,motif)}
+    ${region(3,`<path d="M278 329Q374 286 473 325T622 326V348H278Z" fill="${deep}" opacity=".7"/>`)}
+    ${region(4,`${dot(300,167,7,glow)}${dot(597,181,5,deep)}${dot(574,122,6,glow)}`)}
+    ${region(5,`<text x="450" y="412" text-anchor="middle" fill="${deep}" font-family="Georgia,serif" font-size="34">${story.title}</text>`)}
+    ${region(6,`<text x="450" y="446" text-anchor="middle" fill="${deep}" font-family="Arial,sans-serif" font-size="15">${story.line}</text>`)}
+    <text x="450" y="510" text-anchor="middle" fill="${deep}" font-family="Arial,sans-serif" font-size="10" letter-spacing="2">${story.label.toUpperCase()} · A MOMENT TO MAKE YOURS</text>
+  </svg>`;
+}
+const dailyCard = document.createElement('section');
+dailyCard.className = 'daily-card';
+dailyCard.innerHTML = '<div class="daily-heading"><span>✦ TODAY’S STORY</span><time id="dailyDate"></time></div><div id="dailyArt" aria-hidden="true"></div><h3 id="dailyTitle"></h3><p>One small story, a fresh start each day.</p><button id="useDailyStory" type="button">Use today’s poster ↗</button>';
+frameControls.after(dailyCard);
+let lastDailyKey = '';
+function refreshDailyCard() {
+  const story = dailyStoryForDate();
+  if (story.key === lastDailyKey) return;
+  lastDailyKey = story.key;
+  $('#dailyDate').dateTime = story.key;
+  $('#dailyDate').textContent = story.label;
+  $('#dailyTitle').textContent = story.title;
+  $('#dailyArt').innerHTML = dailyPosterSvg(story);
+}
+$('#useDailyStory').onclick = () => {
+  const story = dailyStoryForDate();
+  frameImport++;
+  clearTimeout(slideFadeTimer);
+  drawing = false;
+  current = null;
+  custom = null;
+  customBounds = null;
+  pages = [[story.title,story.line,{bounds:[0,0,900,550],vector:dailyPosterSvg(story),beatFrame:{count:7,revealed:0}}]];
+  states = [[]];
+  page = 0;
+  if (soundtrackUrl) $('#autoColor').checked = true;
+  render();
+  frameStatus.textContent = 'Your daily poster is ready. Add music to reveal it, or Save SVG for the complete poster.';
+  previewColumn.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+};
+refreshDailyCard();
+// Refresh the suggestion on the next visible visit, without replacing an open project.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDailyCard(); });
+setInterval(refreshDailyCard, 60000);
+
+const regionLimitControl = document.createElement('div');
+regionLimitControl.className = 'region-limit';
+regionLimitControl.innerHTML = '<label class="auto-option" for="regionLimit">Region limit <input id="regionLimit" type="range" min="1" max="36" value="36"><span class="value" id="regionLimitValue" aria-live="polite">36</span></label><p class="hint">Darkest → lightest. Combine details into fewer animation steps.</p>';
+$('#regionsPerBeat').closest('label').before(regionLimitControl);
+function regionLightness(node) {
+  const fills = [node, ...node.querySelectorAll('[fill]')]
+    .map(element => element.getAttribute('fill'))
+    .filter(fill => fill && fill !== 'none');
+  const luminances = fills.map(fill => {
+    let rgb;
+    if (/^#[0-9a-f]{6}$/i.test(fill)) {
+      rgb = [1, 3, 5].map(offset => parseInt(fill.slice(offset, offset + 2), 16));
+    } else if (/^rgb\(/.test(fill)) {
+      rgb = fill.match(/[\d.]+/g).slice(0, 3).map(Number);
+    } else {
+      return 1;
+    }
+    const linear = rgb.map(value => {
+      const channel = value / 255;
+      return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+    });
+    return linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722;
+  });
+  // Composite poster regions are ranked by their darkest painted element.
+  return luminances.length ? Math.min(...luminances) : 1;
+}
+function limitFrameRegions(spec, maximum) {
+  if (!spec?.beatFrame || !spec.vector) return;
+  if (!spec.originalVector) spec.originalVector = spec.vector;
+  if (spec.appliedRegionLimit === maximum) return;
+  const doc = new DOMParser().parseFromString(spec.originalVector, 'image/svg+xml');
+  const nodes = [...doc.querySelectorAll('[data-beat-region]')];
+  const count = Math.min(maximum, nodes.length);
+  if (!count) return;
+  const revealedFraction = spec.beatFrame.revealed / spec.beatFrame.count;
+  const ordered = nodes.map(node => ({node, lightness: regionLightness(node)}))
+    .sort((a, b) => a.lightness - b.lightness);
+  // Assign reveal steps without moving shapes, preserving the artwork's stacking order.
+  ordered.forEach(({node}, rank) => {
+    node.setAttribute('data-beat-region', Math.floor(rank * count / nodes.length));
+  });
+  spec.vector = new XMLSerializer().serializeToString(doc.documentElement);
+  spec.beatFrame.count = count;
+  spec.beatFrame.revealed = Math.min(count, Math.floor(count * revealedFraction));
+  spec.appliedRegionLimit = maximum;
+}
+const renderBeforeRegionLimit = render;
+render = function() {
+  if (!custom) limitFrameRegions(pages[page][2], Number($('#regionLimit').value));
+  renderBeforeRegionLimit();
+};
+let regionLimitTimer;
+$('#regionLimit').oninput = event => {
+  $('#regionLimitValue').textContent = event.target.value;
+  clearTimeout(regionLimitTimer);
+  regionLimitTimer = setTimeout(() => {
+    if (currentBeatFrame()) render();
+  }, 120);
+};
+
+</script></html>
+
+
