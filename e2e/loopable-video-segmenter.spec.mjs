@@ -194,6 +194,11 @@ try {
       const url = m.location().url || '';
       const text = m.text();
       if (/catalog[^/]*\.json/.test(url) && text.includes('404')) return;
+      // data/twin/* is local state — the twin's counters and its
+      // media manifest. Both are gitignored, so a fresh clone and the
+      // deployed site answer them with a 404, and the page renders its
+      // "not wired yet" state by design. Same filter as twin-os.spec.mjs.
+      if (/data\/twin\//.test(url) && text.includes('404')) return;
       twinErrors.push('console.error: ' + text + ' (' + url + ')');
     }
   });
