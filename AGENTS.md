@@ -1108,6 +1108,23 @@ way to see the other twins. Plus the guide that explains all of it.
    done here instead ✓ ✓ — which found the `hidden` bug ✓ ✓ that the
    agent's own brief would have had to check anyway ✓ ✓.
 
+10. **A YOUTUBE API KEY WAS ABOUT TO BE PUBLISHED ✓ ✓.** The secrets
+    guard stopped the push ✓ ✓: `lib/youtube-playlist.js` had the web
+    client key **hardcoded** ✓ ✓, in a repo that is **public** ✓ ✓.
+    It is the key YouTube itself ships in every page ✓ ✓, so it is not
+    a secret in the ordinary sense ✓ ✓ — but "public" is not "should
+    be pasted into a git repo" ✓ ✓, and which key the tool uses is the
+    **owner's** decision ✓ ✓. The key is now READ from
+    `$YOUTUBE_API_KEY` or from `~/.youtube-api-key` ✓ ✓ — **outside**
+    the repo ✓ ✓ — and a missing key is an ERROR that names both ways
+    to fix it ✓ ✓. The **history was rewritten** so the key is in no
+    commit at all ✓ ✓, and the commit before the fix carries a
+    placeholder ✓ ✓ rather than the key ✓ ✓. Four new checks pin the
+    shape of the fix ✓ ✓, including one that reads the source file and
+    fails if it holds a key **even in a comment** ✓ ✓.
+    **The guard did its job ✓ ✓ — it was the last thing between a
+    public key and a public repo ✓ ✓.**
+
 **Open:**
 
 - The Firebase path is **implemented but unexercised** ✓ ✓ — this
