@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+    <!-- Design tokens live in the skin, not in this page. See DESIGN.md. -->
+    <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
+    <link rel="stylesheet" href="../assets/swarm.css">
+    <script src="../lib/skin.js"></script>
+    <script src="../lib/theme.js" data-theme-key="swarm-theme"></script>
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>The Swarm — digital_twin</title>
+  <meta name="description" content="The twin's swarm: which workers are alive, what work is queued, who holds each lease, which model providers are answering, and what the machine is spending." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,4 28,11 28,21 16,28 4,21 4,11' fill='none' stroke='%23c97b3f' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23c97b3f'/%3E%3C/svg%3E" />
+
+  <script>
+    // Theme bootstrap - applied before first paint to prevent flash
+    (function () {
+      try {
+        var saved = localStorage.getItem('swarm-theme');
+        var pref = saved || 'system';
+        var resolved = pref === 'system'
+          ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : pref;
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.classList.add('js');
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    /* The identity card: the QR is the way in, so it leads. */
+    .identity {
+      display: flex;
+      gap: var(--space-5);
+      align-items: flex-start;
+    }
+
+    .identity .qr {
+      flex: 0 0 auto;
+      width: 132px;
+      height: 132px;
+      padding: var(--space-2);
+      background: var(--bg-primary);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+    }
+
+    .identity .qr img { width: 100%; height: 100%; display: block; }
+
+    .identity h1 {
+      font-family: var(--font-display);
+      font-size: var(--fs-2xl);
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: var(--space-2);
+    }
+
+    .identity .url {
+      display: block;
+      margin-top: var(--space-3);
+      padding: var(--space-2) var(--space-3);
+      background: var(--bg-soft);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius-sm);
+      font-size: var(--fs-xs);
+      color: var(--ink-muted);
+      word-break: break-all;
+    }
+
+    /* The verdict — the one number the owner needs at a glance. */
+    .verdict {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-4);
+    }
+
+    .verdict .swarm-pill { font-size: var(--fs-sm); padding: var(--space-1) var(--space-4); }
+
+    .verdict .reasons {
+      flex: 1;
+      min-width: 200px;
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+    }
+
+    .verdict .reasons li { margin-left: var(--space-4); }
+    .verdict .reasons { margin-left: 0; padding-left: var(--space-4); }
+
+    /* The agents of this machine, with their cost. */
+    .agents-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-2);
+    }
+
+    .agent {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-2) var(--space-3);
+      background: var(--surface2);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius-md);
+      font-size: var(--fs-sm);
+    }
+
+    .agent .name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .agent .cost {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: var(--fs-xs);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .agent.hot { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+    .agent.hot .cost { color: var(--accent-3-text); }
+
+    /* The heavy things. */
+    .heavy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .heavy .cmd {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      .identity { flex-direction: column-reverse; align-items: flex-start; }
+      .identity h1 { font-size: var(--fs-xl); }
+      .identity .qr { width: 108px; height: 108px; }
+    }
+  </style>
+</head>
+<body class="swarm">
+
+  <header class="swarm-bar">
+    <div class="swarm-brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <polygon points="16,4 28,11 28,21 16,28 4,21 4,11" fill="none" stroke="var(--primary)" stroke-width="2"/>
+        <circle cx="16" cy="16" r="3" fill="var(--primary)"/>
+      </svg>
+      <span>The Swarm</span>
+    </div>
+    <div class="spacer"></div>
+    <a class="swarm-small swarm-muted" href="twin-network.html">Network</a>
+    <a class="swarm-small swarm-muted" href="twin-playbook.html">Playbook</a>
+    <div class="swarm-theme theme-btns" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="light">Light</button>
+      <button type="button" data-theme-set="dark">Dark</button>
+      <button type="button" data-theme-set="system">Auto</button>
+    </div>
+  </header>
+
+  <main class="swarm-main">
+
+    <!-- the gate: no key, or a wrong one -->
+    <section class="swarm-card hidden" id="gate">
+      <h1 id="gate-title" style="font-family: var(--font-display); font-weight: 400; font-size: var(--fs-xl);">This swarm is locked</h1>
+      <p class="swarm-lede" id="gate-text" style="margin-top: var(--space-3);">The swarm key is missing or wrong. The dashboard asks for it as a
+        <code>?key=</code> in the address — scan the twin's QR, or paste the key from
+        <code>data/twin/swarm-key</code>.</p>
+    </section>
+
+    <div id="body" class="hidden">
+
+      <!-- identity -->
+      <section class="swarm-card identity">
+        <div class="qr">
+          <img id="qr" alt="QR code that opens this twin on another device" />
+        </div>
+        <div>
+          <h1>The Swarm</h1>
+          <p class="swarm-muted swarm-small">This twin, on this machine.</p>
+          <span class="url mono" id="instance-url">—</span>
+          <div class="swarm-tiny swarm-muted" id="instance-id" style="margin-top: var(--space-2);">—</div>
+        </div>
+      </section>
+
+      <!-- the swarm -->
+      <section class="swarm-card">
+        <div class="swarm-row">
+          <h2>The swarm</h2>
+          <button class="swarm-btn" id="toggle" type="button">Pause the swarm</button>
+        </div>
+        <div class="swarm-tiles" id="tiles">
+          <div class="swarm-tile hot"><span class="n" data-tile="open">—</span><span class="k">open</span></div>
+          <div class="swarm-tile"><span class="n" data-tile="inProgress">—</span><span class="k">in progress</span></div>
+          <div class="swarm-tile"><span class="n" data-tile="blocked">—</span><span class="k">blocked</span></div>
+          <div class="swarm-tile done"><span class="n" data-tile="done">—</span><span class="k">done</span></div>
+          <div class="swarm-tile bad"><span class="n" data-tile="failed">—</span><span class="k">failed</span></div>
+        </div>
+        <div class="swarm-row" style="margin: var(--space-4) 0 0;">
+          <span class="swarm-pill" id="swarm-pill"><span class="dot"></span><span id="swarm-pill-text">connecting…</span></span>
+          <span class="swarm-tiny swarm-muted" id="updated">—</span>
+        </div>
+      </section>
+
+      <!-- the machine -->
+      <section class="swarm-card">
+        <h2>The machine</h2>
+        <div class="verdict">
+          <span class="swarm-pill" id="resource-pill"><span class="dot"></span><span id="resource-verdict">measuring…</span></span>
+          <ul class="reasons" id="resource-reasons"></ul>
+        </div>
+        <div class="swarm-facts" id="resource-facts"></div>
+        <div class="agents-grid" id="resource-agents" style="margin-top: var(--space-4);"></div>
+        <div id="resource-heavy-wrap" class="hidden" style="margin-top: var(--space-4);">
+          <h3 style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: var(--space-2);">Heavy right now</h3>
+          <div class="heavy" id="resource-heavy"></div>
+        </div>
+      </section>
+
+      <!-- workers -->
+      <section class="swarm-card">
+        <h2>Workers</h2>
+        <div class="swarm-list" id="workers"></div>
+      </section>
+
+      <!-- the queue -->
+      <section class="swarm-card">
+        <h2>The queue</h2>
+        <div class="swarm-list" id="handoffs"></div>
+      </section>
+
+      <!-- the fleet -->
+      <section class="swarm-card">
+        <h2>The fleet</h2>
+        <div class="swarm-list" id="agents"></div>
+      </section>
+
+      <!-- providers -->
+      <section class="swarm-card">
+        <div class="swarm-row">
+          <h2>Providers</h2>
+          <button class="swarm-btn ghost" id="probe" type="button">Probe them</button>
+        </div>
+        <div class="swarm-list" id="providers"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // The key: the phone arrives with it in its URL (that is what the QR
+    // encodes). Every GET may carry it in the query; every WRITE must
+    // carry it in the header, so it is read once here and then sent as a
+    // header for everything, mutating or not.
+    var PARAMS = new URLSearchParams(location.search);
+    var KEY = (PARAMS.get('key') || '').trim();
+    var POLL_MS = 5000;
+
+    // Whether the swarm is paused, as the swarm last reported it.
+    var swarmPaused = false;
+
+    function $(id) { return document.getElementById(id); }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function ago(iso) {
+      if (!iso) return 'never';
+      var ms = Date.now() - Date.parse(iso);
+      if (!isFinite(ms) || ms < 0) return 'just now';
+      var s = Math.floor(ms / 1000);
+      if (s < 60) return s + 's ago';
+      var m = Math.floor(s / 60);
+      if (m < 60) return m + 'm ago';
+      var h = Math.floor(m / 60);
+      if (h < 24) return h + 'h ago';
+      return Math.floor(h / 24) + 'd ago';
+    }
+
+    function bytes(n) {
+      if (n == null) return '—';
+      if (n < 1024) return n + 'B';
+      if (n < 1024 * 1024) return Math.round(n / 1024) + 'KB';
+      return (n / (1024 * 1024)).toFixed(1) + 'MB';
+    }
+
+    /** One request. The key goes in the header, always. */
+    function api(path, options) {
+      var opts = options || {};
+      var headers = { 'x-twin-key': KEY };
+      if (opts.body) headers['content-type'] = 'application/json';
+      return fetch(path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+          return { ok: res.ok, status: res.status, data: data, text: text };
+        });
+      });
+    }
+
+    function gate(title, text) {
+      $('gate-title').textContent = title;
+      if (text) $('gate-text').innerHTML = text;
+      $('gate').classList.remove('hidden');
+      $('body').classList.add('hidden');
+    }
+
+    // -------------------------------------------------------------------
+    // the swarm
+    // -------------------------------------------------------------------
+    function renderSwarm(swarm) {
+      var q = swarm.queue || {};
+      var keys = ['open', 'inProgress', 'blocked', 'done', 'failed'];
+      keys.forEach(function (k) {
+        var el = document.querySelector('[data-tile="' + k + '"]');
+        if (el) el.textContent = q[k] == null ? '—' : q[k];
+      });
+
+      // The real state, kept. The button used to work out what to do by
+      // reading its OWN LABEL — "Resume the swarm" meant "resume it".
+      // That is a guess about the world made from a piece of type on the
+      // screen, and it is wrong whenever the label is a poll out of
+      // date. The state comes from the swarm, which is the only thing
+      // that knows.
+      swarmPaused = Boolean(swarm.paused);
+
+      var pill = $('swarm-pill');
+      var text = $('swarm-pill-text');
+      pill.className = 'swarm-pill ' + (swarmPaused ? 'paused' : 'live');
+      text.textContent = swarmPaused ? 'PAUSED' : 'LIVE';
+
+      $('toggle').textContent = swarmPaused ? 'Resume the swarm' : 'Pause the swarm';
+      $('updated').textContent = 'measured ' + ago(swarm.generatedAt);
+    }
+
+    function renderWorkers(swarm) {
+      var host = $('workers');
+      if (!swarm.workersAvailable) {
+        host.innerHTML = '<div class="swarm-empty">The workers could not be read — unknown, '
+          + 'which is not the same as none.</div>';
+        return;
+      }
+      if (!swarm.workers.length) {
+        host.innerHTML = '<div class="swarm-empty">No worker has checked in yet. The agent '
+          + 'runner writes a heartbeat every 20 seconds.</div>';
+        return;
+      }
+      host.innerHTML = swarm.workers.map(function (w) {
+        var dead = w.stale;
+        var cls = dead ? 'dead' : 'live';
+        var label = dead ? 'STALE' : String(w.status || 'up').toUpperCase();
+        return '<div class="swarm-item">'
+          + '<span class="swarm-pill ' + cls + '"><span class="dot"></span>' + esc(label) + '</span>'
+          + '<span class="body">'
+          + '<span class="label">' + esc(w.label || w.id) + '</span>'
+          + '<span class="meta">pid ' + esc(w.pid) + ' · last seen ' + esc(ago(w.since)) + '</span>'
+          + '</span></div>';
+      }).join('');
+    }
+
+    function renderHandoffs(list) {
+      var host = $('handoffs');
+      if (!list.length) {
+        host.innerHTML = '<div class="swarm-empty">The queue is empty. Nothing is waiting '
+          + 'on anybody.</div>';
+        return;
+      }
+      host.innerHTML = list.map(function (h) {
+        var cls = h.status === 'done' ? 'live'
+          : h.status === 'failed' ? 'dead'
+          : h.status === 'blocked' ? 'paused'
+          : h.status === 'in-progress' ? 'live' : 'unknown';
+        var meta = h.owner ? 'owned by ' + h.owner : 'unassigned';
+        if (h.lease && h.lease.holder) meta = 'held by ' + h.lease.holder;
+        if (h.evidence && h.evidence.length) meta += ' · ' + h.evidence.length + ' piece(s) of evidence';
+        return '<div class="swarm-item">'
+          + '<span class="swarm-pill ' + cls + '">' + esc(h.status) + '</span>'
+          + '<span class="body">'
+          + '<span class="label">' + esc(h.goal) + '</span>'
+          + '<span class="meta">' + esc(meta) + ' · ' + esc(ago(h.updatedAt)) + '</span>'
+          + '</span></div>';
+      }).join('');
+    }
+
+    function renderFleet(fleet) {
+      var host = $('agents');
+      if (!fleet.available) {
+        host.innerHTML = '<div class="swarm-empty">launchd could not be read — the fleet '
+          + 'is unknown, not empty.</div>';
+        return;
+      }
+      host.innerHTML = fleet.agents.map(function (a) {
+        var cls = a.status === 'running' ? 'live' : a.status === 'stopped' ? 'paused' : 'unknown';
+        return '<div class="swarm-item">'
+          + '<span class="swarm-pill ' + cls + '"><span class="dot"></span>' + esc(a.status) + '</span>'
+          + '<span class="body">'
+          + '<span class="label mono swarm-tiny">' + esc(a.label) + '</span>'
+          + '<span class="meta">' + esc(a.kind) + (a.pid ? ' · pid ' + esc(a.pid) : '') + '</span>'
+          + '</span></div>';
+      }).join('');
+    }
+
+    function renderProviders(providers) {
+      var host = $('providers');
+      if (!providers.length) {
+        host.innerHTML = '<div class="swarm-empty">No provider is configured on this twin.</div>';
+        return;
+      }
+      host.innerHTML = providers.map(function (p) {
+        var cls = p.status === 'ok' ? 'live'
+          : p.status === 'error' ? 'dead'
+          : p.status === 'unknown' ? 'unknown' : 'paused';
+        var meta = p.kind + (p.local ? ' · local' : '');
+        if (p.latencyMs != null) meta += ' · ' + p.latencyMs + 'ms';
+        if (p.model) meta += ' · ' + p.model;
+        if (p.error) meta += ' · ' + p.error;
+        return '<div class="swarm-item">'
+          + '<span class="swarm-pill ' + cls + '">' + esc(p.status) + '</span>'
+          + '<span class="body">'
+          + '<span class="label">' + esc(p.title) + '</span>'
+          + '<span class="meta">' + esc(meta) + '</span>'
+          + '</span></div>';
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------
+    // the machine
+    // -------------------------------------------------------------------
+    function renderResources(report) {
+      if (!report) return;
+      var verdict = report.verdict || { level: 'unknown', reasons: [] };
+      var pill = $('resource-pill');
+      pill.className = 'swarm-pill ' + (verdict.level === 'critical' ? 'dead'
+        : verdict.level === 'busy' ? 'paused' : 'live');
+      $('resource-verdict').textContent = String(verdict.level || 'unknown').toUpperCase();
+
+      var reasons = verdict.reasons || [];
+      $('resource-reasons').innerHTML = reasons.length
+        ? reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('')
+        : '';
+
+      var system = report.system || {};
+      var facts = [];
+      function fact(k, v, num) {
+        facts.push('<span class="swarm-fact"><span class="k">' + esc(k) + '</span>'
+          + '<span class="v' + (num ? ' num' : '') + '">' + esc(v) + '</span></span>');
+      }
+      // An unreadable number is UNKNOWN, not zero.
+      fact('cores', system.cpus != null ? system.cpus : 'unknown');
+      fact('load / core', system.loadPerCpu != null ? system.loadPerCpu : 'unknown', true);
+      fact('memory free', system.memoryFreeMb != null ? system.memoryFreeMb + 'MB' : 'unknown', true);
+      fact('memory used', system.memoryUsedMb != null ? system.memoryUsedMb + 'MB' : 'unknown', true);
+      fact('pressure', system.memoryPressure != null ? system.memoryPressure + '%' : 'unknown', true);
+      fact('measured', report.measuredAt ? ago(report.measuredAt) : 'never');
+      $('resource-facts').innerHTML = facts.join('');
+
+      // The twin's own agents, with what each one costs.
+      var agents = (report.agents && report.agents.agents) || [];
+      var limit = (report.limits && report.limits.warnProcessCpu) || 80;
+      var agentHtml = agents.map(function (a) {
+        var hot = (a.cpuPercent || 0) > limit;
+        var name = a.label.replace('com.kaidjuric.digital-twin.', '');
+        var cost = a.alive
+          ? (a.cpuPercent != null ? a.cpuPercent + '%' : '—') + ' · ' + bytes(a.rssBytes)
+          : 'not running';
+        return '<div class="agent' + (hot ? ' hot' : '') + '">'
+          + '<span class="swarm-pill ' + (a.alive ? 'live' : 'unknown') + '"><span class="dot"></span></span>'
+          + '<span class="name">' + esc(name) + '</span>'
+          + '<span class="cost">' + esc(cost) + '</span>'
+          + '</div>';
+      }).join('');
+      if (agentHtml) {
+        $('resource-agents').innerHTML = agentHtml;
+      } else {
+        $('resource-agents').innerHTML = '';
+      }
+
+      var heavy = (report.heavy && report.heavy.tasks) || [];
+      $('resource-heavy-wrap').classList.toggle('hidden', !heavy.length);
+      $('resource-heavy').innerHTML = heavy.map(function (t) {
+        return '<div class="swarm-item"><span class="swarm-pill paused">'
+          + esc(t.cpuPercent != null ? t.cpuPercent + '%' : '—') + '</span>'
+          + '<span class="body"><span class="cmd">' + esc(t.command) + '</span>'
+          + '<span class="meta">pid ' + esc(t.pid) + ' · ' + esc(bytes(t.rssBytes)) + '</span>'
+          + '</span></div>';
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------
+    // the poll
+    // -------------------------------------------------------------------
+    function refresh() {
+      return Promise.all([
+        api('/api/swarm'),
+        api('/api/handoffs'),
+        api('/api/agents'),
+        api('/api/providers'),
+        api('/api/resources'),
+      ]).then(function (results) {
+        var swarm = results[0];
+        if (!swarm.ok) {
+          var msg = (swarm.data && swarm.data.error) || swarm.text || ('HTTP ' + swarm.status);
+          if (swarm.status === 401 || swarm.status === 503) {
+            gate('This swarm is locked', esc(msg));
+          } else {
+            gate('The swarm could not be reached', esc(msg));
+          }
+          return;
+        }
+        $('gate').classList.add('hidden');
+        $('body').classList.remove('hidden');
+
+        renderSwarm(swarm.data);
+        renderWorkers(swarm.data);
+        if (results[1].ok && results[1].data) renderHandoffs(results[1].data.handoffs || []);
+        if (results[2].ok && results[2].data) renderFleet(results[2].data);
+        if (results[3].ok && results[3].data) renderProviders(results[3].data.providers || []);
+        if (results[4].ok && results[4].data) renderResources(results[4].data);
+      }).catch(function (err) {
+        gate('The swarm could not be reached', esc(err && err.message ? err.message : String(err)));
+      });
+    }
+
+    // -------------------------------------------------------------------
+    // the instance: identity and QR
+    // -------------------------------------------------------------------
+    function loadInstance() {
+      return api('/api/instance').then(function (res) {
+        if (!res.ok || !res.data) return;
+        $('instance-url').textContent = res.data.url || '—';
+        $('instance-id').textContent = (res.data.id || '') + ' · ' + (res.data.host || '');
+        $('qr').src = '/api/qr.svg?key=' + encodeURIComponent(KEY);
+      });
+    }
+
+    // -------------------------------------------------------------------
+    // writing: pause and resume
+    // -------------------------------------------------------------------
+    function toggleSwarm() {
+      var btn = $('toggle');
+      var path = swarmPaused ? '/api/swarm/resume' : '/api/swarm/pause';
+      btn.disabled = true;
+      api(path, { method: 'POST', body: { by: 'dashboard' } }).then(function (res) {
+        btn.disabled = false;
+        if (!res.ok) {
+          var msg = (res.data && res.data.error) || res.text || ('HTTP ' + res.status);
+          gate('The swarm did not take the order', esc(msg));
+          return;
+        }
+        refresh();
+      }).catch(function () { btn.disabled = false; });
+    }
+
+    // -------------------------------------------------------------------
+    // providers: probe them for real
+    // -------------------------------------------------------------------
+    function probeProviders() {
+      var btn = $('probe');
+      btn.disabled = true;
+      btn.textContent = 'probing…';
+      api('/api/providers/probe', { method: 'POST', body: {} }).then(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Probe them';
+        if (res.ok && res.data && res.data.providers) renderProviders(res.data.providers);
+      }).catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'Probe them';
+      });
+    }
+
+    // -------------------------------------------------------------------
+    // theme
+    // -------------------------------------------------------------------
+    function paintThemeButtons() {
+      var pref = window.DTTheme ? window.DTTheme.pref : 'system';
+      Array.prototype.forEach.call(
+        document.querySelectorAll('[data-theme-set]'),
+        function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === pref ? 'true' : 'false');
+        }
+      );
+    }
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-theme-set]'),
+      function (b) {
+        b.addEventListener('click', function () {
+          if (window.DTTheme) window.DTTheme.set(b.getAttribute('data-theme-set'));
+          paintThemeButtons();
+        });
+      }
+    );
+
+    if (window.DTTheme) window.DTTheme.set(window.DTTheme.pref || 'system');
+    paintThemeButtons();
+
+    // -------------------------------------------------------------------
+    // boot
+    // -------------------------------------------------------------------
+    $('toggle').addEventListener('click', toggleSwarm);
+    $('probe').addEventListener('click', probeProviders);
+
+    if (!KEY) {
+      gate('This swarm is locked',
+        'The address has no <code>?key=</code> in it. The swarm key lives in '
+        + '<code>data/twin/swarm-key</code> on the machine running the twin.');
+    } else {
+      loadInstance();
+      refresh();
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) refresh();
+      });
+      setInterval(function () {
+        if (!document.hidden) refresh();
+      }, POLL_MS);
+    }
+  })();
+  </script>
+</body>
+</html>
