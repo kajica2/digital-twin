@@ -34,6 +34,15 @@
             "poster": "lib/x-poster.js",
             "dryRunPoster": false,
             "_note_dryRunPoster": "true = the worker runs the X poster with --dry-run: it reads the package, reports the caption it would post, and stops. Nothing is published and no browser is opened — the same shape as the Instagram poster's dry run."
+        },
+        "youtube": {
+            "enabled": false,
+            "_note_enabled": "false = nothing is uploaded to YouTube, even when the item opts in. Uploading to a channel is the thing this repo is most careful about: a video on a public channel is public, and the owner decides when that starts. It takes a deliberate edit to arm it.",
+            "poster": "lib/yt-poster.js",
+            "dryRunPoster": false,
+            "_note_dryRunPoster": "true = the worker runs the YouTube poster with --dry-run: it reads the package, reports the title, description, tags and visibility it WOULD upload, and stops. No browser is opened and nothing is uploaded.",
+            "visibility": "unlisted",
+            "_note_visibility": "unlisted = the video is reachable by its link but not listed in the channel. That is the safe first setting: the owner can watch it, decide on the title, and change the visibility later without re-uploading."
         }
     },
     "tags": {

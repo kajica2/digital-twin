@@ -220,3 +220,4 @@ series together. Search on the date or the title.
 | 2026-12 | sprint 0.132 (a Christmas show setlist - and the fact that iReal has no Christmas repertoire) | 0.132 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.133 (the Treblo bulk downloader - a Chrome extension, ported into the twin) | 0.133 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.134 (the first Gumroad product - TYPE : LOUD, ready to publish) | 0.134 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.135 (the wip landing + the YouTube fleet quarantine - 18 mods, 3 deletions, gitignore my-video/ + yt fleet) | 0.135 | `docs/sprints/2026-12.md` |

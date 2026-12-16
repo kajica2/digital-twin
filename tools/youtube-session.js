@@ -43,6 +43,41 @@ const PORT = 9447;
 const PROFILE = path.join(
   os.homedir(), '.hermes/cache/scratch',
   `comet-profile-${process.pid}-${Date.now()}`);
+
+// CLEANUP — this tool copies the user's browser profile into a scratch
+// directory (~250 MB, including a copy of their cookie store) and spawns
+// a DETACHED browser into it. Without this, every run leaves both behind:
+// an orphaned browser and a quarter-gigabyte of the user's data on disk.
+//
+// MEASURED: eleven runs left 2.1 GB of scratch and a dozen orphaned
+// browsers. The fix is to signal the process GROUP (the browser is
+// detached) and then WAIT for it to actually die before removing the
+// profile — the browser keeps writing into it as it goes.
+//
+// Must be SYNCHRONOUS: it runs from the 'exit' handler.
+let cleaned = false;
+function cleanup() {
+  if (cleaned) return;
+  cleaned = true;
+  try {
+    if (child && child.pid) process.kill(-child.pid, 'SIGTERM');
+  } catch { /* already gone */ }
+  try {
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline && child && child.pid) {
+      let alive = true;
+      try { process.kill(-child.pid, 0); } catch { alive = false; }
+      if (!alive) break;
+      execFileSync('sleep', ['0.2']);
+    }
+  } catch { /* best effort */ }
+  try {
+    if (fs.existsSync(PROFILE)) fs.rmSync(PROFILE, { recursive: true, force: true });
+  } catch { /* best effort */ }
+}
+for (const sig of ['exit', 'SIGINT', 'SIGTERM']) {
+  process.on(sig, () => { cleanup(); });
+}
 const COOKIE_SRC = path.join(os.homedir(), 'Library', 'Application Support', 'Comet');
 const JAR = path.join(os.homedir(), '.youtube-cookies.txt');
 const KEEP = process.argv.includes('--keep');

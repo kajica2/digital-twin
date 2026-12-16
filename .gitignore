@@ -165,6 +165,21 @@ social-inbox/*
 # metadata ARE tracked; the media is not.
 youtube-inbox/uploaded/
 
+# Operator-side YouTube capture fleet (lib/yt-poster.js, lib/yt-traction.js
+# and friends, plus the tools/yt-* and tools/youtube-* capture scripts).
+# The tracked lib/youtube-poster.js + lib/youtube-batch.js upstream of it
+# are NOT covered by this filter; these yt-* shells are operator scratch
+# while we iterate on the capture path.
+lib/yt-*.js
+tools/yt-*.js
+tools/youtube-*.js
+
+# Operator-side Remotion harness sandbox (my-video/ - the operator's local
+# project extracted from the Remotion best-practices skill, ~35k files).
+# gitignored so a future `git add -A` does not pull it in. Drop or ship the
+# directory on its own merits; do not raise a public-read alarm about it.
+my-video/
+
 # Logs — the whole directory, not a list of suffixes. `logs/*.log` left a
 # `.tmp`/`.txt`/`.json` in there un-ignored, which is one `git add -A` away
 # from publishing whatever a watcher happened to write (leak-guard:

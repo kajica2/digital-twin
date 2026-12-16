@@ -185,6 +185,15 @@ async function main() {
             if (/catalog[^/]*\.json/.test(url) && text.includes('404')) return;
             // data/flux/* are gitignored generated assets, not deployed.
             if (/data\/flux\//.test(url) && text.includes('404')) return;
+            // data/twin/* is local state — the counters the Twin panel
+            // reads, and the media shelf's manifest. Both are gitignored
+            // (tools/twin-state.py writes them by MEASURING the machine),
+            // so a deployed page legitimately 404s on them and the panels
+            // show their "not wired yet" state. The twin-os spec has the
+            // same exemption; this page fetches them too, so it needs it
+            // as well — without it the deployed run fails its own
+            // 0-console-error contract.
+            if (/data\/twin\//.test(url) && text.includes('404')) return;
             // Some script tags reference gitignored paths (fallback behavior).
             if (text.includes('404') && text.includes('script')) return;
             consoleErrors.push(`console.error: ${text} (${url})`);
@@ -365,22 +374,52 @@ async function main() {
     const isVisible = (p, sel) => p.$eval(sel,
       el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length));
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    // The corpus filter is DEBOUNCED in the page: the input event
+    // schedules a re-render 80ms later. A fixed 200ms wait was enough
+    // against the local server and NOT enough against the deployed site,
+    // where the render can land later — so the spec read the PREVIOUS
+    // render and failed on a row count that was simply late.
+    //
+    // MEASURED: the same spec against the same deployed build failed
+    // "tempo min narrows to 2 rows (got 4)" on one run and passed on the
+    // next, and failed on a DIFFERENT pair of assertions on a third. The
+    // code was never wrong; the READ was early.
+    //
+    // So: wait for the DOM to SETTLE — the rendered row count stops
+    // changing — rather than for a fixed number of milliseconds.
+    const waitForCorpusSettled = async (timeoutMs = 5000) => {
+      const started = Date.now();
+      let last = -1, stable = 0;
+      while (Date.now() - started < timeoutMs) {
+        const n = await page.$$eval('[data-jz-groups] .song-row', els => els.length);
+        if (n === last) {
+          stable += 1;
+          // Two consecutive identical reads = the render has landed.
+          if (stable >= 2) return n;
+        } else {
+          stable = 0;
+          last = n;
+        }
+        await wait(60);
+      }
+      return last;
+    };
     const setTempo = async (sel, value) => {
       await page.$eval(sel, (el, v) => {
         el.value = v;
         el.dispatchEvent(new Event('input', { bubbles: true }));
       }, value);
-      await wait(200);
+      await waitForCorpusSettled();
     };
     const setSelect = async (sel, value) => {
       await page.select(sel, value);
-      await wait(200);
+      await waitForCorpusSettled();
     };
     const typeIn = async (sel, text) => {
       await page.click(sel, { clickCount: 3 });
       await page.keyboard.press('Backspace');
       await page.type(sel, text);
-      await wait(200);
+      await waitForCorpusSettled();
     };
 
     if (!jzCatalogHidden) {

@@ -1,5 +1,6 @@
 import puppeteer from 'puppeteer';
 import fs from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,9 +39,33 @@ function check(name, ok, detail = '') {
 const readToken = (page, name) =>
   page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 
+// Chrome resolution, matching the other specs: the CHROME_PATH override
+// first, then the system Chrome, then puppeteer's bundled Chrome for
+// Testing.
+//
+// WHY: this spec had only the CHROME_PATH override and no fallback, so
+// `npm run e2e:live` failed on a machine that HAS Chrome — it asked
+// puppeteer for its bundled build, which is not installed here, and the
+// error ("Could not find Chrome (ver. 131.0.6778.204)") looked like a
+// missing browser rather than a missing FALLBACK.
+function findChrome() {
+  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+  const sys = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  if (existsSync(sys)) return sys;
+  const cache = path.join(process.env.HOME || '', '.cache', 'puppeteer', 'chrome');
+  if (existsSync(cache)) {
+    for (const d of readdirSync(cache)) {
+      const exe = path.join(cache, d, 'chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing');
+      if (existsSync(exe)) return exe;
+    }
+  }
+  return null;
+}
+
+const chrome = findChrome();
 const browser = await puppeteer.launch({
   headless: 'new',
-  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
+  ...(chrome ? { executablePath: chrome } : {}),
   args: ['--no-sandbox', '--disable-gpu', '--hide-scrollbars'],
 });
 

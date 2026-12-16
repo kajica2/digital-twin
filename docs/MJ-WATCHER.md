@@ -214,6 +214,69 @@ the Imagine page, confirms the prompt bar exists, and reports how many
 prompts are queued — **without submitting anything**. It costs no
 generations, so run it whenever you suspect the session has lapsed.
 
+### 1b. When the jar is stale: re-export it from the live browser
+
+A jar can stop being accepted while its token still looks unexpired, and
+the refresh exchange can be refused outright:
+
+```
+[mj-web] midjourney.com rejected the session — refreshing it
+[mj-web] the session could not be refreshed — the refresh exchange was refused (HTTP 400):
+  { "error": { "code": 400, "message": "TOKEN_EXPIRED" } } }
+```
+
+That is a **dead jar**, not a broken tool. The fix is a fresh export — and
+the user's own browser usually still holds a live one, so there is no need
+to sign in again.
+
+`~/bin/mj-comet-cookies.py` exports the live Comet profile's Midjourney
+cookies, decrypted, as a Netscape jar:
+
+```bash
+PY=$(dirname $(readlink -f $(which yt-dlp)))/python3
+"$PY" ~/bin/mj-comet-cookies.py ~/.midjourney-cookies.txt
+```
+
+It borrows yt-dlp's Chromium-family cookie decryption (the same 'v10'
+AES-CBC scheme and the 'Comet Safe Storage' keychain entry) rather than
+reimplementing the keychain dance. The jar it writes carries the
+`__Host-Midjourney.AuthUserTokenV3_i` / `_r` pair plus `cf_clearance`.
+
+**MEASURED 2026-12-05:** the stale jar's id token had expired and its
+refresh token was refused with `TOKEN_EXPIRED`; the live Comet still held
+auth cookies expiring January 2027. Re-exporting fixed it, and
+`--preflight` went green with zero generations spent.
+
+**Preflight first, always.** It is free, and it distinguishes "the jar is
+dead" from "the prompt was refused" in one command.
+
+### 1c. A source job used as a reference anchor
+
+A prompt can carry an existing Midjourney frame as its reference. The
+anchor is the cell's **CDN URL**, carried verbatim in the prompt's flags:
+
+```
+--sref https://cdn.midjourney.com/<jobId>/0_3.webp --sw 300   # style
+--edit https://cdn.midjourney.com/<jobId>/0_3.webp              # image
+```
+
+**MEASURED 2026-12-05:** that URL answers `200` from a browser **without
+credentials** (`credentials: 'omit'`), so Midjourney's own servers can
+fetch it — the CDN 403s `curl`, which is Cloudflare, not auth. The
+`--edit` path is measured as accepted on this account; `--cref` is
+measured as REFUSED (sprint 0.93).
+
+Two paths, two purposes: `--sref` carries the **style** (palette,
+material, texture), `--edit` carries the **image** (the exact frame). A
+prompt that wants the frame's look uses `--sref`; one that wants that
+frame transformed uses `--edit`.
+
+**`--defaults ''` when the pack carries its own suffix.** The config's
+master suffix ends with `--edit https://s.mj.run/3Hv2HR2n3Zs` — the
+artist's own identity anchor — and MJ honours the LAST of a duplicated
+flag, so without the override the master's anchor would replace the
+pack's.
+
 ### 2. Run it
 
 ```bash
