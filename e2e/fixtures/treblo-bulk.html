@@ -1,0 +1,152 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Treblo — project (fixture)</title></head>
+<body>
+<div id="app"></div>
+<ol class="treblo-toast-viewport" id="toasts"></ol>
+<script>
+// A Treblo-LIKE project page.
+//
+// It is built by a script the way React builds it, and it reproduces the
+// four structures the ported page-side code depends on:
+//
+//   1. the track rows, whose id lives in the React fiber on the row's
+//      FOURTH ancestor — not in the DOM, and not in the title;
+//   2. the NESTED Generate button — an inert outer wrapper around the real
+//      leaf button, which is what document order hands you first;
+//   3. the status badges that say a track is still generating;
+//   4. the generation form: Radix tabs and switches, and React-controlled
+//      inputs.
+//
+// The page-side code itself arrives in /__exprs.js, generated from
+// lib/treblo-bulk.js, so the fixture never carries a copy of it.
+
+const ID_A = '11111111-1111-4111-8111-111111111111';
+const ID_B = '22222222-2222-4222-8222-222222222222';
+const ID_C = '33333333-3333-4333-8333-333333333333';
+const ID_D = '44444444-4444-4444-8444-444444444444';
+const ID_TWICE = '55555555-5555-4555-8555-555555555555';
+const ID_TWICE_2 = '66666666-6666-4666-8666-666666666666';
+
+const app = document.getElementById('app');
+
+// --- the track list -------------------------------------------------------
+function makeTrack(title, duration, trackId, withUuid) {
+  const item = document.createElement('div');
+  item.className = 'track-item';
+
+  const row = document.createElement('div'); row.className = 'track-row';
+  const cell = document.createElement('div'); cell.className = 'track-cell';
+  const titleBox = document.createElement('div'); titleBox.className = 'track-title';
+  const edit = document.createElement('button');
+  edit.setAttribute('aria-label', 'Edit track title');
+  // An SVG, not text: the title is read from the parent's text, so the
+  // button must not contribute any of its own.
+  edit.innerHTML = '<svg width="12" height="12"><rect width="12" height="12"></rect></svg>';
+  titleBox.appendChild(edit);
+  titleBox.appendChild(document.createTextNode(title));
+  const meta = document.createElement('div'); meta.className = 'track-meta'; meta.textContent = duration;
+  cell.appendChild(titleBox); cell.appendChild(meta);
+  row.appendChild(cell); item.appendChild(row);
+
+  if (trackId) {
+    // The fiber chain: the id is a STRING in memoizedProps, one level
+    // down. That is what the scan looks for — a direct string prop, not
+    // a nested object — because that is how React hands props over.
+    const key = '__reactFiber$fixture';
+    item[key] = {
+      memoizedProps: withUuid ? { trackId: trackId } : { trackId: null },
+      return: { memoizedProps: { label: title }, return: null },
+    };
+  }
+  return item;
+}
+
+const list = document.createElement('div'); list.id = 'track-list';
+list.appendChild(makeTrack('Acknowledgement Ostinato', '2:12', ID_A, true));
+list.appendChild(makeTrack('Underground River Prayer', '3:44', ID_B, true));
+// Two tracks with the SAME title. The upstream scan deduplicated by title,
+// so the second one was silently dropped.
+list.appendChild(makeTrack('Coltrane Dawn', '4:05', ID_TWICE, true));
+list.appendChild(makeTrack('Coltrane Dawn', '4:31', ID_TWICE_2, true));
+// A row whose fiber carries no id — the scan must skip it, not invent one.
+list.appendChild(makeTrack('No Id At All', '1:00', null, false));
+app.appendChild(list);
+
+// --- the Generate button --------------------------------------------------
+const genWrap = document.createElement('div');
+const outer = document.createElement('button'); outer.id = 'gen-outer';
+const real = document.createElement('button'); real.id = 'gen-real';
+real.textContent = 'Generate';
+outer.appendChild(real);
+genWrap.appendChild(outer);
+app.appendChild(genWrap);
+
+// The record of what was clicked, and by what target.
+window.__clicks = [];
+document.addEventListener('click', (e) => { window.__clicks.push(e.target.id || e.target.tagName); }, true);
+
+real.addEventListener('click', () => {
+  const toasts = document.getElementById('toasts');
+  const li = document.createElement('li');
+  li.textContent = window.__failNext ? 'Too many concurrent generations (6/6)' : 'Generating…';
+  toasts.appendChild(li);
+  if (window.__failNext) window.__failNext = false;
+});
+
+// --- the status badges ----------------------------------------------------
+const badges = document.createElement('div'); badges.id = 'badges';
+for (const text of ['Waiting in queue', 'Getting ready', 'Beginning generation', 'Playable (42%)']) {
+  const s = document.createElement('span'); s.textContent = text; badges.appendChild(s);
+}
+app.appendChild(badges);
+
+// --- the generation form --------------------------------------------------
+const form = document.createElement('div');
+form.innerHTML = `
+  <div role="tablist">
+    <button role="tab" id="tab-simple">Simple</button>
+    <button role="tab" id="tab-advanced">Advanced</button>
+  </div>
+  <div role="tabpanel" id="panel-simple">
+    <span id="lbl-instrumental">Instrumental</span>
+    <button role="switch" id="sw-instrumental" aria-labelledby="lbl-instrumental" data-state="unchecked"></button>
+  </div>
+  <div role="tabpanel" id="panel-advanced" style="display:none">
+    <span id="lbl-autotags">Auto Tags</span>
+    <button role="switch" id="sw-autotags" aria-labelledby="lbl-autotags" data-state="unchecked"></button>
+    <input id="sound" type="text" placeholder="dance, pop, 1980s, female vocalist" />
+    <input id="strength" aria-label="Prompt strength value" type="text" value="2" />
+    <span id="lbl-duration">Duration Control</span>
+    <button role="switch" id="sw-duration" aria-labelledby="lbl-duration" data-state="unchecked"></button>
+    <input id="min-duration" aria-label="Minimum duration" type="text" />
+  </div>`;
+app.appendChild(form);
+
+// The tabs behave like tabs: one panel at a time.
+document.getElementById('tab-simple').addEventListener('click', () => {
+  document.getElementById('panel-simple').style.display = '';
+  document.getElementById('panel-advanced').style.display = 'none';
+});
+document.getElementById('tab-advanced').addEventListener('click', () => {
+  document.getElementById('panel-simple').style.display = 'none';
+  document.getElementById('panel-advanced').style.display = '';
+});
+// The switches behave like Radix switches: a click flips data-state.
+for (const id of ['sw-instrumental', 'sw-autotags', 'sw-duration']) {
+  document.getElementById(id).addEventListener('click', (e) => {
+    const el = e.currentTarget;
+    el.setAttribute('data-state', el.getAttribute('data-state') === 'checked' ? 'unchecked' : 'checked');
+  });
+}
+
+// --- a scrollable container ------------------------------------------------
+const scroller = document.createElement('div');
+scroller.id = 'scroller';
+scroller.style.cssText = 'height:80px;overflow-y:auto';
+const tall = document.createElement('div');
+tall.style.height = '900px';
+scroller.appendChild(tall);
+app.appendChild(scroller);
+</script>
+<script src="/__exprs.js"></script>
+</body></html>

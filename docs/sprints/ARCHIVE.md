@@ -218,3 +218,4 @@ series together. Search on the date or the title.
 | 2026-12 | sprint 0.130 (the hub board's completion MISATTRIBUTION — the last open item, closed) | 0.130 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.131 (the 95 iReal renders - found in Google Drive, not on the Desktop) | 0.131 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.132 (a Christmas show setlist - and the fact that iReal has no Christmas repertoire) | 0.132 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.133 (the Treblo bulk downloader - a Chrome extension, ported into the twin) | 0.133 | `docs/sprints/2026-12.md` |
