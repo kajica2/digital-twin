@@ -101,6 +101,7 @@
     "mj:frames": "node bin/mj-set-frames.mjs",
     "gumroad:check": "node lib/gumroad.js check",
     "gumroad:plan": "node lib/gumroad.js plan",
+    "gumroad:dry-launch": "node lib/gumroad.js dry-launch --only type-loud-cover",
     "gumroad:sync": "node lib/gumroad.js sync --apply",
     "test:mj-web": "node lib/mj-web.test.js",
     "test:mj-flags": "node lib/mj-flags.test.js",
