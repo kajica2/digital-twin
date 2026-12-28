@@ -259,6 +259,11 @@ lib/clip-interrogator/dist/
 
 # audio-splitter venv (uv-managed, generated)
 lib/audio-splitter/.venv/
+lib/audio-ai-tagger/.venv/
+
+# Audio AI Tagger runtime data — uploaded copies, tagged outputs, the analysis
+# cache and zip bundles. All local; the CODE is tracked, the audio is not.
+data/audio-tagger/
 # Loopable Video Segmenter venv (uv-managed, generated)
 lib/loopable-video-segmenter/.venv/
 

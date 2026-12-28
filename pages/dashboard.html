@@ -66,6 +66,47 @@
         .tool-item-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--c1),var(--c2));display:flex;align-items:center;justify-content:center;font-size:1.25rem}
         .tool-item-name{font-weight:500;font-size:0.85rem}
         footer{text-align:center;padding:2rem;color:var(--fg-muted);font-size:0.8rem;border-top:1px solid var(--border);margin-top:2rem}
+        /* Audio AI Tagger — drop MP3s, analyze on this Mac, download tagged copies */
+        .tagger-drop{display:flex;align-items:center;gap:1rem;padding:1.25rem;border:2px dashed var(--border);border-radius:10px;background:var(--bg);cursor:pointer;text-align:left;transition:border-color .2s,background .2s}
+        .tagger-drop:hover,.tagger-drop:focus-visible,.tagger-drop.drag-over{border-color:var(--accent);background:rgba(0,102,255,0.04);outline:none}
+        .tagger-drop-icon{font-size:1.6rem;flex-shrink:0}
+        .tagger-drop small{display:block;color:var(--fg-muted);font-size:0.82rem;margin-top:0.15rem}
+        .tagger-controls{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-top:0.9rem}
+        .tagger-field{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.82rem;color:var(--fg-muted)}
+        .tagger-field input{width:4.6rem;padding:0.35rem 0.5rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit;font-family:'JetBrains Mono',monospace}
+        .tagger-queue{list-style:none;margin:0.9rem 0 0;padding:0;display:flex;flex-direction:column;gap:0.5rem}
+        .tagger-item{border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.8rem;background:var(--bg)}
+        .tagger-item-head{display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap}
+        .tagger-name{font-weight:600;font-size:0.88rem;word-break:break-all;flex:1;min-width:8rem}
+        .tagger-badge{font-size:0.72rem;font-weight:600;padding:0.12rem 0.45rem;border-radius:999px;background:var(--muted);color:var(--fg-muted);white-space:nowrap}
+        .tagger-badge.working{background:rgba(245,166,35,0.15);color:var(--warning)}
+        .tagger-badge.done{background:rgba(0,122,51,0.12);color:var(--success)}
+        .tagger-badge.error{background:rgba(220,38,38,0.12);color:var(--error)}
+        .tagger-chips{display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.5rem}
+        .tagger-chip{font-size:0.78rem;padding:0.15rem 0.5rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--fg)}
+        .tagger-meta{font-size:0.78rem;color:var(--fg-muted);margin-top:0.4rem}
+        .tagger-item details{margin-top:0.45rem;font-size:0.78rem;color:var(--fg-muted)}
+        .tagger-item summary{cursor:pointer}
+        .tagger-labels{margin:0.4rem 0 0;padding:0;list-style:none;max-height:180px;overflow:auto;font-family:'JetBrains Mono',monospace;font-size:0.72rem}
+        .tagger-labels li{display:flex;justify-content:space-between;gap:0.75rem;padding:0.1rem 0;border-bottom:1px solid var(--border)}
+        .tagger-labels .acc{color:var(--success)}
+        .tagger-labels .rej{color:var(--fg-muted)}
+        .tagger-link{font-size:0.8rem;font-weight:600}
+        .tagger-summary{margin-top:0.9rem;border:1px solid var(--border);border-radius:8px;padding:0.75rem;background:var(--bg)}
+        .tagger-summary[hidden]{display:none}
+        .tagger-summary-head{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.5rem}
+        .tagger-summary-head strong{font-size:0.88rem}
+        .tagger-summary-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0.35rem}
+        .tagger-summary-row{display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;font-size:0.82rem}
+        .tagger-summary-row .tagger-name{font-size:0.82rem}
+        .tagger-summary-row .tagger-cloud{color:var(--fg-muted);flex:1;min-width:10rem;word-break:break-word}
+        .tagger-copy{font-size:0.76rem;padding:0.25rem 0.6rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--fg);cursor:pointer;white-space:nowrap}
+        .tagger-copy:hover{border-color:var(--accent);color:var(--accent)}
+        .tagger-copy:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+        .tagger-copy.copied{border-color:var(--success);color:var(--success)}
+        .rec-status{font-size:0.85rem;color:var(--fg-muted)}
+        .rec-status.rec-error{color:var(--error)}
+        .rec-status.rec-ok{color:var(--success)}
         @media(max-width:768px){.header-content{flex-direction:column;gap:1rem}.stat-grid{grid-template-columns:repeat(2,1fr)}}
     </style>
 </head>
@@ -87,6 +128,7 @@
                     <a href="images-to-mov.html">🎬 Images→MOV</a>
                     <a href="garageband-mixer.html">🎛️ Mixer</a>
                     <a href="loopable-video-segmenter.html">✂️ Segment</a>
+                    <a href="#audio-tagger">🏷️ Audio Tagger</a>
                 </div>
             </div>
         </nav>
@@ -127,6 +169,43 @@
         </div>
     </section>
 
+    <!-- Audio AI Tagger (local AST model, tags written to ID3, tagged copies downloaded) -->
+    <section id="audio-tagger" style="margin-bottom:2rem">
+        <div class="section-title">🏷️ Audio AI Tagger</div>
+        <div class="card rec-card">
+            <div id="taggerDrop" class="tagger-drop" tabindex="0" role="button" aria-label="Drop MP3 files here or press Enter to choose files">
+                <div class="tagger-drop-icon">🏷️</div>
+                <div>
+                    <strong>Drag MP3 files here</strong> or click to choose
+                    <small>Analyzed on this Mac with the AudioSet AST model (Audio AI Tagger). Tags are written into each file's ID3 metadata; you download tagged copies — originals are never modified.</small>
+                </div>
+                <input id="taggerInput" type="file" accept=".mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aiff,audio/*" multiple hidden>
+            </div>
+            <div class="tagger-controls">
+                <label class="tagger-field" for="taggerThreshold">Threshold
+                    <input id="taggerThreshold" type="number" min="1" max="100" step="1" value="8" inputmode="numeric"> %
+                </label>
+                <label class="tagger-field" for="taggerMaxTags">Max tags
+                    <input id="taggerMaxTags" type="number" min="1" max="30" step="1" value="24" inputmode="numeric">
+                </label>
+                <button id="taggerRun" class="btn btn-primary" type="button" disabled>🏷️ Tag files</button>
+                <button id="taggerZip" class="btn btn-secondary" type="button" disabled>⬇️ Download tagged (.zip)</button>
+                <button id="taggerCopyAll" class="btn btn-secondary" type="button" disabled>📋 Copy all tags</button>
+                <button id="taggerClear" class="btn btn-secondary" type="button" disabled>Clear</button>
+                <span id="taggerModelStatus" class="rec-status">Checking tagger…</span>
+            </div>
+            <div id="taggerStatus" class="rec-status" role="status" aria-live="polite" style="margin-top:0.6rem">Drop MP3s to get started.</div>
+            <div id="taggerSummary" class="tagger-summary" hidden>
+                <div class="tagger-summary-head">
+                    <strong id="taggerSummaryTitle">Tagged MP3s</strong>
+                    <button id="taggerSummaryCopyAll" class="tagger-copy" type="button">📋 Copy tag cloud</button>
+                </div>
+                <ul id="taggerSummaryList" class="tagger-summary-list" aria-label="Tagged MP3 files"></ul>
+            </div>
+            <ul id="taggerQueue" class="tagger-queue" aria-label="Files to tag"></ul>
+        </div>
+    </section>
+
     <!-- Stats -->
     <section style="margin-bottom:2rem">
         <div class="grid stat-grid">
@@ -135,7 +214,7 @@
                 <div class="stat-label">MJ Images</div>
             </div>
             <div class="card stat-card">
-                <div class="stat-value" id="toolCount">12</div>
+                <div class="stat-value" id="toolCount">13</div>
                 <div class="stat-label">Tools</div>
             </div>
             <div class="card stat-card">
@@ -165,6 +244,7 @@
             <a href="loopable-video-segmenter.html" class="tool-item"><div class="tool-item-icon">✂️</div><div class="tool-item-name">Segment</div></a>
             <a href="twin-os/index.html" class="tool-item"><div class="tool-item-icon">🤖</div><div class="tool-item-name">Twin OS</div></a>
             <a href="https://huggingface.co/spaces/sohei1l/clip-tagger" class="tool-item" target="_blank" rel="noopener"><div class="tool-item-icon">🏷️</div><div class="tool-item-name">CLIP Tagger</div></a>
+            <a href="#audio-tagger" class="tool-item"><div class="tool-item-icon">🎧</div><div class="tool-item-name">Audio Tagger</div></a>
         </div>
     </section>
 
@@ -191,7 +271,8 @@ const TOOLS = [
     {name:'Loopable',icon:'🔁',url:'stills-to-loop.html'},
     {name:'Segment',icon:'✂️',url:'loopable-video-segmenter.html'},
     {name:'Twin OS',icon:'🤖',url:'twin-os/index.html'},
-    {name:'CLIP Tagger',icon:'🏷️',url:'https://huggingface.co/spaces/sohei1l/clip-tagger'}
+    {name:'CLIP Tagger',icon:'🏷️',url:'https://huggingface.co/spaces/sohei1l/clip-tagger'},
+    {name:'Audio Tagger',icon:'🎧',url:'#audio-tagger'}
 ];
 
 async function loadStats(){
@@ -234,6 +315,388 @@ async function refreshJobs(){
         document.getElementById('jobCount').textContent=j.jobs?.length||0;
     }catch(e){renderActivity([])}
 }
+// ---- Audio AI Tagger ------------------------------------------------------
+// Drag MP3s onto the drop zone (or choose them), POST each file one at a time
+// to /api/audio-tagger/tag (the server keeps one AST model worker warm), show
+// EVERY tag written into the file's ID3 metadata, and download the tagged
+// copy or one zip of all of them.
+const tagger = {
+    items: [],           // { file, name, status: 'queued'|'working'|'done'|'error', result, error }
+    running: false,
+    els: {
+        drop: document.getElementById('taggerDrop'),
+        input: document.getElementById('taggerInput'),
+        threshold: document.getElementById('taggerThreshold'),
+        maxTags: document.getElementById('taggerMaxTags'),
+        run: document.getElementById('taggerRun'),
+        zip: document.getElementById('taggerZip'),
+        copyAll: document.getElementById('taggerCopyAll'),
+        clear: document.getElementById('taggerClear'),
+        status: document.getElementById('taggerStatus'),
+        model: document.getElementById('taggerModelStatus'),
+        queue: document.getElementById('taggerQueue'),
+        summary: document.getElementById('taggerSummary'),
+        summaryTitle: document.getElementById('taggerSummaryTitle'),
+        summaryList: document.getElementById('taggerSummaryList'),
+        summaryCopyAll: document.getElementById('taggerSummaryCopyAll'),
+    },
+};
+const TAGGER_EXT = /\.(mp3|wav|wave|aif|aiff|flac|m4a|mp4|aac|ogg|opus)$/i;
+function taggerSetStatus(kind, text) {
+    tagger.els.status.textContent = text;
+    tagger.els.status.classList.toggle('rec-ok', kind === 'ok');
+    tagger.els.status.classList.toggle('rec-error', kind === 'error');
+}
+function taggerDoneItems() {
+    return tagger.items.filter((it) => it.status === 'done' && it.result?.id);
+}
+function taggerDoneIds() {
+    return taggerDoneItems().map((it) => it.result.id);
+}
+function taggerCloud(item) {
+    return (item.result?.tags || []).join(', ');
+}
+function taggerUnionTags() {
+    const seen = new Set();
+    const out = [];
+    for (const it of taggerDoneItems()) {
+        for (const t of it.result.tags || []) {
+            const k = String(t).toLowerCase();
+            if (!seen.has(k)) { seen.add(k); out.push(t); }
+        }
+    }
+    return out;
+}
+async function taggerCopyText(text) {
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch { /* fall through to the textarea path */ }
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+    } catch {
+        return false;
+    }
+}
+async function taggerCopyInto(btn, text, what) {
+    if (!text) return;
+    const ok = await taggerCopyText(text);
+    const original = btn.dataset.label || btn.textContent;
+    btn.dataset.label = original;
+    btn.classList.toggle('copied', ok);
+    btn.textContent = ok ? '✓ Copied' : '✗ Copy failed';
+    taggerSetStatus(ok ? 'ok' : 'error', ok ? `✓ Copied ${what} to clipboard.` : '✗ Could not copy to clipboard — select the tags and copy manually.');
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+        btn.textContent = original;
+        btn.classList.remove('copied');
+    }, 1600);
+}
+function taggerMakeCopyButton(text, what, label) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tagger-copy';
+    btn.textContent = label || '📋 Copy tags';
+    btn.dataset.label = btn.textContent;
+    btn.addEventListener('click', () => taggerCopyInto(btn, text, what));
+    return btn;
+}
+function taggerRenderSummary() {
+    const done = taggerDoneItems();
+    const box = tagger.els.summary;
+    box.hidden = done.length === 0;
+    tagger.els.summaryList.textContent = '';
+    if (!done.length) return;
+    tagger.els.summaryTitle.textContent = `Tagged MP3s (${done.length})`;
+    tagger.els.summaryCopyAll.disabled = false;
+    for (const it of done) {
+        const cloud = taggerCloud(it);
+        const li = document.createElement('li');
+        li.className = 'tagger-summary-row';
+        const a = document.createElement('a');
+        a.className = 'tagger-name';
+        a.href = it.result.downloadUrl;
+        a.download = it.name;
+        a.textContent = it.name;
+        const span = document.createElement('span');
+        span.className = 'tagger-cloud';
+        span.textContent = cloud || '(no tags written)';
+        li.append(a, span, taggerMakeCopyButton(cloud, `${it.result.tags?.length || 0} tags from ${it.name}`, '📋 Copy tags'));
+        tagger.els.summaryList.append(li);
+    }
+}
+function taggerCopyAllTags(ev) {
+    const cloud = taggerUnionTags().join(', ');
+    if (!cloud) return;
+    const btn = (ev && ev.currentTarget) || tagger.els.summaryCopyAll;
+    return taggerCopyInto(btn, cloud, `${taggerUnionTags().length} unique tags from ${taggerDoneItems().length} MP3${taggerDoneItems().length === 1 ? '' : 's'}`);
+}
+function taggerSyncButtons() {
+    const n = tagger.items.length;
+    const done = taggerDoneIds().length;
+    tagger.els.run.disabled = tagger.running || n === 0;
+    tagger.els.clear.disabled = tagger.running || n === 0;
+    tagger.els.zip.disabled = tagger.running || done === 0;
+    tagger.els.copyAll.disabled = tagger.running || done === 0;
+    tagger.els.run.textContent = n ? `🏷️ Tag ${n} file${n === 1 ? '' : 's'}` : '🏷️ Tag files';
+}
+function taggerReadBase64(file) {
+    return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => {
+            const s = String(r.result || '');
+            const i = s.indexOf(',');
+            resolve(i >= 0 ? s.slice(i + 1) : '');
+        };
+        r.onerror = () => reject(new Error(`could not read ${file.name}`));
+        r.readAsDataURL(file);
+    });
+}
+function taggerAddFiles(fileList) {
+    let added = 0;
+    let ignored = 0;
+    for (const f of fileList || []) {
+        const ok = TAGGER_EXT.test(f.name || '') || /^audio\//i.test(f.type || '');
+        if (!ok) { ignored += 1; continue; }
+        tagger.items.push({ file: f, name: f.name || 'audio.mp3', status: 'queued', result: null, error: '' });
+        added += 1;
+    }
+    if (added) {
+        taggerSetStatus('', `${added} file${added === 1 ? '' : 's'} ready${ignored ? ` · ignored ${ignored} non-audio file${ignored === 1 ? '' : 's'}` : ''} — press “Tag files”.`);
+    } else if (ignored) {
+        taggerSetStatus('error', `✗ Ignored ${ignored} file${ignored === 1 ? '' : 's'} — drop MP3/audio files.`);
+    }
+    taggerRender();
+}
+function taggerRender() {
+    const ul = tagger.els.queue;
+    ul.textContent = '';
+    for (const it of tagger.items) {
+        const li = document.createElement('li');
+        li.className = 'tagger-item';
+        const head = document.createElement('div');
+        head.className = 'tagger-item-head';
+        const name = document.createElement('span');
+        name.className = 'tagger-name';
+        name.textContent = it.name;
+        head.append(name);
+        const badge = document.createElement('span');
+        badge.className = 'tagger-badge' + (it.status === 'working' ? ' working' : it.status === 'done' ? ' done' : it.status === 'error' ? ' error' : '');
+        badge.textContent = it.status === 'queued' ? 'queued'
+            : it.status === 'working' ? 'analyzing…'
+            : it.status === 'done' ? 'tagged'
+            : 'error';
+        head.append(badge);
+        if (it.status === 'done' && it.result?.downloadUrl) {
+            const a = document.createElement('a');
+            a.className = 'tagger-link';
+            a.href = it.result.downloadUrl;
+            a.download = it.name;
+            a.textContent = '⬇ Download tagged';
+            head.append(a);
+        }
+        li.append(head);
+        if (it.status === 'error') {
+            const err = document.createElement('div');
+            err.className = 'rec-status rec-error';
+            err.textContent = '✗ ' + (it.error || 'failed');
+            li.append(err);
+        }
+        if (it.status === 'done' && it.result) {
+            const r = it.result;
+            // EVERY tag written into the MP3's metadata — the complete list,
+            // never truncated. This is what a tag editor will show.
+            const chips = document.createElement('div');
+            chips.className = 'tagger-chips';
+            chips.setAttribute('aria-label', `Tags written to ${it.name}`);
+            if (r.tags && r.tags.length) {
+                for (const t of r.tags) {
+                    const chip = document.createElement('span');
+                    chip.className = 'tagger-chip';
+                    chip.textContent = t;
+                    chips.append(chip);
+                }
+            } else {
+                const empty = document.createElement('span');
+                empty.className = 'tagger-meta';
+                empty.textContent = 'No tag passed the threshold — none written.';
+                chips.append(empty);
+            }
+            li.append(chips);
+            const meta = document.createElement('div');
+            meta.className = 'tagger-meta';
+            const secs = Number.isFinite(Number(r.durationSec)) ? `${Number(r.durationSec).toFixed(1)} s · ` : '';
+            meta.textContent = `${r.tags ? r.tags.length : 0} tag${(r.tags ? r.tags.length : 0) === 1 ? '' : 's'} written to ${r.name} · ${secs}${r.field || 'metadata'}${r.reused ? ' · reused cached analysis' : ''}`;
+            li.append(meta);
+            if (Array.isArray(r.decisions) && r.decisions.length) {
+                const details = document.createElement('details');
+                const summary = document.createElement('summary');
+                const top = r.decisions.slice(0, 25);
+                summary.textContent = `Model labels — showing ${top.length} of ${r.decisions.length}`;
+                details.append(summary);
+                const list = document.createElement('ul');
+                list.className = 'tagger-labels';
+                for (const d of top) {
+                    const row = document.createElement('li');
+                    const label = document.createElement('span');
+                    label.textContent = d.label;
+                    const score = document.createElement('span');
+                    score.className = d.accepted ? 'acc' : 'rej';
+                    score.textContent = `${(Number(d.score) * 100).toFixed(2)}% ${d.accepted ? '✓' : ''}`.trim();
+                    row.append(label, score);
+                    list.append(row);
+                }
+                details.append(list);
+                li.append(details);
+            }
+        }
+        ul.append(li);
+    }
+    taggerRenderSummary();
+    taggerSyncButtons();
+}
+function taggerSettings() {
+    let pct = Number(tagger.els.threshold.value);
+    if (!Number.isFinite(pct)) pct = 8;
+    pct = Math.max(1, Math.min(100, pct));
+    let maxTags = Number(tagger.els.maxTags.value);
+    if (!Number.isFinite(maxTags)) maxTags = 24;
+    maxTags = Math.max(1, Math.min(30, Math.round(maxTags)));
+    return { threshold: pct / 100, maxTags, pct };
+}
+async function taggerRun() {
+    if (tagger.running || !tagger.items.length) return;
+    const settings = taggerSettings();
+    tagger.running = true;
+    tagger.els.threshold.value = String(settings.pct);
+    tagger.els.maxTags.value = String(settings.maxTags);
+    for (const it of tagger.items) { it.status = 'queued'; it.result = null; it.error = ''; }
+    taggerRender();
+    let ok = 0;
+    let failed = 0;
+    const total = tagger.items.length;
+    for (let i = 0; i < total; i++) {
+        const it = tagger.items[i];
+        it.status = 'working';
+        taggerRender();
+        taggerSetStatus('', `Analyzing ${i + 1} of ${total}: ${it.name}…`);
+        try {
+            const dataBase64 = await taggerReadBase64(it.file);
+            const res = await fetch('/api/audio-tagger/tag', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                    name: it.name,
+                    dataBase64,
+                    threshold: settings.threshold,
+                    maxTags: settings.maxTags,
+                }),
+            });
+            const j = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+            it.result = j;
+            it.status = 'done';
+            ok += 1;
+        } catch (e) {
+            it.error = (e && e.message) || String(e);
+            it.status = 'error';
+            failed += 1;
+        }
+        taggerRender();
+    }
+    tagger.running = false;
+    taggerSyncButtons();
+    if (failed) {
+        taggerSetStatus('error', `✗ ${ok} tagged · ${failed} failed${ok ? ' — the tagged ones are downloadable.' : '.'}`);
+    } else {
+        taggerSetStatus('ok', `✓ ${ok} file${ok === 1 ? '' : 's'} tagged — tags written to ID3 metadata. Download individually or as one .zip.`);
+    }
+}
+function taggerZip() {
+    const ids = taggerDoneIds();
+    if (!ids.length) return;
+    const a = document.createElement('a');
+    a.href = '/api/audio-tagger/bundle?ids=' + encodeURIComponent(ids.join(','));
+    a.download = 'tagged-audio.zip';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+function taggerClear() {
+    if (tagger.running) return;
+    tagger.items = [];
+    taggerRender();
+    taggerSetStatus('', 'Drop MP3s to get started.');
+}
+async function taggerLoadStatus() {
+    try {
+        const res = await fetch('/api/audio-tagger/status');
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+        if (j.ready) {
+            tagger.els.model.textContent = j.fake
+                ? 'Tagger worker ready · fake test model'
+                : (j.modelCached
+                    ? `Model ready · ${j.device || 'auto'}`
+                    : `Model downloads on first tag (~350 MB) · ${j.device || 'auto'}`);
+            tagger.els.model.classList.remove('rec-error');
+            return;
+        }
+        tagger.els.model.textContent = 'Tagger not ready';
+        tagger.els.model.classList.add('rec-error');
+        taggerSetStatus('error', '✗ ' + (j.hint || j.error || 'Audio AI Tagger is not available.'));
+    } catch (e) {
+        tagger.els.model.textContent = 'Tagger unreachable';
+        tagger.els.model.classList.add('rec-error');
+        taggerSetStatus('error', '✗ Audio tagger status failed: ' + ((e && e.message) || e));
+    }
+}
+tagger.els.drop.addEventListener('click', () => tagger.els.input.click());
+tagger.els.drop.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tagger.els.input.click(); }
+});
+tagger.els.input.addEventListener('change', () => {
+    taggerAddFiles(tagger.els.input.files);
+    tagger.els.input.value = '';
+});
+['dragenter', 'dragover'].forEach((ev) => tagger.els.drop.addEventListener(ev, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    tagger.els.drop.classList.add('drag-over');
+}));
+tagger.els.drop.addEventListener('dragleave', (e) => {
+    if (!tagger.els.drop.contains(e.relatedTarget)) tagger.els.drop.classList.remove('drag-over');
+});
+tagger.els.drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    tagger.els.drop.classList.remove('drag-over');
+    const dt = e.dataTransfer;
+    if (dt && dt.files && dt.files.length) taggerAddFiles(dt.files);
+});
+// A file dropped just outside the zone should not navigate the tab away.
+window.addEventListener('dragover', (e) => { if (!tagger.els.drop.contains(e.target)) e.preventDefault(); });
+window.addEventListener('drop', (e) => { if (!tagger.els.drop.contains(e.target)) e.preventDefault(); });
+tagger.els.run.addEventListener('click', taggerRun);
+tagger.els.zip.addEventListener('click', taggerZip);
+tagger.els.copyAll.addEventListener('click', taggerCopyAllTags);
+tagger.els.summaryCopyAll.addEventListener('click', taggerCopyAllTags);
+tagger.els.clear.addEventListener('click', taggerClear);
+taggerSyncButtons();
+taggerLoadStatus();
+
 loadStats().then(refreshJobs);
 </script>
 </body>

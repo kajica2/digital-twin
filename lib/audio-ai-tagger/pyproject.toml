@@ -1,0 +1,22 @@
+[project]
+name = "audio-ai-tagger"
+version = "1.0.0"
+description = "Audio AI Tagger (MIT, hb-studio-dev) — local AudioSet event tagging written into embedded metadata, wired into the digital_twin dashboard."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    # The upstream analyzer uses transformers' AST model on torch. torch is
+    # implicit in upstream's desktop build (PyInstaller bundles it); in
+    # source mode it has to be named here.
+    "torch>=2.2,<3",
+    "transformers>=4.44,<6",
+    "numpy>=1.26,<3",
+    "mutagen>=1.47,<2",
+]
+
+# The modules live flat in this directory (analyzer.py, tagger.py, worker.py)
+# rather than in a src/ package — they import each other by bare name, as
+# upstream ships them.
+[tool.uv]
+package = false
