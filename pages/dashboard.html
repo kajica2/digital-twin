@@ -66,6 +66,31 @@
         .tool-item-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--c1),var(--c2));display:flex;align-items:center;justify-content:center;font-size:1.25rem}
         .tool-item-name{font-weight:500;font-size:0.85rem}
         footer{text-align:center;padding:2rem;color:var(--fg-muted);font-size:0.8rem;border-top:1px solid var(--border);margin-top:2rem}
+        /* Sound recorder — live waveform + MP3 320 kbps auto-download on stop */
+        .rec-card{padding:1rem}
+        .rec-wave{width:100%;height:120px;display:block;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
+        .rec-bar{display:flex;align-items:center;gap:1rem;margin-top:0.75rem;flex-wrap:wrap}
+        .rec-time{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600;font-size:1.05rem;min-width:5.5ch}
+        .rec-status{font-size:0.85rem;color:var(--fg-muted)}
+        .rec-status.rec-error{color:var(--error)}
+        .rec-status.rec-ok{color:var(--success)}
+        .btn-rec{background:var(--error);color:#fff}
+        .btn-rec:hover{filter:brightness(1.08)}
+        .btn-rec.recording{background:var(--surface);color:var(--error);border:1px solid var(--error)}
+        .btn-rec:disabled{opacity:0.6;cursor:progress}
+        .rec-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--error);animation:recpulse 1s ease-in-out infinite}
+        @keyframes recpulse{0%,100%{opacity:1}50%{opacity:.25}}
+        /* Camera recorder — filtered preview, 5 look sliders, audio wave, MP4 on stop */
+        .vid-stage{position:relative;border-radius:8px;overflow:hidden;background:var(--bg);border:1px solid var(--border);aspect-ratio:16/9}
+        .vid-preview{display:block;width:100%;height:100%;background:var(--bg)}
+        .vid-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--fg-muted);font-size:0.9rem;padding:1rem;text-align:center}
+        .vid-wave{height:72px;margin-top:0.75rem}
+        .vid-sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.7rem 1.25rem;margin:0.9rem 0 0.6rem}
+        .vid-slider{display:flex;flex-direction:column;gap:0.25rem;font-size:0.8rem;color:var(--fg-muted)}
+        .vid-slider .row{display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem}
+        .vid-slider strong{color:var(--fg);font-weight:600;font-size:0.82rem}
+        .vid-slider output{font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--accent)}
+        .vid-slider input[type=range]{width:100%;accent-color:var(--accent)}
         /* Audio AI Tagger — drop MP3s, analyze on this Mac, download tagged copies */
         .tagger-drop{display:flex;align-items:center;gap:1rem;padding:1.25rem;border:2px dashed var(--border);border-radius:10px;background:var(--bg);cursor:pointer;text-align:left;transition:border-color .2s,background .2s}
         .tagger-drop:hover,.tagger-drop:focus-visible,.tagger-drop.drag-over{border-color:var(--accent);background:rgba(0,102,255,0.04);outline:none}
@@ -104,9 +129,6 @@
         .tagger-copy:hover{border-color:var(--accent);color:var(--accent)}
         .tagger-copy:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
         .tagger-copy.copied{border-color:var(--success);color:var(--success)}
-        .rec-status{font-size:0.85rem;color:var(--fg-muted)}
-        .rec-status.rec-error{color:var(--error)}
-        .rec-status.rec-ok{color:var(--success)}
         @media(max-width:768px){.header-content{flex-direction:column;gap:1rem}.stat-grid{grid-template-columns:repeat(2,1fr)}}
     </style>
 </head>
@@ -166,6 +188,38 @@
             <a href="vhs-gif-maker.html" class="btn btn-secondary">📼 VHS GIF</a>
             <a href="images-to-mov.html" class="btn btn-secondary">🎬 Images → MOV</a>
             <button class="btn btn-secondary" onclick="refreshJobs()">🔄 Refresh</button>
+        </div>
+    </section>
+
+    <!-- Sound Recorder -->
+    <section id="recorder" style="margin-bottom:2rem">
+        <div class="section-title">🎙️ Sound Recorder</div>
+        <div class="card rec-card">
+            <canvas id="recWave" class="rec-wave" role="img" aria-label="Live recording waveform"></canvas>
+            <div class="rec-bar">
+                <button id="recBtn" class="btn btn-rec" type="button">● Record</button>
+                <div class="rec-time" id="recTime" aria-hidden="true">0:00.0</div>
+                <div class="rec-status" id="recStatus" role="status" aria-live="polite">Press Record to start. Stops as MP3 · 320 kbps and downloads automatically.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Camera Video Recorder -->
+    <section id="video-recorder" style="margin-bottom:2rem">
+        <div class="section-title">🎥 Camera Recorder</div>
+        <div class="card rec-card">
+            <div class="vid-stage">
+                <canvas id="vidPreview" class="vid-preview" aria-label="Filtered camera preview"></canvas>
+                <div id="vidPlaceholder" class="vid-placeholder">Camera is off — press “Camera on” to preview through the filters.</div>
+            </div>
+            <canvas id="vidWave" class="rec-wave vid-wave" role="img" aria-label="Audio waveform of the video's sound"></canvas>
+            <div class="vid-sliders" id="vidSliders"></div>
+            <div class="rec-bar">
+                <button id="camToggle" class="btn btn-secondary" type="button">📷 Camera on</button>
+                <button id="vidBtn" class="btn btn-rec" type="button" disabled>● Record</button>
+                <div class="rec-time" id="vidTime" aria-hidden="true">0:00.0</div>
+            </div>
+            <div class="rec-status" id="vidStatus" role="status" aria-live="polite">Press “Camera on”, tune the 5 filters, then Record. Stops as MP4 · H.264/AAC and downloads automatically.</div>
         </div>
     </section>
 
@@ -242,6 +296,7 @@
             <a href="garageband-mixer.html" class="tool-item"><div class="tool-item-icon">🎛️</div><div class="tool-item-name">Mixer</div></a>
             <a href="stills-to-loop.html" class="tool-item"><div class="tool-item-icon">🔁</div><div class="tool-item-name">Loopable</div></a>
             <a href="loopable-video-segmenter.html" class="tool-item"><div class="tool-item-icon">✂️</div><div class="tool-item-name">Segment</div></a>
+            <a href="treblo-liked.html" class="tool-item"><div class="tool-item-icon">❤️</div><div class="tool-item-name">Treblo Liked</div></a>
             <a href="twin-os/index.html" class="tool-item"><div class="tool-item-icon">🤖</div><div class="tool-item-name">Twin OS</div></a>
             <a href="https://huggingface.co/spaces/sohei1l/clip-tagger" class="tool-item" target="_blank" rel="noopener"><div class="tool-item-icon">🏷️</div><div class="tool-item-name">CLIP Tagger</div></a>
             <a href="#audio-tagger" class="tool-item"><div class="tool-item-icon">🎧</div><div class="tool-item-name">Audio Tagger</div></a>
@@ -270,6 +325,7 @@ const TOOLS = [
     {name:'Mixer',icon:'🎛️',url:'garageband-mixer.html'},
     {name:'Loopable',icon:'🔁',url:'stills-to-loop.html'},
     {name:'Segment',icon:'✂️',url:'loopable-video-segmenter.html'},
+    {name:'Treblo Liked',icon:'❤️',url:'treblo-liked.html'},
     {name:'Twin OS',icon:'🤖',url:'twin-os/index.html'},
     {name:'CLIP Tagger',icon:'🏷️',url:'https://huggingface.co/spaces/sohei1l/clip-tagger'},
     {name:'Audio Tagger',icon:'🎧',url:'#audio-tagger'}
@@ -315,6 +371,569 @@ async function refreshJobs(){
         document.getElementById('jobCount').textContent=j.jobs?.length||0;
     }catch(e){renderActivity([])}
 }
+
+// ---- Sound Recorder -------------------------------------------------------
+// Record from the mic, draw the live waveform (AnalyserNode → canvas), and on
+// stop encode MP3 320 kbps IN THE BROWSER with the vendored ffmpeg.wasm core
+// (it carries libmp3lame) and auto-download the file. The encode plan is
+// /lib/render/audio-plan.mjs — the same module the node test runs against the
+// system ffmpeg — so "320 kbps" means the same thing in the test and here.
+const rec = {
+    state: 'idle',       // idle | recording | encoding
+    recorder: null,
+    chunks: [],
+    mime: '',
+    stream: null,
+    ctx: null,
+    analyser: null,
+    buf: null,
+    raf: 0,
+    timer: 0,
+    startedAt: 0,
+    peaks: [],           // one peak per animation frame — the waveform history
+    plan: null,          // /lib/render/audio-plan.mjs, imported once
+};
+const recEls = {
+    btn: document.getElementById('recBtn'),
+    wave: document.getElementById('recWave'),
+    time: document.getElementById('recTime'),
+    status: document.getElementById('recStatus'),
+};
+function setRecStatus(kind, text) {
+    recEls.status.textContent = text;
+    recEls.status.classList.toggle('rec-ok', kind === 'ok');
+    recEls.status.classList.toggle('rec-error', kind === 'error');
+}
+function recTokens() {
+    const cs = getComputedStyle(document.documentElement);
+    return {
+        accent: cs.getPropertyValue('--accent').trim() || '#2f6f5e',
+        line: cs.getPropertyValue('--border').trim() || '#e9e3d6',
+    };
+}
+function drawWave() {
+    drawPeakWave(recEls.wave, rec.peaks);
+}
+function drawPeakWave(c, peaks) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth || 600;
+    const h = c.clientHeight || 120;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+    }
+    const ctx = c.getContext('2d');
+    const t = recTokens();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const mid = h / 2;
+    ctx.strokeStyle = t.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, mid + 0.5); ctx.lineTo(w, mid + 0.5); ctx.stroke();
+
+    if (!peaks.length) return;
+    const barW = 3, gap = 1;
+    const maxBars = Math.max(1, Math.floor(w / (barW + gap)));
+    // The whole take, compressed into the canvas width once it outgrows it.
+    const bars = new Array(Math.min(peaks.length, maxBars));
+    for (let i = 0; i < bars.length; i++) {
+        if (peaks.length <= maxBars) {
+            bars[i] = peaks[i];
+        } else {
+            const start = Math.floor(i * peaks.length / bars.length);
+            const end = Math.max(start + 1, Math.floor((i + 1) * peaks.length / bars.length));
+            let m = 0;
+            for (let j = start; j < end; j++) if (peaks[j] > m) m = peaks[j];
+            bars[i] = m;
+        }
+    }
+    ctx.fillStyle = t.accent;
+    const x0 = (w - (bars.length * (barW + gap) - gap)) / 2;
+    for (let i = 0; i < bars.length; i++) {
+        const amp = Math.max(0.02, Math.min(1, bars[i]));
+        const bh = Math.max(2, amp * (h - 16));
+        ctx.fillRect(x0 + i * (barW + gap), mid - bh / 2, barW, bh);
+    }
+}
+function recTick() {
+    if (rec.state !== 'recording' || !rec.analyser) return;
+    const n = rec.analyser.fftSize;
+    if (!rec.buf || rec.buf.length !== n) rec.buf = new Uint8Array(n);
+    rec.analyser.getByteTimeDomainData(rec.buf);
+    let peak = 0;
+    for (let i = 0; i < n; i++) {
+        const v = Math.abs(rec.buf[i] - 128) / 128;
+        if (v > peak) peak = v;
+    }
+    rec.peaks.push(peak);
+    drawWave();
+    rec.raf = requestAnimationFrame(recTick);
+}
+function recTeardown() {
+    if (rec.timer) { clearInterval(rec.timer); rec.timer = 0; }
+    if (rec.raf) { cancelAnimationFrame(rec.raf); rec.raf = 0; }
+    if (rec.stream) {
+        rec.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+        rec.stream = null;
+    }
+    if (rec.ctx) { try { rec.ctx.close(); } catch {} rec.ctx = null; }
+    rec.analyser = null;
+    rec.recorder = null;
+}
+async function recStart() {
+    if (rec.state !== 'idle') return;
+    if (!window.isSecureContext) {
+        setRecStatus('error', '✗ Microphone needs localhost or HTTPS — open this page at http://127.0.0.1:5173/pages/dashboard.html');
+        return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        setRecStatus('error', '✗ This browser cannot record: no getUserMedia / MediaRecorder.');
+        return;
+    }
+    recEls.btn.disabled = true;
+    try {
+        rec.plan = rec.plan || await import('/lib/render/audio-plan.mjs');
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new Ctx();
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.4;
+        source.connect(analyser);
+
+        const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        const mime = candidates.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+        const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+
+        rec.chunks = [];
+        rec.peaks = [];
+        rec.stream = stream;
+        rec.ctx = audioCtx;
+        rec.analyser = analyser;
+        rec.mime = recorder.mimeType || mime || 'audio/webm';
+        rec.startedAt = Date.now();
+        rec.recorder = recorder;
+
+        recorder.ondataavailable = (e) => { if (e && e.data && e.data.size) rec.chunks.push(e.data); };
+        recorder.onerror = (e) => {
+            const err = (e && e.error) || e;
+            setRecStatus('error', '✗ Recorder error: ' + ((err && err.message) || 'unknown'));
+        };
+        recorder.onstop = recStopAndEncode;
+
+        recorder.start();
+        rec.state = 'recording';
+        recEls.btn.disabled = false;
+        recEls.btn.classList.add('recording');
+        recEls.btn.textContent = '■ Stop';
+        recEls.time.textContent = rec.plan.formatClock(0);
+        setRecStatus('', 'Recording… press Stop to encode MP3 · 320 kbps and download.');
+        rec.timer = setInterval(() => {
+            recEls.time.textContent = rec.plan.formatClock(Date.now() - rec.startedAt);
+        }, 100);
+        rec.raf = requestAnimationFrame(recTick);
+    } catch (e) {
+        recTeardown();
+        rec.state = 'idle';
+        recEls.btn.disabled = false;
+        recEls.btn.textContent = '● Record';
+        const msg = e && e.name === 'NotAllowedError'
+            ? 'Microphone permission was denied — allow it in the site settings.'
+            : ((e && e.message) || String(e));
+        setRecStatus('error', '✗ ' + msg);
+    }
+}
+function recStop() {
+    if (rec.state !== 'recording' || !rec.recorder) return;
+    recEls.btn.disabled = true;
+    recEls.btn.textContent = '…';
+    rec.state = 'encoding';       // stops recTick; onstop does the rest
+    rec.recorder.stop();
+}
+async function recStopAndEncode() {
+    const seconds = Math.max(0, (Date.now() - rec.startedAt) / 1000);
+    const mime = rec.mime;
+    const blob = new Blob(rec.chunks, { type: String(mime).split(';')[0] || 'audio/webm' });
+    rec.chunks = [];
+    recTeardown();
+    drawWave();                    // the finished take stays on screen
+
+    if (!blob.size) {
+        rec.state = 'idle';
+        recEls.btn.disabled = false;
+        recEls.btn.classList.remove('recording');
+        recEls.btn.textContent = '● Record';
+        setRecStatus('error', '✗ Nothing was recorded — press Record and speak, then Stop.');
+        return;
+    }
+
+    recEls.btn.classList.remove('recording');
+    recEls.btn.textContent = '… encoding';
+    setRecStatus('', 'Encoding MP3 · 320 kbps…');
+
+    try {
+        const { encodeMp3 } = await import('/pages/assets/ffmpeg-client.mjs');
+        const bytes = await encodeMp3(blob, {
+            mime,
+            bitrate: '320k',
+            onLog: (m) => { if (/(error|fail|invalid|unable|no such)/i.test(m)) console.warn('[ffmpeg]', m); },
+        });
+        const mp3 = new Blob([bytes], { type: 'audio/mpeg' });
+        const name = rec.plan.recordingName(new Date(rec.startedAt));
+        const url = URL.createObjectURL(mp3);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        recEls.time.textContent = rec.plan.formatClock(seconds * 1000);
+        setRecStatus('ok',
+            `✓ MP3 · 320 kbps · ${seconds.toFixed(1)} s · ${(mp3.size / 1024).toFixed(0)} KB — downloaded ${name}`);
+    } catch (e) {
+        setRecStatus('error', '✗ MP3 encode failed: ' + ((e && e.message) || e));
+    } finally {
+        rec.state = 'idle';
+        recEls.btn.disabled = false;
+        recEls.btn.textContent = '● Record';
+    }
+}
+recEls.btn.addEventListener('click', () => {
+    if (rec.state === 'idle') recStart();
+    else if (rec.state === 'recording') recStop();
+});
+window.addEventListener('resize', () => { if (rec.state !== 'recording') drawWave(); });
+drawWave();
+
+// ---- Camera Video Recorder ------------------------------------------------
+// Camera → a canvas draws every frame with the look applied (contrast and
+// brightness via ctx.filter; posterize, grain and vignette as a pixel pass) →
+// canvas.captureStream(30) + the mic track → MediaRecorder → on stop the
+// vendored ffmpeg.wasm encodes MP4 (H.264 + AAC) and the file downloads.
+// The look and the encode plan live in /lib/render/video-plan.mjs — the same
+// module the node test runs against the system ffmpeg.
+const vid = {
+    state: 'off',        // off | live | recording | encoding
+    stream: null,
+    video: null,
+    audioCtx: null,
+    analyser: null,
+    buf: null,
+    peaks: [],
+    raf: 0,
+    timer: 0,
+    startedAt: 0,
+    recorder: null,
+    chunks: [],
+    mime: '',
+    look: null,
+    plan: null,          // /lib/render/video-plan.mjs
+    clock: null,         // audio-plan.formatClock
+    seed: 1,
+    vig: null,
+    vigKey: '',
+};
+const vidEls = {
+    preview: document.getElementById('vidPreview'),
+    placeholder: document.getElementById('vidPlaceholder'),
+    wave: document.getElementById('vidWave'),
+    sliders: document.getElementById('vidSliders'),
+    camBtn: document.getElementById('camToggle'),
+    btn: document.getElementById('vidBtn'),
+    time: document.getElementById('vidTime'),
+    status: document.getElementById('vidStatus'),
+};
+function setVidStatus(kind, text) {
+    vidEls.status.textContent = text;
+    vidEls.status.classList.toggle('rec-ok', kind === 'ok');
+    vidEls.status.classList.toggle('rec-error', kind === 'error');
+}
+function fmtSliderValue(s, v) {
+    if (s.id === 'posterize') return v >= 2 ? `${v} levels` : 'off';
+    if (s.unit === '%') return `${v}%`;
+    return `${Number(v).toFixed(2)}×`;
+}
+function buildSliders() {
+    const plan = vid.plan;
+    vid.look = plan.defaultLook();
+    vidEls.sliders.innerHTML = '';
+    for (const s of plan.SLIDERS) {
+        const wrap = document.createElement('label');
+        wrap.className = 'vid-slider';
+        wrap.htmlFor = 'vid-slider-' + s.id;
+        const row = document.createElement('span');
+        row.className = 'row';
+        const name = document.createElement('strong');
+        name.textContent = s.label;
+        const out = document.createElement('output');
+        out.dataset.out = s.id;
+        out.textContent = fmtSliderValue(s, vid.look[s.id]);
+        row.append(name, out);
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.id = 'vid-slider-' + s.id;
+        input.dataset.slider = s.id;
+        input.min = s.min;
+        input.max = s.max;
+        input.step = s.step;
+        input.value = s.value;
+        input.setAttribute('aria-label', s.label);
+        input.addEventListener('input', () => {
+            vid.look[s.id] = plan.clampSlider(s.id, input.value);
+            out.textContent = fmtSliderValue(s, vid.look[s.id]);
+            if (s.id === 'vignette') vid.vigKey = '';
+        });
+        wrap.append(row, input);
+        vidEls.sliders.append(wrap);
+    }
+}
+function drawFilteredFrame() {
+    const c = vidEls.preview;
+    const v = vid.video;
+    if (!v) return;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const look = vid.look;
+    const w = c.width, h = c.height;
+    if ('filter' in ctx) ctx.filter = vid.plan.cssFilter(look);
+    ctx.drawImage(v, 0, 0, w, h);
+    if ('filter' in ctx) ctx.filter = 'none';
+    if (!(look.posterize >= 2 || look.grain > 0 || look.vignette > 0)) return;
+    let vig = null;
+    if (look.vignette > 0) {
+        const key = `${w}x${h}:${look.vignette}`;
+        if (!vid.vig || vid.vigKey !== key) {
+            vid.vig = vid.plan.vignetteFactors(w, h, look.vignette);
+            vid.vigKey = key;
+        }
+        vig = vid.vig;
+    }
+    const img = ctx.getImageData(0, 0, w, h);
+    vid.seed = vid.plan.applyLookToRgba(img.data, w, h, look, { seed: vid.seed, vignette: vig });
+    ctx.putImageData(img, 0, 0);
+}
+function vidTick() {
+    if (vid.state === 'off' || !vid.video) return;
+    drawFilteredFrame();
+    if (vid.state === 'recording' && vid.analyser) {
+        const n = vid.analyser.fftSize;
+        if (!vid.buf || vid.buf.length !== n) vid.buf = new Uint8Array(n);
+        vid.analyser.getByteTimeDomainData(vid.buf);
+        let peak = 0;
+        for (let i = 0; i < n; i++) {
+            const a = Math.abs(vid.buf[i] - 128) / 128;
+            if (a > peak) peak = a;
+        }
+        vid.peaks.push(peak);
+        drawPeakWave(vidEls.wave, vid.peaks);
+    }
+    vid.raf = requestAnimationFrame(vidTick);
+}
+function vidTeardown() {
+    if (vid.raf) { cancelAnimationFrame(vid.raf); vid.raf = 0; }
+    if (vid.timer) { clearInterval(vid.timer); vid.timer = 0; }
+    if (vid.stream) {
+        vid.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+        vid.stream = null;
+    }
+    if (vid.audioCtx) { try { vid.audioCtx.close(); } catch {} vid.audioCtx = null; }
+    vid.analyser = null;
+    vid.video = null;
+    vid.recorder = null;
+}
+async function camOn() {
+    if (vid.state !== 'off') return;
+    if (!window.isSecureContext) {
+        setVidStatus('error', '✗ Camera needs localhost or HTTPS — open http://127.0.0.1:5173/pages/dashboard.html');
+        return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        setVidStatus('error', '✗ This browser cannot record video: no getUserMedia / MediaRecorder.');
+        return;
+    }
+    vidEls.camBtn.disabled = true;
+    try {
+        vid.plan = vid.plan || await import('/lib/render/video-plan.mjs');
+        if (!vid.clock) vid.clock = (await import('/lib/render/audio-plan.mjs')).formatClock;
+        if (!vid.look) buildSliders();
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        vid.stream = stream;
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        if (!video.videoWidth) {
+            await new Promise((res) => { video.onloadedmetadata = res; setTimeout(res, 3000); });
+        }
+        const vw = video.videoWidth || 1280;
+        const vh = video.videoHeight || 720;
+        // Long side capped at 1280 and both sides even — H.264 wants even.
+        const scale = Math.min(1, 1280 / Math.max(vw, vh));
+        const cw = Math.max(2, Math.round((vw * scale) / 2) * 2);
+        const ch = Math.max(2, Math.round((vh * scale) / 2) * 2);
+        vidEls.preview.width = cw;
+        vidEls.preview.height = ch;
+        vid.vig = null;
+        vid.vigKey = '';
+
+        vid.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = vid.audioCtx.createMediaStreamSource(stream);
+        vid.analyser = vid.audioCtx.createAnalyser();
+        vid.analyser.fftSize = 2048;
+        vid.analyser.smoothingTimeConstant = 0.4;
+        src.connect(vid.analyser);
+
+        vid.video = video;
+        vid.state = 'live';
+        vidEls.placeholder.style.display = 'none';
+        vidEls.camBtn.textContent = '📷 Camera off';
+        vidEls.btn.disabled = false;
+        setVidStatus('', 'Camera on — tune the 5 filters, then Record.');
+        drawPeakWave(vidEls.wave, vid.peaks);
+        vid.raf = requestAnimationFrame(vidTick);
+    } catch (e) {
+        vidTeardown();
+        vid.state = 'off';
+        vidEls.camBtn.textContent = '📷 Camera on';
+        const msg = e && e.name === 'NotAllowedError'
+            ? 'Camera/microphone permission was denied — allow it in the site settings.'
+            : ((e && e.message) || String(e));
+        setVidStatus('error', '✗ ' + msg);
+    } finally {
+        vidEls.camBtn.disabled = false;
+    }
+}
+function camOff() {
+    if (vid.state === 'recording') { setVidStatus('error', '✗ Stop the recording first.'); return; }
+    if (vid.state === 'encoding') { setVidStatus('error', '✗ Still encoding — wait for the MP4.'); return; }
+    if (vid.state !== 'live') return;
+    vidTeardown();
+    vid.state = 'off';
+    vidEls.placeholder.style.display = '';
+    vidEls.camBtn.textContent = '📷 Camera on';
+    vidEls.btn.disabled = true;
+    vid.peaks = [];
+    drawPeakWave(vidEls.wave, vid.peaks);
+    setVidStatus('', 'Camera off.');
+}
+function vidStart() {
+    if (vid.state !== 'live') return;
+    const cands = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
+    const mime = cands.find((m) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) || '';
+    const cstream = vidEls.preview.captureStream(30);
+    const tracks = [...cstream.getVideoTracks(), ...vid.stream.getAudioTracks()];
+    const mixed = new MediaStream(tracks);
+    const recorder = mime
+        ? new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 4000000 })
+        : new MediaRecorder(mixed);
+    vid.chunks = [];
+    vid.peaks = [];
+    vid.seed = 1;
+    vid.mime = recorder.mimeType || mime || 'video/webm';
+    vid.startedAt = Date.now();
+    vid.recorder = recorder;
+    recorder.ondataavailable = (e) => { if (e && e.data && e.data.size) vid.chunks.push(e.data); };
+    recorder.onerror = (e) => {
+        const err = (e && e.error) || e;
+        setVidStatus('error', '✗ Recorder error: ' + ((err && err.message) || 'unknown'));
+    };
+    recorder.onstop = vidStopAndEncode;
+    recorder.start();
+    vid.state = 'recording';
+    vidEls.btn.classList.add('recording');
+    vidEls.btn.textContent = '■ Stop';
+    vidEls.time.textContent = vid.clock(0);
+    setVidStatus('', 'Recording… press Stop to encode MP4 · H.264/AAC and download.');
+    vid.timer = setInterval(() => {
+        vidEls.time.textContent = vid.clock(Date.now() - vid.startedAt);
+    }, 100);
+}
+function vidStop() {
+    if (vid.state !== 'recording' || !vid.recorder) return;
+    vidEls.btn.disabled = true;
+    vidEls.btn.textContent = '…';
+    vid.state = 'encoding';
+    if (vid.timer) { clearInterval(vid.timer); vid.timer = 0; }
+    vid.recorder.stop();
+}
+async function vidStopAndEncode() {
+    const seconds = Math.max(0, (Date.now() - vid.startedAt) / 1000);
+    const mime = vid.mime;
+    const blob = new Blob(vid.chunks, { type: String(mime).split(';')[0] || 'video/webm' });
+    vid.chunks = [];
+    vid.recorder = null;
+    drawPeakWave(vidEls.wave, vid.peaks);   // the finished sound wave stays on screen
+
+    if (!blob.size) {
+        vid.state = 'live';
+        vidEls.btn.disabled = false;
+        vidEls.btn.classList.remove('recording');
+        vidEls.btn.textContent = '● Record';
+        setVidStatus('error', '✗ Nothing was recorded — press Record, then Stop.');
+        return;
+    }
+    vidEls.btn.classList.remove('recording');
+    vidEls.btn.textContent = '… encoding';
+    setVidStatus('', 'Encoding MP4 · H.264/AAC…');
+
+    try {
+        const { encodeMp4 } = await import('/pages/assets/ffmpeg-client.mjs');
+        const bytes = await encodeMp4(blob, {
+            mime,
+            onLog: (m) => { if (/(error|fail|invalid|unable|no such)/i.test(m)) console.warn('[ffmpeg]', m); },
+        });
+        const mp4 = new Blob([bytes], { type: 'video/mp4' });
+        const name = vid.plan.cameraName(new Date(vid.startedAt));
+        const url = URL.createObjectURL(mp4);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        vidEls.time.textContent = vid.clock(seconds * 1000);
+        setVidStatus('ok', `✓ MP4 · H.264/AAC · ${seconds.toFixed(1)} s · ${(mp4.size / 1024).toFixed(0)} KB — downloaded ${name}`);
+    } catch (e) {
+        setVidStatus('error', '✗ MP4 encode failed: ' + ((e && e.message) || e));
+    } finally {
+        vid.state = 'live';
+        vidEls.btn.disabled = false;
+        vidEls.btn.textContent = '● Record';
+    }
+}
+vidEls.camBtn.addEventListener('click', () => {
+    if (vid.state === 'off') camOn();
+    else if (vid.state === 'live') camOff();
+});
+vidEls.btn.addEventListener('click', () => {
+    if (vid.state === 'live') vidStart();
+    else if (vid.state === 'recording') vidStop();
+});
+drawPeakWave(vidEls.wave, []);
+(async () => {
+    try {
+        const [vp, ap] = await Promise.all([
+            import('/lib/render/video-plan.mjs'),
+            import('/lib/render/audio-plan.mjs'),
+        ]);
+        vid.plan = vp;
+        vid.clock = ap.formatClock;
+        buildSliders();
+    } catch (e) {
+        setVidStatus('error', '✗ The video recorder modules did not load: ' + ((e && e.message) || e));
+    }
+})();
+
 // ---- Audio AI Tagger ------------------------------------------------------
 // Drag MP3s onto the drop zone (or choose them), POST each file one at a time
 // to /api/audio-tagger/tag (the server keeps one AST model worker warm), show

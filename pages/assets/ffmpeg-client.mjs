@@ -20,6 +20,8 @@
 // ToolchainUnavailableError whose message says exactly how to fix it.
 
 import { buildRenderPlan, planGeometry, KEN_BURNS_MODES, CONTAINERS } from '/lib/render/plan.mjs';
+import { planMp3Encode, extensionForMime, MP3_BITRATE } from '/lib/render/audio-plan.mjs';
+import { planMp4Encode, videoExtensionForMime } from '/lib/render/video-plan.mjs';
 
 export const VENDOR_ROOT = '/vendor/ffmpeg';
 export const VENDOR_MANIFEST = `${VENDOR_ROOT}/manifest.json`;
@@ -210,4 +212,109 @@ export async function renderImagesToMp4({
   const magic = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
   if (magic !== 'ftyp') throw new Error(`ffmpeg output is not a valid MP4/MOV (got "${magic}" at offset 4)`);
   return bytes;
+}
+
+/**
+ * Encode one recorded audio blob (MediaRecorder output) to MP3 at `bitrate`.
+ *
+ * The argument list comes from /lib/render/audio-plan.mjs — the same module
+ * the test suite runs against the system ffmpeg — so the browser and the
+ * test cannot disagree about what "320 kbps" means.
+ *
+ * @param {Blob|Uint8Array} input  what MediaRecorder produced
+ * @param {object} [opts]
+ * @param {string} [opts.mime]     the recorder's mimeType (decides the demuxer)
+ * @param {string} [opts.bitrate='320k']
+ * @param {(message: string) => void} [opts.onLog]
+ * @returns {Promise<Uint8Array>} the MP3 bytes
+ */
+export async function encodeMp3(input, { mime = 'audio/webm', bitrate = MP3_BITRATE, onLog } = {}) {
+  const ext = extensionForMime(mime);
+  if (!ext) throw new Error(`encodeMp3: unsupported audio type "${mime || '(none)'}"`);
+
+  let bytes;
+  if (input instanceof Uint8Array) {
+    bytes = input;
+  } else if (input && typeof input.arrayBuffer === 'function') {
+    bytes = new Uint8Array(await input.arrayBuffer());
+  } else {
+    throw new Error('encodeMp3: input must be a Blob or a Uint8Array');
+  }
+  if (!bytes.length) throw new Error('encodeMp3: the recording is empty');
+
+  const ff = await loadFFmpeg({ onLog });
+  const inputName = `recording${ext}`;
+  const plan = planMp3Encode({ input: inputName, output: 'recording.mp3', bitrate });
+
+  await ff.writeFile(inputName, bytes);
+  try {
+    const rc = await ff.exec(plan.args, 10 * 60 * 1000);
+    if (rc !== 0 && rc !== undefined) {
+      throw new Error(`ffmpeg exited with code ${rc} (see the browser console for [ffmpeg] logs)`);
+    }
+    const out = await ff.readFile(plan.outputName);
+    const mp3 = out instanceof Uint8Array ? out : new Uint8Array(out.buffer || out);
+    if (mp3.length < 1024) throw new Error(`ffmpeg output too small (${mp3.length} bytes)`);
+    // An MP3 file starts with an ID3 tag ("ID3") or an MPEG frame sync (0xFF 0xEx).
+    const hasId3 = mp3[0] === 0x49 && mp3[1] === 0x44 && mp3[2] === 0x33;
+    const hasFrameSync = mp3[0] === 0xff && (mp3[1] & 0xe0) === 0xe0;
+    if (!hasId3 && !hasFrameSync) {
+      throw new Error('ffmpeg output is not an MP3 (no ID3 header and no frame sync)');
+    }
+    return mp3;
+  } finally {
+    // The wasm filesystem is a singleton — leave no scratch files behind.
+    try { await ff.deleteFile(inputName); } catch { /* not written */ }
+    try { await ff.deleteFile(plan.outputName); } catch { /* not written */ }
+  }
+}
+
+/**
+ * Encode one recorded video blob (MediaRecorder output: WebM VP8/VP9+Opus)
+ * to MP4 — H.264 + AAC — using the vendored ffmpeg.wasm core, which carries
+ * libx264 and the native AAC encoder.
+ *
+ * The argument list comes from /lib/render/video-plan.mjs — the same module
+ * the test suite runs against the system ffmpeg.
+ *
+ * @param {Blob|Uint8Array} input  what the camera recorder produced
+ * @param {object} [opts]
+ * @param {string} [opts.mime]     the recorder's mimeType (decides the demuxer)
+ * @param {(message: string) => void} [opts.onLog]
+ * @returns {Promise<Uint8Array>} the MP4 bytes
+ */
+export async function encodeMp4(input, { mime = 'video/webm', onLog } = {}) {
+  const ext = videoExtensionForMime(mime);
+  if (!ext) throw new Error(`encodeMp4: unsupported video type "${mime || '(none)'}"`);
+
+  let bytes;
+  if (input instanceof Uint8Array) {
+    bytes = input;
+  } else if (input && typeof input.arrayBuffer === 'function') {
+    bytes = new Uint8Array(await input.arrayBuffer());
+  } else {
+    throw new Error('encodeMp4: input must be a Blob or a Uint8Array');
+  }
+  if (!bytes.length) throw new Error('encodeMp4: the recording is empty');
+
+  const ff = await loadFFmpeg({ onLog });
+  const inputName = `camera${ext}`;
+  const plan = planMp4Encode({ input: inputName, output: 'camera.mp4' });
+
+  await ff.writeFile(inputName, bytes);
+  try {
+    const rc = await ff.exec(plan.args, 15 * 60 * 1000);
+    if (rc !== 0 && rc !== undefined) {
+      throw new Error(`ffmpeg exited with code ${rc} (see the browser console for [ffmpeg] logs)`);
+    }
+    const out = await ff.readFile(plan.outputName);
+    const mp4 = out instanceof Uint8Array ? out : new Uint8Array(out.buffer || out);
+    if (mp4.length < 2048) throw new Error(`ffmpeg output too small (${mp4.length} bytes)`);
+    const magic = String.fromCharCode(mp4[4], mp4[5], mp4[6], mp4[7]);
+    if (magic !== 'ftyp') throw new Error(`ffmpeg output is not an MP4 (got "${magic}" at offset 4)`);
+    return mp4;
+  } finally {
+    try { await ff.deleteFile(inputName); } catch { /* not written */ }
+    try { await ff.deleteFile(plan.outputName); } catch { /* not written */ }
+  }
 }

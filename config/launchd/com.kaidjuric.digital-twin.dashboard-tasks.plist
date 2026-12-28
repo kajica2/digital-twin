@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  config/launchd/com.kaidjuric.digital-twin.dashboard-tasks.plist
+
+  Hourly sync of the KAI OS backlog into the Chief of Staff dashboard.
+  Before 2026-12-28 each dashboards held its own list (KAI OS: 7 tasks,
+  Chief of Staff: one word) — nobody kept them in step. This runs
+  lib/dashboard-tasks.js, which is idempotent: it only creates missing
+  items and syncs completions, never deletes or reopens.
+
+  It talks to the chatgpt.site APIs through the signed-in browser (the
+  `browse` relay) because the session cookie is HttpOnly and never
+  leaves the browser.
+
+  Installed at ~/Library/LaunchAgents/ with:
+      launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kaidjuric.digital-twin.dashboard-tasks.plist
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.kaidjuric.digital-twin.dashboard-tasks</string>
+
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>__HOME__/Library/LaunchAgents/dashboard-tasks-launcher.sh</string>
+	</array>
+
+	<key>StartInterval</key>
+	<integer>3600</integer>
+
+	<key>RunAtLoad</key>
+	<true/>
+
+	<key>StandardOutPath</key>
+	<string>__HOME__/digital-twin/logs/dashboard-tasks.out.log</string>
+
+	<key>StandardErrorPath</key>
+	<string>__HOME__/digital-twin/logs/dashboard-tasks.err.log</string>
+
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>__HOME__</string>
+		<key>PATH</key>
+		<string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+</dict>
+</plist>

@@ -45,9 +45,13 @@
 //   --last <n>         the last n liked tracks (the library is newest first,
 //                      so this is the OLDEST n favourites)
 //   --head <n>         the n most recently liked tracks
+//   --url <link>       a Treblo EDITOR link (treblo.com/editor/<project>/<track>):
+//                      downloads only the liked (heart) tracks of THAT project,
+//                      instead of the library-wide favourites
 //   --out <dir>        where the audio lands
 //   --format <fmt>     mp3 (default), wav, flac, ogg, m4a
 //   --dry-run          print the plan, download nothing
+//   --json             print one JSON document on stdout (chatter goes to stderr)
 //
 // EXIT
 //   0 ok · 2 bad input or refused · 3 runtime failure
@@ -57,6 +61,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const BULK = require('../lib/treblo-bulk.js');
+const LINK = require('../lib/treblo-link.js');
 const WEB = require('./treblo-web.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -186,7 +191,7 @@ async function cmdScan(opts) {
  * manifest. Shared by `download` (a project page) and `liked` (the
  * account's favourites).
  */
-async function downloadTracks(tab, chosen, { format, outDir, manifest, manifestPath }) {
+async function downloadTracks(tab, chosen, { format, outDir, manifest, manifestPath, say = log }) {
     fs.mkdirSync(outDir, { recursive: true });
     let done = 0;
     let failed = 0;
@@ -215,7 +220,7 @@ async function downloadTracks(tab, chosen, { format, outDir, manifest, manifestP
                 duration: t.duration || '',
                 downloadedAt: new Date().toISOString(),
             });
-            log(`saved  ${file}  (${buf.length} bytes)`);
+            say(`saved  ${file}  (${buf.length} bytes)`);
             done++;
         } catch (e) {
             warn(`"${t.title}" → ${e.message}`);
@@ -312,6 +317,100 @@ async function cmdLiked(opts) {
     const head = Number(opts.head || 0);
     if (last < 0 || head < 0) { warn('--last and --head cannot be negative'); return 2; }
 
+    // --json: stdout is ONE JSON document. Every human line goes to stderr.
+    const say = opts.json ? warn : log;
+    const emitJson = (doc) => { if (opts.json) process.stdout.write(JSON.stringify(doc, null, 2) + '\n'); };
+
+    // ---- by link: the liked tracks of ONE project ----------------------
+    if (opts.url) {
+        const link = LINK.parseTrebloLink(opts.url);
+        if (!link.ok) {
+            warn(link.message);
+            emitJson({ ok: false, error: link.message });
+            return 2;
+        }
+        const outDir = path.resolve(opts.out || path.join(ROOT, 'data', 'treblo', 'downloads', 'liked-url'));
+        const manifestPath = path.resolve(
+            opts.manifest || path.join(ROOT, 'data', 'treblo', 'downloads', 'liked-url.json')
+        );
+        const { tab } = await openProject(link.url, opts);
+        try {
+            const manifest = readManifest(manifestPath);
+            const known = BULK.downloadedIds(manifest);
+
+            say(`project ${link.projectId} — reading its liked tracks…`);
+            const res = await WEB.evaluate(
+                tab, BULK.expr(BULK.pageProjectLikedTracks, { projectId: link.projectId, pageSize: 50 }), 600000
+            );
+            if (!res || !res.ok) {
+                const why = `the project could not be read (${(res && res.reason) || 'unknown'})`;
+                warn(why);
+                emitJson({ ok: false, error: why, projectId: link.projectId });
+                return 3;
+            }
+            const chosen = res.liked || [];
+            say(`walked ${res.seen} liked track(s), ${chosen.length} in this project`);
+
+            if (!chosen.length) {
+                if (opts.json) {
+                    say('nothing liked in this project');
+                    emitJson({ ok: true, projectId: link.projectId, format, downloaded: 0, failed: 0, skipped: 0, files: [], outDir, manifestPath });
+                } else {
+                    warn('nothing liked in this project');
+                }
+                return 0;
+            }
+
+            if (opts['dry-run']) {
+                for (const t of chosen) say(`would download  ${t.title}  →  ${BULK.trackFileName(t.title, format)}`);
+                say('dry run — nothing was downloaded');
+                emitJson({
+                    ok: true, projectId: link.projectId, format, dryRun: true,
+                    wouldDownload: chosen.map((t) => ({ trackId: t.trackId, title: t.title })),
+                    outDir, manifestPath,
+                });
+                return 0;
+            }
+
+            const skip = opts.resume === false ? [] : known;
+            const todo = chosen.filter((t) => !skip.includes(t.trackId));
+            const already = chosen.filter((t) => skip.includes(t.trackId));
+            if (already.length) say(`${already.length} already in the manifest — skipping them`);
+
+            const out = await downloadTracks(tab, todo, { format, outDir, manifest, manifestPath, say });
+            const tracks = out.manifest.tracks || {};
+            const files = chosen
+                .map((t) => {
+                    const row = tracks[t.trackId];
+                    if (!row) return null;
+                    return {
+                        trackId: t.trackId,
+                        title: t.title,
+                        file: row.file,
+                        bytes: row.bytes,
+                        downloadedAt: row.downloadedAt,
+                    };
+                })
+                .filter(Boolean);
+            say(`${out.done} downloaded, ${out.failed} failed — manifest: ${manifestPath}`);
+            emitJson({
+                ok: out.failed === 0,
+                projectId: link.projectId,
+                format,
+                downloaded: out.done,
+                failed: out.failed,
+                skipped: already.length,
+                files,
+                outDir,
+                manifestPath,
+            });
+            return out.failed ? 3 : 0;
+        } finally {
+            tab.close();
+        }
+    }
+
+    // ---- library-wide (no link): the account's favourites --------------
     const outDir = path.resolve(opts.out || path.join(ROOT, 'data', 'treblo', 'downloads', 'liked'));
     const manifestPath = path.resolve(
         opts.manifest || path.join(ROOT, 'data', 'treblo', 'downloads', 'liked.json')
@@ -322,7 +421,7 @@ async function cmdLiked(opts) {
         const manifest = readManifest(manifestPath);
         const known = BULK.downloadedIds(manifest);
 
-        log('walking the library…');
+        say('walking the library…');
         const res = await WEB.evaluate(
             tab, BULK.expr(BULK.pageLikedTracks, { pageSize: 50 }), 600000
         );
@@ -330,28 +429,28 @@ async function cmdLiked(opts) {
             warn(`the library could not be read (${(res && res.reason) || 'unknown'})`);
             return 3;
         }
-        log(`walked ${res.seen} track(s), ${res.liked.length} liked`);
+        say(`walked ${res.seen} track(s), ${res.liked.length} liked`);
 
         const all = res.liked;
         const chosen = BULK.selectLiked(all, { last, head });
         const which = head > 0 ? `the ${head} most recently liked` : (last > 0 ? `the last ${last} liked` : 'every liked track');
-        log(`${chosen.length} selected — ${which}`);
+        say(`${chosen.length} selected — ${which}`);
         if (!chosen.length) { warn('nothing to download'); return 0; }
 
         if (opts['dry-run']) {
-            for (const t of chosen) log(`would download  ${t.title}  →  ${BULK.trackFileName(t.title, format)}`);
-            log('dry run — nothing was downloaded');
+            for (const t of chosen) say(`would download  ${t.title}  →  ${BULK.trackFileName(t.title, format)}`);
+            say('dry run — nothing was downloaded');
             return 0;
         }
 
         const skip = opts.resume === false ? [] : known;
         const todo = chosen.filter((t) => !skip.includes(t.trackId));
         if (todo.length !== chosen.length) {
-            log(`${chosen.length - todo.length} already in the manifest — skipping them`);
+            say(`${chosen.length - todo.length} already in the manifest — skipping them`);
         }
 
-        const out = await downloadTracks(tab, todo, { format, outDir, manifest, manifestPath });
-        log(`${out.done} downloaded, ${out.failed} failed — manifest: ${manifestPath}`);
+        const out = await downloadTracks(tab, todo, { format, outDir, manifest, manifestPath, say });
+        say(`${out.done} downloaded, ${out.failed} failed — manifest: ${manifestPath}`);
         return out.failed ? 3 : 0;
     } finally {
         tab.close();
@@ -507,7 +606,11 @@ async function main() {
         warn('a command is needed: scan, download, liked, burst');
         return 2;
     } catch (e) {
-        warn(`failed: ${e.message}`);
+        const msg = e && e.message ? e.message : String(e);
+        if (/ECONNREFUSED/.test(msg) && /:9444/.test(msg)) {
+            warn('no Chrome with CDP on :9444 — start the signed-in Chrome with --remote-debugging-port=9444 (the browser the Treblo tools drive), then run again');
+        }
+        warn(`failed: ${msg}`);
         return 3;
     }
 }

@@ -96,6 +96,38 @@ id. It is its OWN file: a project download (the `bulk` command) and a
 liked download (this command) do not share a manifest, so a project
 restart cannot silently skip a liked track, and vice versa.
 
+### `liked --url <link>` — the liked songs of ONE project
+
+    npm run treblo:liked-url -- https://treblo.com/editor/<project>/<track>
+
+or the same through the existing command:
+
+    npm run treblo:liked -- --url https://treblo.com/editor/<project>/<track>
+    node tools/treblo-bulk.js liked --url <link> --format mp3 --json
+
+The link is the Treblo **editor** URL (`treblo.com/editor/<project-id>/<track-id>`;
+the track id is optional). The tool walks the same
+`/api/v1/tracks?liked=true` endpoint `liked` uses and keeps only the
+tracks whose heart is on (`favorite: true`) **and** whose `projectId` is
+the one in the link. `lib/treblo-link.js` does the parsing (it accepts
+the usual pasted variants and refuses anything that is not an editor
+link with a sentence — `lib/treblo-link.test.js` pins it); the page-side
+walk is `pageProjectLikedTracks` in `lib/treblo-page.js`.
+
+It lands in `data/treblo/downloads/liked-url/` with its own manifest
+`data/treblo/downloads/liked-url.json` (keyed by track id, same resume
+behaviour as `liked`). `--dry-run` prints the plan, `--json` prints one
+JSON document on stdout.
+
+**The page:** `pages/treblo-liked.html` (linked from the dashboard's
+Tools grid) is the "paste the link" version of the same thing. Paste a
+link → the page POSTs it to `/api/treblo/liked` → the local server spawns
+`liked --url <link> --format mp3 --json` → the page lists the MP3s and
+downloads each one. The route is localhost-only and requires the page's
+`x-treblo-liked` header (which the CORS preflight does not allow), so a
+page on another origin cannot call it. The download path needs the
+signed-in Chrome on `:9444`, exactly like the rest of the Treblo tools.
+
 ### `burst`
 
     npm run treblo:burst -- --url https://treblo.com/editor/... \

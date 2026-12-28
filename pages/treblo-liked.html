@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Design tokens live in the skin, not in this page. See DESIGN.md. -->
+    <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
+    <script src="../lib/skin.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treblo Liked Songs — Tools</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+        .nav{position:fixed;top:0;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:100;padding:0.75rem 1.5rem;display:flex;justify-content:space-between;align-items:center}
+        .nav a{color:var(--fg);text-decoration:none;font-weight:600}
+        main{max-width:760px;margin:0 auto;padding:5.5rem 1.5rem 4rem}
+        .hero{text-align:center;margin-bottom:2rem}.hero h1{font-size:2.25rem;font-weight:800;margin-bottom:0.5rem}.hero p{color:var(--fg-muted)}
+        .section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+        .section h2{font-size:1.05rem;font-weight:600;margin-bottom:1rem}
+        .link-row{display:flex;gap:0.75rem;flex-wrap:wrap}
+        .link-row input{flex:1;min-width:260px;padding:0.8rem 0.9rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font-family:'JetBrains Mono',monospace;font-size:0.85rem}
+        .link-row input:focus{outline:2px solid var(--accent);outline-offset:1px}
+        .btn{display:inline-flex;align-items:center;gap:0.4rem;padding:0.8rem 1.25rem;font-size:0.95rem;font-weight:600;border:none;border-radius:8px;cursor:pointer;background:var(--accent);color:#fff}
+        .btn:disabled{opacity:0.55;cursor:progress}
+        .status{margin-top:1rem;padding:0.75rem 0.9rem;border-radius:8px;font-size:0.9rem;display:none}
+        .status.visible{display:block}
+        .status.working{background:var(--accent-soft, rgba(47,111,94,0.1));color:var(--accent)}
+        .status.success{background:rgba(45,138,78,0.12);color:var(--success)}
+        .status.error{background:rgba(217,43,43,0.12);color:var(--error)}
+        .hint{margin-top:0.6rem;font-size:0.8rem;color:var(--fg-muted)}
+        .files{list-style:none;margin-top:1rem}
+        .files li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.65rem 0;border-bottom:1px solid var(--border)}
+        .files li:last-child{border-bottom:none}
+        .files a{color:var(--accent);font-weight:500;text-decoration:none}
+        .files a:hover{text-decoration:underline}
+        .files .meta{font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--fg-muted);white-space:nowrap}
+        details{font-size:0.88rem;color:var(--fg-muted)}
+        details summary{cursor:pointer;font-weight:600;color:var(--fg)}
+        details ol{margin:0.6rem 0 0 1.2rem}
+        footer{text-align:center;padding:2rem;color:var(--fg-muted);font-size:0.85rem;border-top:1px solid var(--border);margin-top:3rem}
+    </style>
+</head>
+<body>
+<nav class="nav">
+    <a href="dashboard.html">← Dashboard</a>
+    <a href="treblo-liked.html" class="active">❤️ Treblo Liked</a>
+</nav>
+<main>
+    <header class="hero">
+        <h1>❤️ Treblo Liked Songs</h1>
+        <p>Paste a Treblo editor link — every liked (♥) track on that project page downloads as MP3.</p>
+    </header>
+
+    <section class="section">
+        <h2>Paste the link</h2>
+        <div class="link-row">
+            <input id="trebloUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+                   placeholder="https://treblo.com/editor/&lt;project-id&gt;/&lt;track-id&gt;"
+                   aria-label="Treblo editor link">
+            <button id="trebloLikedGo" class="btn" type="button">⬇ Download liked MP3s</button>
+        </div>
+        <div id="trebloStatus" class="status" role="status" aria-live="polite"></div>
+        <div class="hint">MP3 · 320 kbps originals from Treblo. Files land in <code>data/treblo/downloads/liked-url/</code> and download in your browser.</div>
+        <ul id="trebloFiles" class="files"></ul>
+    </section>
+
+    <section class="section">
+        <details>
+            <summary>How it works</summary>
+            <ol>
+                <li>The link names one project: <code>treblo.com/editor/&lt;project-id&gt;/&lt;track-id&gt;</code>.</li>
+                <li>The local server opens that project in the Chrome on port 9444 (your signed-in Treblo session — the cookie jar at <code>~/.treblo-cookies.txt</code> is installed first).</li>
+                <li>It walks your liked tracks (<code>/api/v1/tracks?liked=true</code>), keeps the ones whose heart is on and whose project is this one.</li>
+                <li>Each one is requested as MP3 (the same format the <code>treblo:liked</code> command uses) and saved, then downloaded here.</li>
+            </ol>
+            <p class="hint">Nothing is generated and no credits are spent. It only reads what is already on the page.</p>
+        </details>
+    </section>
+</main>
+<footer>Digital Twin • <a href="dashboard.html">Dashboard</a></footer>
+<script>
+const trebloEls = {
+    input: document.getElementById('trebloUrl'),
+    btn: document.getElementById('trebloLikedGo'),
+    status: document.getElementById('trebloStatus'),
+    files: document.getElementById('trebloFiles'),
+};
+function setTrebloStatus(kind, text) {
+    const el = trebloEls.status;
+    el.textContent = text;
+    el.className = 'status visible' + (kind ? ' ' + kind : '');
+}
+function fmtBytes(n) {
+    const b = Number(n) || 0;
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+function renderTrebloFiles(files, autoDownload) {
+    trebloEls.files.innerHTML = '';
+    for (const f of files) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = f.href;
+        a.download = f.file;
+        a.textContent = f.title || f.file;
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = fmtBytes(f.bytes);
+        li.append(a, meta);
+        trebloEls.files.append(li);
+    }
+    if (!autoDownload) return;
+    // Click each link in turn — the browser saves the files. A small gap
+    // between clicks keeps Chrome's multi-download prompt to one.
+    (async () => {
+        for (const f of files) {
+            const a = document.createElement('a');
+            a.href = f.href;
+            a.download = f.file;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            await new Promise((r) => setTimeout(r, 250));
+        }
+    })();
+}
+async function trebloLikedGo() {
+    const url = trebloEls.input.value.trim();
+    if (!url) { setTrebloStatus('error', 'Paste a Treblo link first.'); return; }
+    trebloEls.btn.disabled = true;
+    trebloEls.files.innerHTML = '';
+    setTrebloStatus('working', 'Working — reading the project\'s liked tracks through the signed-in browser…');
+    try {
+        const res = await fetch('/api/treblo/liked', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-treblo-liked': '1' },
+            body: JSON.stringify({ url }),
+        });
+        let j = {};
+        try { j = await res.json(); } catch {}
+        if (!res.ok) throw new Error(j.error || ('HTTP ' + res.status));
+        const files = Array.isArray(j.files) ? j.files : [];
+        if (!files.length) {
+            setTrebloStatus('working', 'No liked (♥) tracks on that page — nothing to download.');
+            return;
+        }
+        renderTrebloFiles(files, true);
+        setTrebloStatus('success',
+            `✓ ${files.length} MP3 · ${j.downloaded} downloaded, ${j.skipped} already had — saving now.`);
+    } catch (e) {
+        setTrebloStatus('error', '✗ ' + ((e && e.message) || e));
+    } finally {
+        trebloEls.btn.disabled = false;
+    }
+}
+trebloEls.btn.addEventListener('click', trebloLikedGo);
+trebloEls.input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); trebloLikedGo(); }
+});
+</script>
+</body>
+</html>

@@ -279,6 +279,19 @@ jobs:
           cd "$GITHUB_WORKSPACE/e2e" && node twin-network.spec.mjs
           cd "$GITHUB_WORKSPACE/e2e" && node twin-playbook.spec.mjs
 
+          # The sound recorder on the dashboard spawns its own server (the
+          # page imports /lib/render/audio-plan.mjs and the vendored
+          # ffmpeg.wasm core, which the static deploy serves too) and uses
+          # Chrome's fake microphone — so it runs the same in both modes.
+          cd "$GITHUB_WORKSPACE/e2e" && node dashboard-recorder.spec.mjs
+          cd "$GITHUB_WORKSPACE/e2e" && node dashboard-video-recorder.spec.mjs
+
+          # The "paste a Treblo link" tool spawns its own server too: it needs
+          # the /api/treblo/liked route (the static deploy has no API). It
+          # proves the page + the route's validation and header gate without
+          # touching a Treblo session.
+          cd "$GITHUB_WORKSPACE/e2e" && node treblo-liked.spec.mjs
+
           # The Audio AI Tagger drop zone on the dashboard spawns its own
           # server with a fake JSON-lines worker (no Python, no torch, no
           # model weights) — so it runs the same in both modes.
