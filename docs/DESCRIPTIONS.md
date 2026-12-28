@@ -39,7 +39,7 @@ Measured off the actual files:
 | length | 159.2 s | 196.6 s |
 | tempo | 117 BPM | 110 BPM |
 | spectral centroid | 219 Hz | 265 Hz |
-| energy below 250 Hz | 94% | 96% |
+| energy below 250 Hz | 86.9% | 96% |
 | dynamic range (10th → 95th pct) | **40.3 dB** | **16.9 dB** |
 
 That last row is the whole difference between the two records, and it is
