@@ -24,6 +24,7 @@
 // spec never writes the artist's real library.
 
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const path = require('node:path');
 const fs = require('node:fs');
@@ -36,8 +37,9 @@ const DEPLOYED_URL = process.env.E2E_URL || null;
 const PORT = Number(process.env.MJ_CONSOLE_PORT || (DEPLOYED_URL ? 5180 : 5300 + Math.floor(Math.random() * 400)));
 const BASE = DEPLOYED_URL || `http://127.0.0.1:${PORT}`;
 const PAGE = `${BASE}/pages/mj-console.html`;
-const ARTIFACTS = path.join(process.cwd(), 'artifacts');
-const REPO = path.join(process.cwd(), '..');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ARTIFACTS = path.join(__dirname, 'artifacts');
+const REPO = path.join(__dirname, '..');
 
 // The spec must never write the artist's real prompt library. The server
 // is started with MJ_PROMPT_STORE pointing at a scratch file.
@@ -158,8 +160,8 @@ function check(name, ok, detail = '') {
   // composer produces for the same input. This is the assertion that
   // catches a browser-side copy of the rules drifting from the
   // submitter's.
-  const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), '..', 'lib', 'mj-config.json'), 'utf8'));
-  const submitter = require(path.join(process.cwd(), '..', 'lib', 'mj-submitter.js'));
+  const cfg = JSON.parse(fs.readFileSync(path.join(REPO, 'lib', 'mj-config.json'), 'utf8'));
+  const submitter = require(path.join(REPO, 'lib', 'mj-submitter.js'));
   const expected = submitter.buildFullPrompt('a trumpet player alone on a stage at dawn', '16:9', cfg.mj.defaultArgs);
   check('mjc: the on-screen command MATCHES the submitter\'s composer', cmd === expected,
     cmd === expected ? '' : `screen: ${cmd} | node: ${expected}`);

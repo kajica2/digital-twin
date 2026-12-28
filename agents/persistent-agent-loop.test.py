@@ -247,6 +247,25 @@ rc, _ = run_loop(["dashboard", "--state", str(TMP / "absent" / "state.json")])
 assert_eq("missing state -> exit 1", rc, 1)
 
 # ---------------------------------------------------------------------------
+print("\n9b. reset clears the stale served dashboard")
+repo = fake_repo("reset")
+_old = pal.State.new("old goal that must go", ["a step"])
+_old.status = "done"
+_old.save(repo / ".agent" / "state.json")
+pal.write_dashboard(_old, repo / "pages" / "agent-dashboard.html")
+assert_true("dashboard shows the old goal before reset",
+            "old goal that must go" in served(repo))
+rc, out_txt = run_loop(["reset", "--state", str(repo / ".agent" / "state.json")])
+assert_eq("reset exits 0", rc, 0)
+assert_true("the state file is gone", not (repo / ".agent" / "state.json").exists())
+assert_true("the served dashboard no longer claims the old run",
+            "old goal that must go" not in served(repo))
+assert_true("the served dashboard says there is no active run",
+            "no active run" in served(repo))
+assert_true("reset reports it cleared the served dashboard",
+            "cleared served dashboard" in out_txt, out_txt)
+
+# ---------------------------------------------------------------------------
 try:
     shutil.rmtree(TMP, ignore_errors=True)
 except Exception:

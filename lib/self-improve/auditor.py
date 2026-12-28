@@ -4,10 +4,25 @@
 # Three axes: image quality, prompt structure, text freshness.
 #
 # Usage:
-#   python3 lib/self-improve/auditor.py [--days 14] [--clip-model vit-l]
+#   npm run self:audit                        # same as python3 lib/self-improve/auditor.py
+#   python3 lib/self-improve/auditor.py [--days 14] [--clip vit-l]
 #   python3 lib/self-improve/auditor.py --report-json
 #
 # Output: logs/self-improve/YYYY-MM-DD-report.{json,md}
+#
+# CHECKS FOLLOW THE REPO'S CURRENT RULES, NOT THE OCTOBER ONES
+#
+#   - Prompt text is sent AS-IS; MJ parameters (--ar, --s, --style) live in
+#     lib/mj-config.json and are never demanded in a pack (prevention rules
+#     PM-2026-10-17-mj-config-respect / send-as-is). FLUX packs carry no MJ
+#     flags at all. So "missing --ar" is not a finding, and the old
+#     shared-prefix-collapse rule only ever described the obsolete
+#     position-based MJ matcher.
+#   - the sprint log is split: the newest entries are in docs/sprints/, not
+#     only in AGENTS.md — the freshness scan reads BOTH.
+#   - the image scan does not police a fixed SD-era resolution allowlist;
+#     a legitimately sized 1024x1024 render is not a defect. The one
+#     image finding that stays is the <10 KB broken render.
 
 import argparse, base64, json, os, re, subprocess, sys, time
 from datetime import datetime, timezone
@@ -155,9 +170,16 @@ def _extract_bullets(text):
     return bullets
 
 
-def audit_prompts():
-    """Scan all .md prompt packs for structural issues."""
-    prompts_dir = REPO / "assets" / "mural-prompts"
+def audit_prompts(root=None):
+    """Scan all .md prompt packs for structural issues.
+
+    Structural only: duplicate --ar / "--style raw" and a prompt that opens
+    with a flag instead of a subject. Missing --ar is NOT an issue — MJ
+    parameters live in lib/mj-config.json and prompt text is sent as-is;
+    FLUX packs carry no MJ flags at all.
+    """
+    base = Path(root) if root else REPO
+    prompts_dir = base / "assets" / "mural-prompts"
     if not prompts_dir.exists():
         return {"error": f"mural-prompts/ not found at {prompts_dir}"}
 
@@ -175,10 +197,11 @@ def audit_prompts():
             continue
 
         pack_issues = []
-        subjects = []
 
         for i, bullet in enumerate(bullets, 1):
-            # ---ar flag checks
+            # ---ar flag check: a duplicated flag is a defect (the last one
+            # silently wins). Its ABSENCE is not — MJ params live in
+            # lib/mj-config.json and FLUX packs carry none.
             ar_matches = re.findall(r"--ar\s+(\S+)", bullet)
             if len(ar_matches) > 1:
                 pack_issues.append({
@@ -186,34 +209,12 @@ def audit_prompts():
                     "detail": f"--ar appears {len(ar_matches)} times: {' '.join(ar_matches)}"
                 })
 
-            # Missing --ar
-            if not re.search(r"--ar\s+\d+:\d+", bullet):
-                pack_issues.append({
-                    "bullet": i, "type": "missing_ar",
-                    "detail": "no --ar flag found"
-                })
-
             # Style flag checks
             style_raw_count = len(re.findall(r"--style\s+raw", bullet))
-            s_count = len(re.findall(r"\s-s\s+\d+", bullet))
             if style_raw_count > 1:
                 pack_issues.append({
                     "bullet": i, "type": "duplicate_style_raw",
                     "detail": f'"--style raw" appears {style_raw_count} times'
-                })
-
-            # Extract subject (first 60 chars of prompt, before style clauses)
-            prompt_part = re.sub(r"\s+--\S+.*$", "", bullet).strip()
-            if prompt_part:
-                subjects.append(prompt_part[:60])
-
-        # Shared prefix collapse risk (sprint 0.32)
-        if len(subjects) >= 3:
-            first_words = [s.split(",")[0].split(" ")[0] for s in subjects]
-            if len(set(first_words)) == 1:
-                pack_issues.append({
-                    "bullet": 0, "type": "shared_prefix_collapse",
-                    "detail": f'All prompts start with "{first_words[0]}" — MJ acceptance matcher will collapse these'
                 })
 
         # Check for bare style clauses at subject position (style before subject)
@@ -249,11 +250,43 @@ def _count_by_type(findings):
 
 # ─── 3. TEXT FRESHNESS ─────────────────────────────────────────────────────────
 
-def scan_freshness(days=14):
+def sprint_dates_in_text(text):
+    """ISO dates that head sprint entries in a markdown file.
+
+    Entries normally look like `### 2026-12-16 — sprint 0.134 (...)`, so the
+    date is the first thing after the heading marker. `#` vs `###` and a
+    hyphen vs an em dash are accepted so one malformed heading does not
+    hide a sprint from the freshness scan.
+    """
+    return re.findall(r"(?m)^#{1,3}\s+(\d{4}-\d{2}-\d{2})\s+[—-]\s+[Ss]print\b", text)
+
+
+def latest_sprint_date(root=None):
+    """The newest sprint date across AGENTS.md and docs/sprints/*.md.
+
+    The sprint log is split: AGENTS.md keeps the pointer and some recent
+    entries, the archive month files hold the rest. Reading only AGENTS.md
+    reported "last sprint 2026-12-13" while docs/sprints/ already had
+    sprint 0.134 on 2026-12-16.
+    """
+    base = Path(root) if root else REPO
+    dates = []
+    agents = base / "AGENTS.md"
+    if agents.exists():
+        dates += sprint_dates_in_text(agents.read_text(encoding="utf-8", errors="replace"))
+    sprints_dir = base / "docs" / "sprints"
+    if sprints_dir.exists():
+        for f in sorted(sprints_dir.glob("*.md")):
+            dates += sprint_dates_in_text(f.read_text(encoding="utf-8", errors="replace"))
+    return max(dates) if dates else None
+
+
+def scan_freshness(days=14, root=None):
     """Scan docs for staleness; return changes since N days ago."""
+    base = Path(root) if root else REPO
     cutoff = datetime.now(timezone.utc).timestamp() - (days * 86400)
-    docs_dir = REPO / "docs"
-    pages_dir = REPO / "pages"
+    docs_dir = base / "docs"
+    pages_dir = base / "pages"
 
     stale_docs = []
     recent_changes = []
@@ -265,7 +298,7 @@ def scan_freshness(days=14):
             age_days = (time.time() - mtime) / 86400
             if mtime < cutoff:
                 stale_docs.append({
-                    "path": str(doc.relative_to(REPO)),
+                    "path": str(doc.relative_to(base)),
                     "age_days": round(age_days, 1),
                     "mtime": datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat(),
                 })
@@ -277,7 +310,7 @@ def scan_freshness(days=14):
             age_days = (time.time() - mtime) / 86400
             if mtime < cutoff:
                 stale_docs.append({
-                    "path": str(page.relative_to(REPO)),
+                    "path": str(page.relative_to(base)),
                     "age_days": round(age_days, 1),
                     "mtime": datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat(),
                 })
@@ -286,7 +319,7 @@ def scan_freshness(days=14):
     try:
         result = subprocess.run(
             ["git", "log", f"--since={days} days ago", "--oneline", "--stat=120"],
-            capture_output=True, text=True, cwd=str(REPO), timeout=10
+            capture_output=True, text=True, cwd=str(base), timeout=10
         )
         commit_lines = []
         for line in result.stdout.splitlines():
@@ -299,13 +332,8 @@ def scan_freshness(days=14):
     except Exception as e:
         recent_git = f"git log failed: {e}"
 
-    # AGENTS.md sprint log check
-    agents_path = REPO / "AGENTS.md"
-    last_sprint_date = None
-    if agents_path.exists():
-        matches = re.findall(r"### (\d{4}-\d{2}-\d{2}) — sprint", agents_path.read_text())
-        if matches:
-            last_sprint_date = matches[-1]
+    # Sprint log check — AGENTS.md AND the archived month files.
+    last_sprint_date = latest_sprint_date(base)
 
     return {
         "stale_docs_count": len(stale_docs),
@@ -327,6 +355,9 @@ def make_recommendations(images, prompts, freshness):
     if isinstance(images, dict) and "error" in images:
         recs.append({"priority": "info", "area": "images", "text": f"Image scan skipped: {images['error']}"})
     elif isinstance(images, list):
+        # Only the <10 KB broken-render check. Resolution is NOT policed
+        # against a fixed allowlist: legitimately sized 1024x1024 Flux
+        # renders were being flagged by Oct SD-era widths (832/624/416).
         bad_size = [r for r in images if r.get("size_bytes", 0) < 10_000]
         if bad_size:
             recs.append({
@@ -335,16 +366,8 @@ def make_recommendations(images, prompts, freshness):
                 "text": f"{len(bad_size)} images are suspiciously small (<10 KB) — likely broken renders",
                 "examples": [r["path"] for r in bad_size[:5]],
             })
-        wrong_res = [r for r in images if r.get("width", 0) not in (0, 832, 624, 416)]
-        if wrong_res:
-            recs.append({
-                "priority": "medium",
-                "area": "images",
-                "text": f"{len(wrong_res)} images are non-standard resolution",
-                "examples": [f'{r["path"]} ({r["width"]}x{r["height"]})' for r in wrong_res[:5]],
-            })
 
-    # Prompts
+    # Prompts — structural issues only (see audit_prompts docstring).
     pt = prompts.get("issue_types", {})
     total = sum(pt.values())
     if total > 0:
@@ -353,20 +376,6 @@ def make_recommendations(images, prompts, freshness):
             "area": "prompts",
             "text": f"{total} prompt structural issues found across {len(prompts.get('packs', []))} packs",
             "breakdown": pt,
-        })
-    if pt.get("shared_prefix_collapse"):
-        packs = [p["pack"] for p in prompts.get("packs", []) if any(i["type"] == "shared_prefix_collapse" for i in p["issues"])]
-        recs.append({
-            "priority": "high",
-            "area": "prompts",
-            "text": f"SHARED PREFIX COLLAPSE risk in: {', '.join(packs)} — all prompts start with the same word; MJ acceptance matcher will misattribute",
-        })
-    if pt.get("missing_ar"):
-        packs = [p["pack"] for p in prompts.get("packs", []) if any(i["type"] == "missing_ar" for i in p["issues"])]
-        recs.append({
-            "priority": "medium",
-            "area": "prompts",
-            "text": f"Missing --ar flag in: {', '.join(packs)} — renders will use the model default, likely wrong aspect",
         })
 
     # Freshness
@@ -388,6 +397,11 @@ def make_recommendations(images, prompts, freshness):
             })
 
     return recs
+
+
+def exit_code(recommendations):
+    """1 only when there is a real high finding, else 0."""
+    return 1 if any(r.get("priority") == "high" for r in recommendations) else 0
 
 
 # ─── MAIN ──────────────────────────────────────────────────────────────────────
@@ -457,7 +471,7 @@ def main():
 
     print(f"\nFull report: {json_path}")
     print(f"Markdown:     {md_path}")
-    return 0 if not any(r["priority"] == "high" for r in recommendations) else 1
+    return exit_code(recommendations)
 
 
 def _write_markdown(report, path):

@@ -897,6 +897,13 @@ def cmd_reset(args) -> int:
         if p.exists():
             p.unlink()
             print(f"removed {p}")
+    # A reset must also clear the SERVED dashboard: otherwise the page the
+    # user opens after a reset keeps claiming the wiped run is live. If a
+    # served file exists, write an explicit "no active run" view into it.
+    served = find_served_dashboard(path)
+    if served is not None:
+        write_dashboard(State(goal="(no active run)", status="idle"), served)
+        print(f"cleared served dashboard -> {served}")
     return 0
 
 

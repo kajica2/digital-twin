@@ -221,3 +221,4 @@ series together. Search on the date or the title.
 | 2026-12 | sprint 0.133 (the Treblo bulk downloader - a Chrome extension, ported into the twin) | 0.133 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.134 (the first Gumroad product - TYPE : LOUD, ready to publish) | 0.134 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.135 (the wip landing + the YouTube fleet quarantine - 18 mods, 3 deletions, gitignore my-video/ + yt fleet) | 0.135 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.136 (the auditor that cried wolf - self-improvement sprint: auditor fixed, tech debt closed) | 0.136 | `docs/sprints/2026-12.md` |

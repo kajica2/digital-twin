@@ -12,6 +12,7 @@
 //   PORT=5180 node floating-toolset.spec.mjs   # after node lib/serve.js --port 5180
 
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const path = require('node:path');
 const fs = require('node:fs');
@@ -19,7 +20,8 @@ const fs = require('node:fs');
 const PORT = process.env.PORT || '5180';
 const BASE = process.env.E2E_URL || `http://127.0.0.1:${PORT}`;
 const PAGE = `${BASE}/pages/floating-toolset.html`;
-const ARTIFACTS = path.join(process.cwd(), 'artifacts');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ARTIFACTS = path.join(__dirname, 'artifacts');
 
 let puppeteer;
 try { puppeteer = require('puppeteer'); }

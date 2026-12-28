@@ -119,7 +119,7 @@ try {
   // the working tree, not about the served HTML.
   const fs = await import('node:fs');
   const path = await import('node:path');
-  const pagesDir = path.join(process.cwd(), '..', 'pages');
+  const pagesDir = path.join(__dirname, '..', 'pages');
   const onDisk = fs.readdirSync(pagesDir)
     .filter(f => f.endsWith('.html'))
     .map(f => `pages/${f}`);
