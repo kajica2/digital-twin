@@ -297,6 +297,11 @@ jobs:
           # model weights) — so it runs the same in both modes.
           cd "$GITHUB_WORKSPACE/e2e" && node audio-tagger.spec.mjs
 
+          # The BeatCanvas Studio tool page embeds an external site; the
+          # spec stubs that site, so it runs the same in both modes and
+          # never depends on the external host's uptime.
+          cd "$GITHUB_WORKSPACE/e2e" && node beatcanvas.spec.mjs
+
           echo "(watcher specs are filesystem-only and require a live chart-watcher LaunchAgent + mscore, neither of which exists on Linux CI runners. Run locally via npm run test:watcher && npm run test:songs-watcher. The watcher.spec.mjs + songs-watcher.spec.mjs files exist in e2e/ for that purpose.)"
 
       - name: Upload screenshots on failure
