@@ -32,6 +32,15 @@ the test checks that **every number in the prose is a number in the
 facts**. A figure typed by hand into a sentence is a figure nothing
 verifies.
 
+The numbers themselves are re-measured by `lib/story/song_facts.py`
+(`npm run song:facts -- --work geometric-shadow-box`), which reads the
+master, recomputes the facts and compares them with what the copy claims:
+**0** = every published number matched, **1** = a number disagreed, **2** =
+the master is not on this machine, so the number is unverified (not a pass).
+Where each master lives is `lib/story/masters.json`; the definitions of the
+five facts are pinned at the top of `song_facts.py`. Its own suite is an
+operator command, `npm run test:song-facts`.
+
 Measured off the actual files:
 
 | | Geometric Shadow Box | Find Your Flow |
@@ -40,7 +49,7 @@ Measured off the actual files:
 | tempo | 117 BPM | 110 BPM |
 | spectral centroid | 219 Hz | 265 Hz |
 | energy below 250 Hz | 86.9% | 96% |
-| dynamic range (10th → 95th pct) | **40.3 dB** | **16.9 dB** |
+| dynamic range (quiet 10th pct → loudest frame) | **40.3 dB** | **16.9 dB** |
 
 That last row is the whole difference between the two records, and it is
 why they get different descriptions. The Shadow Box starts in a room with

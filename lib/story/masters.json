@@ -1,0 +1,14 @@
+{
+  "_note": "Where each published record's master lives, and what is known about it. A work whose master is on this machine can have its published numbers VERIFIED (song_facts.py --work <id>). A work whose master is gone cannot — and says so, instead of being quietly skipped.",
+  "works": {
+    "geometric-shadow-box": {
+      "path": "~/Downloads/november_8 - Geometric Shadow Box - Treblo.wav",
+      "note": "the Treblo master — 159.196 s, 48 kHz stereo. The film's own AAC audio (mj-output/november8-music-video.mp4) carries the same take at the same length, and measures the same.",
+      "verifiedOn": "2026-12-18"
+    },
+    "find-your-flow": {
+      "path": null,
+      "note": "the master is NOT on this machine. Searched on 2026-12-18: ~/Downloads (3,343 files probed for a 196.6 s match), ~/Documents/sainted-word-records, the repo's data/ and assets/, and both git histories. The three films in mj-output/find-your-flow-12/ carry NO audio stream at all. So 196.6 s, 110 BPM, 265 Hz, 96% and 16.9 dB are PUBLISHED BUT UNVERIFIED — no master, no check."
+    }
+  }
+}
