@@ -101,6 +101,25 @@ and the card shows the error with a **New cover** retry. If the FLUX.2 venv or
 model is missing, the cover route answers `503` with the setup hint
 (`npm run flux2:setup`, `assets/flux2/FLUX.2-klein-4B`).
 
+### Batch cover image (no generation)
+
+**🖼️ Batch cover image…** picks ONE PNG, JPEG or WebP (max 8 MB) and uses it as
+the cover for **every song in the batch** instead of drawing a cover from each
+file's tags:
+
+- The image bytes are sent to `POST /api/audio-tagger/cover` as
+  `{id, imageBase64, imageMime, imageName}` per tagged file, validated by magic
+  numbers on the server (PNG / JPEG / WebP), written beside the tagged file as
+  `cover.<ext>` and embedded as ID3 `APIC` front cover — no FLUX.2, no tags
+  needed, works for every file in the batch.
+- Files already tagged when the image is chosen are re-covered immediately;
+  files tagged after use the image during the tagging pass. **✕ Clear image**
+  returns to tag-generated covers (`Generate cover art`).
+- The card shows the image, **⬇ Cover PNG/JPG/WebP** and the info line
+  `Cover image · <filename> (same image for the whole batch)`. The cover
+  route serves the image's real MIME type and the zip carries
+  `<track>-cover.<ext>` beside the MP3.
+
 ## What gets written into the file
 
 Upstream's writer, unchanged:
@@ -149,10 +168,10 @@ All routes live under `/api/audio-tagger` and refuse non-loopback callers
 |---|---|---|
 | GET | `/api/audio-tagger/status` | ready? venv? model cached? device? limits? |
 | POST | `/api/audio-tagger/tag` | `{name, dataBase64, threshold, maxTags, rename?}` → tags, decisions, album-track name, titleSource (`onmusic-mcp`/`local`/`none`), downloadUrl |
-| POST | `/api/audio-tagger/cover` | `{id, regenerate?}` → generate a cover from the file's tags, embed as ID3 APIC → `{coverUrl, downloadUrl, prompt, width, height, embedded, cached}` |
-| GET | `/api/audio-tagger/cover/<id>` | the cover PNG inline (`?download=1` for `<track>-cover.png`) |
+| POST | `/api/audio-tagger/cover` | `{id, regenerate?}` → generate a cover from the file's tags, embed as ID3 APIC → `{coverUrl, downloadUrl, prompt, width, height, source, mime, embedded, cached}`; OR `{id, imageBase64, imageMime?, imageName?}` → use a supplied image (PNG/JPEG/WebP, max 8 MB) as the cover instead (batch cover image) |
+| GET | `/api/audio-tagger/cover/<id>` | the cover image inline (`?download=1` for `<track>-cover.<ext>`, real MIME type from `meta.cover.mime`) |
 | GET | `/api/audio-tagger/file/<id>` | the tagged file, under its album-track name |
-| GET | `/api/audio-tagger/bundle?ids=a,b` | one zip (`tagged-audio.zip`) of tagged files + cover PNGs |
+| GET | `/api/audio-tagger/bundle?ids=a,b` | one zip (`tagged-audio.zip`) of tagged files + cover images |
 
 `threshold` is a fraction (`0.08` = 8%); the UI shows percent. `maxTags` is
 1–30. Uploads are capped at 200 MB per file. Tagged outputs, uploads and the

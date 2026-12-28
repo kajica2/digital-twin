@@ -22,7 +22,7 @@
 import puppeteer from 'puppeteer';
 import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -397,6 +397,112 @@ try {
             && !unrenamed.renamedMeta
             && unrenamed.chips.join(',') === 'Music,Music',
         JSON.stringify(unrenamed));
+
+    // ---- a batch cover image: ONE image for the whole batch -----------------
+    const batchPng = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64'
+    );
+    const batchPngPath = join(DATA_DIR, 'batch-cover.png');
+    writeFileSync(batchPngPath, batchPng);
+
+    const batchUi = await page.evaluate(() => {
+        const pick = document.getElementById('taggerCoverPick');
+        const input = document.getElementById('taggerCoverImage');
+        const preview = document.getElementById('taggerCoverPreview');
+        const clear = document.getElementById('taggerCoverClear');
+        return {
+            pick: Boolean(pick),
+            input: Boolean(input && input.type === 'file' && /image\/png/.test(input.accept || '')),
+            previewHidden: Boolean(preview && preview.hidden),
+            clearHidden: Boolean(clear && clear.hidden),
+        };
+    });
+    check('the batch cover image control is on the page (hidden until set)',
+        batchUi.pick && batchUi.input && batchUi.previewHidden && batchUi.clearHidden,
+        JSON.stringify(batchUi));
+
+    const batchInput = await page.$('#taggerCoverImage');
+    await batchInput.uploadFile(batchPngPath);
+    // The two already-tagged files are re-covered immediately with the image.
+    await page.waitForFunction(
+        () => /Applied the cover image to 2 tagged files/.test(document.getElementById('taggerStatus').textContent || '')
+            && [...document.querySelectorAll('#taggerQueue img.tagger-cover')].length === 2
+            && [...document.querySelectorAll('#taggerQueue img.tagger-cover')].every((img) => img.complete && img.naturalWidth > 0),
+        { timeout: 15000 },
+    );
+    const afterPick = await page.evaluate(() => {
+        const preview = document.getElementById('taggerCoverPreview');
+        const name = document.getElementById('taggerCoverName');
+        const clear = document.getElementById('taggerCoverClear');
+        const infos = [...document.querySelectorAll('#taggerQueue .tagger-cover-side .tagger-meta')].map((el) => el.textContent);
+        return {
+            previewShown: Boolean(preview && !preview.hidden && preview.src.startsWith('data:image/png')),
+            nameShown: Boolean(name && !name.hidden && name.textContent === 'batch-cover.png'),
+            clearShown: Boolean(clear && !clear.hidden),
+            infos,
+        };
+    });
+    check('choosing an image previews it, names it and offers Clear',
+        afterPick.previewShown && afterPick.nameShown && afterPick.clearShown, JSON.stringify(afterPick));
+    check('the selected image replaces both existing covers (same image for the batch)',
+        afterPick.infos.length >= 2 && afterPick.infos.filter((t) => /Cover image · batch-cover\.png/.test(t)).length === 2,
+        JSON.stringify(afterPick.infos));
+
+    // Tag again with the image set: the batch cover is applied to every song
+    // instead of drawing new ones from the tags.
+    const postsBeforeBatch = coverPosts.length;
+    await page.click('#taggerRun');
+    await page.waitForFunction(
+        () => /2 covers embedded/.test(document.getElementById('taggerStatus').textContent || '')
+            && document.querySelectorAll('#taggerQueue .tagger-badge.done').length === 2
+            && [...document.querySelectorAll('#taggerQueue img.tagger-cover')].length === 2
+            && [...document.querySelectorAll('#taggerQueue img.tagger-cover')].every((img) => img.complete && img.naturalWidth > 0),
+        { timeout: 20000 },
+    );
+    const batchRun = await page.evaluate(() => ({
+        status: document.getElementById('taggerStatus').textContent,
+        alts: [...document.querySelectorAll('#taggerQueue img.tagger-cover')].map((img) => img.getAttribute('alt') || ''),
+        srcs: [...document.querySelectorAll('#taggerQueue img.tagger-cover')].map((img) => img.getAttribute('src') || ''),
+        infos: [...document.querySelectorAll('#taggerQueue .tagger-cover-side .tagger-meta')].map((el) => el.textContent),
+        downloads: [...document.querySelectorAll('#taggerQueue .tagger-cover-side a.tagger-link')].map((a) => ({ text: a.textContent, download: a.getAttribute('download') || '' })),
+    }));
+    check('the status reports the batch cover image was applied and embedded',
+        /2 covers embedded/.test(batchRun.status) && !/Drawing a cover/.test(batchRun.status), batchRun.status);
+    check('both songs show the batch cover image (alt + info name it)',
+        batchRun.alts.length === 2 && batchRun.alts.every((alt) => /Batch cover image/.test(alt))
+            && batchRun.infos.filter((t) => /Cover image · batch-cover\.png/.test(t)).length === 2,
+        JSON.stringify({ alts: batchRun.alts, infos: batchRun.infos }));
+    check('the cover download keeps the image format (.png)',
+        batchRun.downloads.length === 2 && batchRun.downloads.every((d) => /Cover PNG/.test(d.text) && /-cover\.png$/.test(d.download)),
+        JSON.stringify(batchRun.downloads));
+
+    const batchPosts = coverPosts.slice(postsBeforeBatch);
+    check('the cover requests carry the image bytes, not a generation request',
+        batchPosts.filter((b) => b.imageBase64 === batchPng.toString('base64') && b.imageName === 'batch-cover.png').length === 2
+            && batchPosts.every((b) => !b.regenerate),
+        JSON.stringify(batchPosts.map((b) => ({ id: b.id, name: b.imageName, mime: b.imageMime, bytes: (b.imageBase64 || '').length }))));
+
+    const batchCovers = [];
+    for (const src of batchRun.srcs) {
+        const r = await fetch(`${BASE}${src}`);
+        batchCovers.push({ status: r.status, type: r.headers.get('content-type'), buf: Buffer.from(await r.arrayBuffer()) });
+    }
+    check('the cover route serves the uploaded image bytes for both songs',
+        batchCovers.every((c) => c.status === 200 && c.type === 'image/png' && c.buf.equals(batchPng)),
+        JSON.stringify(batchCovers.map((c) => ({ status: c.status, type: c.type, bytes: c.buf.length }))));
+
+    // Clearing the image returns the batch to tag-generated covers.
+    await page.click('#taggerCoverClear');
+    const afterClear = await page.evaluate(() => ({
+        status: document.getElementById('taggerStatus').textContent,
+        previewHidden: document.getElementById('taggerCoverPreview').hidden,
+        nameHidden: document.getElementById('taggerCoverName').hidden,
+        clearHidden: document.getElementById('taggerCoverClear').hidden,
+    }));
+    check('Clear image removes the batch cover selection',
+        /Batch cover image cleared/.test(afterClear.status) && afterClear.previewHidden && afterClear.nameHidden && afterClear.clearHidden,
+        JSON.stringify(afterClear));
 
     await page.screenshot({ path: join(ARTIFACTS, 'audio-tagger.png'), fullPage: true });
     check('no console errors fired', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));

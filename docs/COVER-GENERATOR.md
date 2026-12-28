@@ -29,6 +29,25 @@ dashboard's Audio AI Tagger.
   cover image + `⬇ Cover PNG` + `🎨 New cover` + cover prompt on each card,
   thumbnails in the **Tagged MP3s** summary.
 
+## Batch cover image (skip generation)
+
+The dashboard's **🖼️ Batch cover image…** control lets the user pick one
+PNG/JPEG/WebP (max 8 MB) and apply it to **every** tagged song in the batch
+instead of calling the FLUX.2 renderer:
+
+- `POST /api/audio-tagger/cover {id, imageBase64, imageMime?, imageName?}` —
+  the route sniffs the magic bytes, writes `cover.<ext>` beside the tagged
+  file, embeds it as ID3 APIC and records `meta.cover.source = "image"`,
+  `mime`, `imageName`. No tags are required for an image cover.
+- `POST /api/audio-tagger/cover` returns `source` (`generated` | `image`),
+  `mime` and `imageName`; the cover GET route serves the stored MIME type and
+  names the download `<track>-cover.<ext>`.
+- The UI shows **Cover image · <name> (same image for the whole batch)** and
+  **✕ Clear image** to go back to generated covers.
+- Tests: `lib/api/audio-tagger-routes.test.mjs` (PNG + JPEG + bad upload +
+  zip) and `e2e/audio-tagger.spec.mjs` (upload via the real file input, byte
+  comparison for both songs, Clear).
+
 ## Defaults
 
 512×512 PNG, 4 steps (FLUX.2 klein is step-wise distilled; guidance is

@@ -133,6 +133,8 @@
         .tagger-cover{width:160px;height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:block}
         .tagger-cover-side{display:flex;flex-direction:column;gap:0.4rem;min-width:10rem;flex:1}
         .tagger-cover-mini{width:32px;height:32px;object-fit:cover;border-radius:4px;border:1px solid var(--border);flex-shrink:0}
+        .tagger-batch-cover{display:inline-flex;align-items:center;gap:0.4rem;flex-wrap:wrap}
+        .tagger-cover-mini[hidden]{display:none}
         @media(max-width:768px){.header-content{flex-direction:column;gap:1rem}.stat-grid{grid-template-columns:repeat(2,1fr)}}
     </style>
 </head>
@@ -237,7 +239,7 @@
                 <div class="tagger-drop-icon">🏷️</div>
                 <div>
                     <strong>Drag MP3 files here</strong> or click to choose
-                    <small>Analyzed on this Mac with the AudioSet AST model (Audio AI Tagger). Tags are written into each file's ID3 metadata; the tagged copy can be renamed from its tags — song names come from the OnMusic Songwriter MCP, with a local album-track composer as the offline fallback (e.g. “Water (White Noise Version).mp3”) — and a cover is drawn from those tags with FLUX.2 and embedded as the MP3's front cover (ID3 APIC). Both rename and cover are toggles. Originals are never modified.</small>
+                    <small>Analyzed on this Mac with the AudioSet AST model (Audio AI Tagger). Tags are written into each file's ID3 metadata; the tagged copy can be renamed from its tags — song names come from the OnMusic Songwriter MCP, with a local album-track composer as the offline fallback (e.g. “Water (White Noise Version).mp3”) — and a cover is drawn from those tags with FLUX.2 (or you can set ONE image to cover the whole batch) and embedded as the MP3's front cover (ID3 APIC). Rename and cover are toggles. Originals are never modified.</small>
                 </div>
                 <input id="taggerInput" type="file" accept=".mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aiff,audio/*" multiple hidden>
             </div>
@@ -254,6 +256,13 @@
                 <label class="tagger-field" for="taggerCover" title="Draw an album cover from the tags with local FLUX.2 and embed it in the MP3 as ID3 APIC">
                     <input id="taggerCover" type="checkbox" checked> Generate cover art
                 </label>
+                <span class="tagger-batch-cover">
+                    <button id="taggerCoverPick" class="tagger-copy" type="button" title="Choose one image (PNG, JPEG or WebP) to use as the cover for every song in the batch instead of generating one">🖼️ Batch cover image…</button>
+                    <input id="taggerCoverImage" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                    <img id="taggerCoverPreview" class="tagger-cover-mini" alt="Selected batch cover image" hidden>
+                    <span id="taggerCoverName" class="tagger-field" hidden></span>
+                    <button id="taggerCoverClear" class="tagger-copy" type="button" hidden>✕ Clear image</button>
+                </span>
                 <button id="taggerRun" class="btn btn-primary" type="button" disabled>🏷️ Tag files</button>
                 <button id="taggerZip" class="btn btn-secondary" type="button" disabled>⬇️ Download tagged (.zip)</button>
                 <button id="taggerCopyAll" class="btn btn-secondary" type="button" disabled>📋 Copy all tags</button>
@@ -956,6 +965,7 @@ drawPeakWave(vidEls.wave, []);
 const tagger = {
     items: [],           // { file, name, status: 'queued'|'working'|'done'|'error', result, error }
     running: false,
+    coverImage: null,    // { name, mime, base64, dataUrl } — ONE image for the whole batch
     els: {
         drop: document.getElementById('taggerDrop'),
         input: document.getElementById('taggerInput'),
@@ -963,6 +973,11 @@ const tagger = {
         maxTags: document.getElementById('taggerMaxTags'),
         rename: document.getElementById('taggerRename'),
         cover: document.getElementById('taggerCover'),
+        coverPick: document.getElementById('taggerCoverPick'),
+        coverImage: document.getElementById('taggerCoverImage'),
+        coverPreview: document.getElementById('taggerCoverPreview'),
+        coverName: document.getElementById('taggerCoverName'),
+        coverClear: document.getElementById('taggerCoverClear'),
         run: document.getElementById('taggerRun'),
         zip: document.getElementById('taggerZip'),
         copyAll: document.getElementById('taggerCopyAll'),
@@ -1196,6 +1211,8 @@ function taggerRender() {
                 li.append(note);
             }
             if (r.coverUrl) {
+                const coverIsImage = r.coverSource === 'image';
+                const coverExt = r.coverMime === 'image/jpeg' ? 'jpg' : r.coverMime === 'image/webp' ? 'webp' : 'png';
                 const row = document.createElement('div');
                 row.className = 'tagger-cover-row';
                 const img = document.createElement('img');
@@ -1203,20 +1220,24 @@ function taggerRender() {
                 img.src = r.coverUrl;
                 img.width = 160;
                 img.height = 160;
-                img.alt = 'Generated album cover for ' + (r.name || it.name);
+                img.alt = (coverIsImage
+                    ? 'Batch cover image for '
+                    : 'Generated album cover for ') + (r.name || it.name);
                 if (r.coverPrompt) img.title = r.coverPrompt;
                 const side = document.createElement('div');
                 side.className = 'tagger-cover-side';
                 const info = document.createElement('div');
                 info.className = 'tagger-meta';
-                info.textContent = 'Cover art drawn from the tags'
+                info.textContent = (coverIsImage
+                    ? 'Cover image' + (r.coverImageName ? ' · ' + r.coverImageName : '') + ' (same image for the whole batch)'
+                    : 'Cover art drawn from the tags')
                     + (it.coverEmbedded === false ? ' (image only)' : ' · embedded as ID3 APIC front cover');
                 side.append(info);
                 const dl = document.createElement('a');
                 dl.className = 'tagger-link';
                 dl.href = r.coverDownload || (r.coverUrl + '?download=1');
-                dl.download = (r.name || it.name).replace(/\.[^.]+$/, '') + '-cover.png';
-                dl.textContent = '⬇ Cover PNG';
+                dl.download = (r.name || it.name).replace(/\.[^.]+$/, '') + '-cover.' + coverExt;
+                dl.textContent = '⬇ Cover ' + coverExt.toUpperCase();
                 side.append(dl);
                 const reBtn = document.createElement('button');
                 reBtn.type = 'button';
@@ -1296,6 +1317,9 @@ async function taggerGenerateCover(it, regenerate) {
         it.result.coverUrl = j.coverUrl;
         it.result.coverDownload = j.downloadUrl;
         it.result.coverPrompt = j.prompt || '';
+        it.result.coverSource = j.source || 'generated';
+        it.result.coverMime = j.mime || 'image/png';
+        it.result.coverImageName = j.imageName || '';
         it.coverEmbedded = j.embedded !== false;
         it.coverState = 'done';
         taggerRender();
@@ -1305,6 +1329,110 @@ async function taggerGenerateCover(it, regenerate) {
         it.coverError = (e && e.message) || String(e);
         taggerRender();
         return false;
+    }
+}
+// Apply THE batch cover image to one tagged file (no FLUX generation, no tags
+// needed): POST the image bytes to /api/audio-tagger/cover, which writes them
+// as the cover and embeds them as ID3 APIC. The same image is sent for every
+// song so the whole batch shares one cover.
+async function taggerApplyImageCover(it) {
+    if (!it.result || !it.result.id || !tagger.coverImage) return false;
+    it.coverState = 'working';
+    it.coverError = '';
+    taggerRender();
+    try {
+        const res = await fetch('/api/audio-tagger/cover', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                id: it.result.id,
+                imageBase64: tagger.coverImage.base64,
+                imageMime: tagger.coverImage.mime,
+                imageName: tagger.coverImage.name,
+            }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.error || ('HTTP ' + res.status));
+        it.result.coverUrl = j.coverUrl;
+        it.result.coverDownload = j.downloadUrl;
+        it.result.coverPrompt = j.prompt || '';
+        it.result.coverSource = j.source || 'image';
+        it.result.coverMime = j.mime || tagger.coverImage.mime;
+        it.result.coverImageName = j.imageName || tagger.coverImage.name;
+        it.coverEmbedded = j.embedded !== false;
+        it.coverState = 'done';
+        taggerRender();
+        return true;
+    } catch (e) {
+        it.coverState = 'error';
+        it.coverError = (e && e.message) || String(e);
+        taggerRender();
+        return false;
+    }
+}
+const TAGGER_COVER_MAX_BYTES = 8 * 1024 * 1024;
+function taggerClearCoverImage(msg) {
+    tagger.coverImage = null;
+    tagger.els.coverPreview.hidden = true;
+    tagger.els.coverPreview.removeAttribute('src');
+    tagger.els.coverName.hidden = true;
+    tagger.els.coverName.textContent = '';
+    tagger.els.coverClear.hidden = true;
+    if (msg) taggerSetStatus('', msg);
+}
+async function taggerSetCoverImage(file) {
+    if (!file) return;
+    const okType = /^image\/(png|jpeg|webp)$/i.test(file.type || '')
+        || /\.(png|jpe?g|webp)$/i.test(file.name || '');
+    if (!okType) {
+        taggerSetStatus('error', '✗ The batch cover must be a PNG, JPEG or WebP image.');
+        return;
+    }
+    if (Number(file.size) > TAGGER_COVER_MAX_BYTES) {
+        taggerSetStatus('error', `✗ That image is ${(Number(file.size) / (1024 * 1024)).toFixed(1)} MB — the batch cover max is 8 MB.`);
+        return;
+    }
+    let dataUrl;
+    try {
+        dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || ''));
+            r.onerror = () => reject(new Error(`could not read ${file.name}`));
+            r.readAsDataURL(file);
+        });
+    } catch (e) {
+        taggerSetStatus('error', '✗ ' + ((e && e.message) || e));
+        return;
+    }
+    const comma = dataUrl.indexOf(',');
+    const base64 = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+    if (!base64) {
+        taggerSetStatus('error', '✗ That image could not be read.');
+        return;
+    }
+    const mimeMatch = /^data:(image\/(?:png|jpeg|webp));/i.exec(dataUrl);
+    const mime = mimeMatch ? mimeMatch[1].toLowerCase()
+        : (/\.jpe?g$/i.test(file.name || '') ? 'image/jpeg' : /\.webp$/i.test(file.name || '') ? 'image/webp' : 'image/png');
+    tagger.coverImage = { name: file.name || ('cover.' + (mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png')), mime, base64, dataUrl };
+    tagger.els.coverPreview.src = dataUrl;
+    tagger.els.coverPreview.hidden = false;
+    tagger.els.coverName.textContent = tagger.coverImage.name;
+    tagger.els.coverName.hidden = false;
+    tagger.els.coverClear.hidden = false;
+    taggerSetStatus('', `🖼️ Batch cover image set: ${tagger.coverImage.name} — it will be used for every song instead of generating covers.`);
+    const done = taggerDoneItems();
+    if (done.length && !tagger.running) {
+        let applied = 0;
+        let failed = 0;
+        for (let i = 0; i < done.length; i++) {
+            taggerSetStatus('', `Applying batch cover image to ${i + 1} of ${done.length}: ${done[i].result.name || done[i].name}…`);
+            if (await taggerApplyImageCover(done[i])) applied += 1;
+            else failed += 1;
+        }
+        taggerSetStatus(failed ? 'error' : 'ok',
+            failed
+                ? `✗ Applied the cover image to ${applied} of ${done.length} tagged file${done.length === 1 ? '' : 's'} · ${failed} failed.`
+                : `✓ Applied the cover image to ${applied} tagged file${applied === 1 ? '' : 's'} — embedded as ID3 APIC front cover.`);
     }
 }
 async function taggerRun() {
@@ -1359,9 +1487,19 @@ async function taggerRun() {
     }
 
     // Cover art, drawn from each file's tags by local FLUX.2 and embedded as
-    // ID3 APIC. Runs after the tagging pass so tags appear immediately; a
-    // cover failure never undoes a tag.
-    if (tagger.els.cover && tagger.els.cover.checked) {
+    // ID3 APIC — OR, when the user picked ONE batch cover image, that same
+    // image is applied to every song instead (no generation, no tags needed).
+    // Runs after the tagging pass so tags appear immediately; a cover failure
+    // never undoes a tag.
+    if (tagger.coverImage) {
+        const targets = tagger.items.filter((it) => it.status === 'done' && it.result?.id);
+        for (let i = 0; i < targets.length; i++) {
+            const it = targets[i];
+            taggerSetStatus('', `Applying cover image ${tagger.coverImage.name} to ${i + 1} of ${targets.length}: ${it.result.name}…`);
+            if (await taggerApplyImageCover(it)) coverDone += 1;
+            else coverFailed += 1;
+        }
+    } else if (tagger.els.cover && tagger.els.cover.checked) {
         const targets = tagger.items.filter((it) => it.status === 'done' && it.result
             && Array.isArray(it.result.tags) && it.result.tags.length);
         for (let i = 0; i < targets.length; i++) {
@@ -1380,7 +1518,8 @@ async function taggerRun() {
     if (failed) {
         taggerSetStatus('error', `✗ ${ok} tagged${coverNote} · ${failed} failed${ok ? ' — the tagged ones are downloadable.' : '.'}`);
     } else if (coverFailed) {
-        taggerSetStatus('error', `⚠ ${ok} file${ok === 1 ? '' : 's'} tagged${coverNote} — failed covers can be retried with “🎨 New cover”.`);
+        const retry = tagger.coverImage ? 'the batch cover image again, or “🎨 New cover”.' : '“🎨 New cover”.';
+        taggerSetStatus('error', `⚠ ${ok} file${ok === 1 ? '' : 's'} tagged${coverNote} — failed covers can be retried with ${retry}`);
     } else {
         taggerSetStatus('ok', `✓ ${ok} file${ok === 1 ? '' : 's'} tagged${coverNote} — download individually or as one .zip.`);
     }
@@ -1451,6 +1590,15 @@ tagger.els.drop.addEventListener('drop', (e) => {
 // A file dropped just outside the zone should not navigate the tab away.
 window.addEventListener('dragover', (e) => { if (!tagger.els.drop.contains(e.target)) e.preventDefault(); });
 window.addEventListener('drop', (e) => { if (!tagger.els.drop.contains(e.target)) e.preventDefault(); });
+tagger.els.coverPick.addEventListener('click', () => tagger.els.coverImage.click());
+tagger.els.coverImage.addEventListener('change', async () => {
+    const f = tagger.els.coverImage.files && tagger.els.coverImage.files[0];
+    tagger.els.coverImage.value = '';
+    if (f) await taggerSetCoverImage(f);
+});
+tagger.els.coverClear.addEventListener('click', () => {
+    taggerClearCoverImage('Batch cover image cleared — covers will be generated from the tags again.');
+});
 tagger.els.run.addEventListener('click', taggerRun);
 tagger.els.zip.addEventListener('click', taggerZip);
 tagger.els.copyAll.addEventListener('click', taggerCopyAllTags);
