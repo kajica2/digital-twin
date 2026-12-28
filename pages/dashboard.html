@@ -129,6 +129,10 @@
         .tagger-copy:hover{border-color:var(--accent);color:var(--accent)}
         .tagger-copy:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
         .tagger-copy.copied{border-color:var(--success);color:var(--success)}
+        .tagger-cover-row{display:flex;align-items:flex-start;gap:0.85rem;margin-top:0.7rem;flex-wrap:wrap}
+        .tagger-cover{width:160px;height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:block}
+        .tagger-cover-side{display:flex;flex-direction:column;gap:0.4rem;min-width:10rem;flex:1}
+        .tagger-cover-mini{width:32px;height:32px;object-fit:cover;border-radius:4px;border:1px solid var(--border);flex-shrink:0}
         @media(max-width:768px){.header-content{flex-direction:column;gap:1rem}.stat-grid{grid-template-columns:repeat(2,1fr)}}
     </style>
 </head>
@@ -150,6 +154,7 @@
                     <a href="images-to-mov.html">🎬 Images→MOV</a>
                     <a href="garageband-mixer.html">🎛️ Mixer</a>
                     <a href="loopable-video-segmenter.html">✂️ Segment</a>
+                    <a href="treblo-liked.html">❤️ Treblo Liked</a>
                     <a href="#audio-tagger">🏷️ Audio Tagger</a>
                 </div>
             </div>
@@ -187,6 +192,7 @@
             <a href="email-watermark.html" class="btn btn-secondary">🖼️ Watermark Image</a>
             <a href="vhs-gif-maker.html" class="btn btn-secondary">📼 VHS GIF</a>
             <a href="images-to-mov.html" class="btn btn-secondary">🎬 Images → MOV</a>
+            <a href="treblo-liked.html" class="btn btn-secondary">❤️ Treblo Liked → MP3</a>
             <button class="btn btn-secondary" onclick="refreshJobs()">🔄 Refresh</button>
         </div>
     </section>
@@ -231,7 +237,7 @@
                 <div class="tagger-drop-icon">🏷️</div>
                 <div>
                     <strong>Drag MP3 files here</strong> or click to choose
-                    <small>Analyzed on this Mac with the AudioSet AST model (Audio AI Tagger). Tags are written into each file's ID3 metadata; you download tagged copies — originals are never modified.</small>
+                    <small>Analyzed on this Mac with the AudioSet AST model (Audio AI Tagger). Tags are written into each file's ID3 metadata; the tagged copy can be renamed from its tags — song names come from the OnMusic Songwriter MCP, with a local album-track composer as the offline fallback (e.g. “Water (White Noise Version).mp3”) — and a cover is drawn from those tags with FLUX.2 and embedded as the MP3's front cover (ID3 APIC). Both rename and cover are toggles. Originals are never modified.</small>
                 </div>
                 <input id="taggerInput" type="file" accept=".mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aiff,audio/*" multiple hidden>
             </div>
@@ -241,6 +247,12 @@
                 </label>
                 <label class="tagger-field" for="taggerMaxTags">Max tags
                     <input id="taggerMaxTags" type="number" min="1" max="30" step="1" value="24" inputmode="numeric">
+                </label>
+                <label class="tagger-field" for="taggerRename" title="Name the tagged copy like an album track composed from its tags. Off = keep the original filename.">
+                    <input id="taggerRename" type="checkbox" checked> Rename from tags
+                </label>
+                <label class="tagger-field" for="taggerCover" title="Draw an album cover from the tags with local FLUX.2 and embed it in the MP3 as ID3 APIC">
+                    <input id="taggerCover" type="checkbox" checked> Generate cover art
                 </label>
                 <button id="taggerRun" class="btn btn-primary" type="button" disabled>🏷️ Tag files</button>
                 <button id="taggerZip" class="btn btn-secondary" type="button" disabled>⬇️ Download tagged (.zip)</button>
@@ -949,6 +961,8 @@ const tagger = {
         input: document.getElementById('taggerInput'),
         threshold: document.getElementById('taggerThreshold'),
         maxTags: document.getElementById('taggerMaxTags'),
+        rename: document.getElementById('taggerRename'),
+        cover: document.getElementById('taggerCover'),
         run: document.getElementById('taggerRun'),
         zip: document.getElementById('taggerZip'),
         copyAll: document.getElementById('taggerCopyAll'),
@@ -1048,11 +1062,18 @@ function taggerRenderSummary() {
         const a = document.createElement('a');
         a.className = 'tagger-name';
         a.href = it.result.downloadUrl;
-        a.download = it.name;
-        a.textContent = it.name;
+        a.download = it.result.name || it.name;
+        a.textContent = it.result.name || it.name;
         const span = document.createElement('span');
         span.className = 'tagger-cloud';
         span.textContent = cloud || '(no tags written)';
+        if (it.result.coverUrl) {
+            const mini = document.createElement('img');
+            mini.className = 'tagger-cover-mini';
+            mini.src = it.result.coverUrl;
+            mini.alt = '';
+            li.append(mini);
+        }
         li.append(a, span, taggerMakeCopyButton(cloud, `${it.result.tags?.length || 0} tags from ${it.name}`, '📋 Copy tags'));
         tagger.els.summaryList.append(li);
     }
@@ -1110,7 +1131,7 @@ function taggerRender() {
         head.className = 'tagger-item-head';
         const name = document.createElement('span');
         name.className = 'tagger-name';
-        name.textContent = it.name;
+        name.textContent = it.result?.name || it.name;
         head.append(name);
         const badge = document.createElement('span');
         badge.className = 'tagger-badge' + (it.status === 'working' ? ' working' : it.status === 'done' ? ' done' : it.status === 'error' ? ' error' : '');
@@ -1123,7 +1144,7 @@ function taggerRender() {
             const a = document.createElement('a');
             a.className = 'tagger-link';
             a.href = it.result.downloadUrl;
-            a.download = it.name;
+            a.download = it.result.name || it.name;
             a.textContent = '⬇ Download tagged';
             head.append(a);
         }
@@ -1140,7 +1161,7 @@ function taggerRender() {
             // never truncated. This is what a tag editor will show.
             const chips = document.createElement('div');
             chips.className = 'tagger-chips';
-            chips.setAttribute('aria-label', `Tags written to ${it.name}`);
+            chips.setAttribute('aria-label', `Tags written to ${r.name || it.name}`);
             if (r.tags && r.tags.length) {
                 for (const t of r.tags) {
                     const chip = document.createElement('span');
@@ -1158,8 +1179,65 @@ function taggerRender() {
             const meta = document.createElement('div');
             meta.className = 'tagger-meta';
             const secs = Number.isFinite(Number(r.durationSec)) ? `${Number(r.durationSec).toFixed(1)} s · ` : '';
-            meta.textContent = `${r.tags ? r.tags.length : 0} tag${(r.tags ? r.tags.length : 0) === 1 ? '' : 's'} written to ${r.name} · ${secs}${r.field || 'metadata'}${r.reused ? ' · reused cached analysis' : ''}`;
+            const was = r.originalName && r.originalName !== r.name ? ` · renamed from ${r.originalName}` : '';
+            const source = r.titleSource === 'onmusic-mcp' ? ' · name via OnMusic Songwriter' : '';
+            meta.textContent = `${r.tags ? r.tags.length : 0} tag${(r.tags ? r.tags.length : 0) === 1 ? '' : 's'} written to ${r.name} · ${secs}${r.field || 'metadata'}${r.reused ? ' · reused cached analysis' : ''}${source}${was}`;
             li.append(meta);
+            if (it.coverState === 'working' && !r.coverUrl) {
+                const note = document.createElement('div');
+                note.className = 'tagger-meta';
+                note.textContent = '🎨 Drawing a cover from these tags…';
+                li.append(note);
+            }
+            if (it.coverState === 'error' && !r.coverUrl) {
+                const note = document.createElement('div');
+                note.className = 'rec-status rec-error';
+                note.textContent = '✗ Cover: ' + (it.coverError || 'not generated');
+                li.append(note);
+            }
+            if (r.coverUrl) {
+                const row = document.createElement('div');
+                row.className = 'tagger-cover-row';
+                const img = document.createElement('img');
+                img.className = 'tagger-cover';
+                img.src = r.coverUrl;
+                img.width = 160;
+                img.height = 160;
+                img.alt = 'Generated album cover for ' + (r.name || it.name);
+                if (r.coverPrompt) img.title = r.coverPrompt;
+                const side = document.createElement('div');
+                side.className = 'tagger-cover-side';
+                const info = document.createElement('div');
+                info.className = 'tagger-meta';
+                info.textContent = 'Cover art drawn from the tags'
+                    + (it.coverEmbedded === false ? ' (image only)' : ' · embedded as ID3 APIC front cover');
+                side.append(info);
+                const dl = document.createElement('a');
+                dl.className = 'tagger-link';
+                dl.href = r.coverDownload || (r.coverUrl + '?download=1');
+                dl.download = (r.name || it.name).replace(/\.[^.]+$/, '') + '-cover.png';
+                dl.textContent = '⬇ Cover PNG';
+                side.append(dl);
+                const reBtn = document.createElement('button');
+                reBtn.type = 'button';
+                reBtn.className = 'tagger-copy';
+                reBtn.textContent = '🎨 New cover';
+                reBtn.addEventListener('click', () => taggerGenerateCover(it, true));
+                side.append(reBtn);
+                if (r.coverPrompt) {
+                    const det = document.createElement('details');
+                    const sum = document.createElement('summary');
+                    sum.textContent = 'Cover prompt';
+                    det.append(sum);
+                    const p = document.createElement('span');
+                    p.className = 'tagger-meta';
+                    p.textContent = r.coverPrompt;
+                    det.append(p);
+                    side.append(det);
+                }
+                row.append(img, side);
+                li.append(row);
+            }
             if (Array.isArray(r.decisions) && r.decisions.length) {
                 const details = document.createElement('details');
                 const summary = document.createElement('summary');
@@ -1196,14 +1274,56 @@ function taggerSettings() {
     maxTags = Math.max(1, Math.min(30, Math.round(maxTags)));
     return { threshold: pct / 100, maxTags, pct };
 }
+async function taggerGenerateCover(it, regenerate) {
+    if (!it.result || !it.result.id) return false;
+    if (!Array.isArray(it.result.tags) || !it.result.tags.length) {
+        it.coverState = 'error';
+        it.coverError = 'no tags to draw a cover from';
+        taggerRender();
+        return false;
+    }
+    it.coverState = 'working';
+    it.coverError = '';
+    taggerRender();
+    try {
+        const res = await fetch('/api/audio-tagger/cover', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: it.result.id, regenerate: Boolean(regenerate) }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.error || ('HTTP ' + res.status));
+        it.result.coverUrl = j.coverUrl;
+        it.result.coverDownload = j.downloadUrl;
+        it.result.coverPrompt = j.prompt || '';
+        it.coverEmbedded = j.embedded !== false;
+        it.coverState = 'done';
+        taggerRender();
+        return true;
+    } catch (e) {
+        it.coverState = 'error';
+        it.coverError = (e && e.message) || String(e);
+        taggerRender();
+        return false;
+    }
+}
 async function taggerRun() {
     if (tagger.running || !tagger.items.length) return;
     const settings = taggerSettings();
     tagger.running = true;
     tagger.els.threshold.value = String(settings.pct);
     tagger.els.maxTags.value = String(settings.maxTags);
-    for (const it of tagger.items) { it.status = 'queued'; it.result = null; it.error = ''; }
+    for (const it of tagger.items) {
+        it.status = 'queued';
+        it.result = null;
+        it.error = '';
+        it.coverState = '';
+        it.coverError = '';
+        it.coverEmbedded = undefined;
+    }
     taggerRender();
+    let coverDone = 0;
+    let coverFailed = 0;
     let ok = 0;
     let failed = 0;
     const total = tagger.items.length;
@@ -1222,6 +1342,7 @@ async function taggerRun() {
                     dataBase64,
                     threshold: settings.threshold,
                     maxTags: settings.maxTags,
+                    rename: Boolean(tagger.els.rename && tagger.els.rename.checked),
                 }),
             });
             const j = await res.json().catch(() => ({}));
@@ -1236,12 +1357,32 @@ async function taggerRun() {
         }
         taggerRender();
     }
+
+    // Cover art, drawn from each file's tags by local FLUX.2 and embedded as
+    // ID3 APIC. Runs after the tagging pass so tags appear immediately; a
+    // cover failure never undoes a tag.
+    if (tagger.els.cover && tagger.els.cover.checked) {
+        const targets = tagger.items.filter((it) => it.status === 'done' && it.result
+            && Array.isArray(it.result.tags) && it.result.tags.length);
+        for (let i = 0; i < targets.length; i++) {
+            const it = targets[i];
+            taggerSetStatus('', `Drawing cover art ${i + 1} of ${targets.length} for ${it.result.name}…`);
+            if (await taggerGenerateCover(it, false)) coverDone += 1;
+            else coverFailed += 1;
+        }
+    }
+    const coverNote = (coverDone || coverFailed)
+        ? ` · ${coverDone} cover${coverDone === 1 ? '' : 's'} embedded${coverFailed ? `, ${coverFailed} cover failure${coverFailed === 1 ? '' : 's'}` : ''}`
+        : '';
+
     tagger.running = false;
     taggerSyncButtons();
     if (failed) {
-        taggerSetStatus('error', `✗ ${ok} tagged · ${failed} failed${ok ? ' — the tagged ones are downloadable.' : '.'}`);
+        taggerSetStatus('error', `✗ ${ok} tagged${coverNote} · ${failed} failed${ok ? ' — the tagged ones are downloadable.' : '.'}`);
+    } else if (coverFailed) {
+        taggerSetStatus('error', `⚠ ${ok} file${ok === 1 ? '' : 's'} tagged${coverNote} — failed covers can be retried with “🎨 New cover”.`);
     } else {
-        taggerSetStatus('ok', `✓ ${ok} file${ok === 1 ? '' : 's'} tagged — tags written to ID3 metadata. Download individually or as one .zip.`);
+        taggerSetStatus('ok', `✓ ${ok} file${ok === 1 ? '' : 's'} tagged${coverNote} — download individually or as one .zip.`);
     }
 }
 function taggerZip() {

@@ -140,6 +140,15 @@ function tag(req) {
   };
 }
 
+function embedCover(req) {
+  const audio = String(req.audio || '');
+  const image = String(req.image || '');
+  if (!audio || !fs.existsSync(audio)) return { ok: false, error: 'audio file not found' };
+  if (!image || !fs.existsSync(image)) return { ok: false, error: 'cover image not found' };
+  const mime = String(req.mime || 'image/png');
+  return { ok: true, result: { embedded: true, mime, bytes: fs.statSync(image).size, field: 'ID3 APIC (front cover)' } };
+}
+
 function zipCmd(req) {
   const output = String(req.output || '');
   const entries = Array.isArray(req.entries) ? req.entries : [];
@@ -193,6 +202,10 @@ function main() {
               process.exit(1);
             }
             const r = tag(req);
+            return answer(r.ok ? { id, ok: true, result: r.result } : { id, ok: false, error: r.error });
+          }
+          if (req.cmd === 'embed-cover') {
+            const r = embedCover(req);
             return answer(r.ok ? { id, ok: true, result: r.result } : { id, ok: false, error: r.error });
           }
           if (req.cmd === 'zip') {

@@ -113,6 +113,28 @@ async function openProject(url, opts) {
     const port = Number(opts.port || 9444);
     const jar = opts.cookies || path.join(os.homedir(), '.treblo-cookies.txt');
 
+    // A stale jar is the common failure (its access_token expires; MEASURED
+    // 2026-11-07). When it is missing, undecodable, or expired, capture the
+    // live session from the signed-in browser profile — the same tool that
+    // fixes it by hand (lib/treblo-cookie-capture.js) — once, then carry on.
+    // If the capture fails, keep going with whatever jar is there: the
+    // browser's own session may still work.
+    let stale = !fs.existsSync(jar);
+    if (!stale) {
+        try {
+            const { token, expiresAt } = WEB.sessionToken(jar);
+            if (!token || (expiresAt && expiresAt * 1000 <= Date.now())) stale = true;
+        } catch { stale = true; }
+    }
+    if (stale) {
+        try {
+            const captured = require('../lib/treblo-cookie-capture.js').capture({ out: jar });
+            warn(`the cookie jar was stale — recaptured ${captured.cookies} cookie(s) from ${captured.browser}/${captured.profile}`);
+        } catch (e) {
+            warn(`the cookie jar is stale and could not be recaptured (${e.message}) — continuing with the browser's own session`);
+        }
+    }
+
     const tab = await WEB.openTab('https://treblo.com/', port);
     let session = 'the browser';
     if (fs.existsSync(jar)) {
@@ -193,18 +215,36 @@ async function cmdScan(opts) {
  */
 async function downloadTracks(tab, chosen, { format, outDir, manifest, manifestPath, say = log }) {
     fs.mkdirSync(outDir, { recursive: true });
+    const saveManifest = () => {
+        fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+        fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+    };
+    const existingFiles = {};
+    for (const [id, row] of Object.entries((manifest && manifest.tracks) || {})) {
+        if (row && row.file) existingFiles[id] = row.file;
+    }
+    const names = BULK.assignFileNames(chosen, format, existingFiles);
     let done = 0;
     let failed = 0;
     for (const t of chosen) {
-        const res = await WEB.evaluate(
-            tab, BULK.expr(BULK.pageRequestAudioUrl, t.trackId, format)
-        );
+        const file = names[t.trackId] || BULK.trackFileName(t.title, format);
+        let res;
+        try {
+            // The URL is produced by a server-side transcode; a slow track
+            // can take longer than the 30 s default evaluate budget.
+            res = await WEB.evaluate(
+                tab, BULK.expr(BULK.pageRequestAudioUrl, t.trackId, format), 120000
+            );
+        } catch (e) {
+            warn(`no URL for "${t.title}" (${e.message})`);
+            failed++;
+            continue;
+        }
         if (!res || !res.ok) {
             warn(`no URL for "${t.title}" (${(res && res.reason) || 'unknown'})`);
             failed++;
             continue;
         }
-        const file = BULK.trackFileName(t.title, format);
         try {
             const r = await fetch(res.url);
             if (!r.ok) { warn(`"${t.title}" → HTTP ${r.status}`); failed++; continue; }
@@ -220,6 +260,9 @@ async function downloadTracks(tab, chosen, { format, outDir, manifest, manifestP
                 duration: t.duration || '',
                 downloadedAt: new Date().toISOString(),
             });
+            // Saved per track, not at the end of the run: a run that dies
+            // halfway still leaves its progress on disk to resume from.
+            saveManifest();
             say(`saved  ${file}  (${buf.length} bytes)`);
             done++;
         } catch (e) {
@@ -227,8 +270,7 @@ async function downloadTracks(tab, chosen, { format, outDir, manifest, manifestP
             failed++;
         }
     }
-    fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
-    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+    saveManifest();
     return { done, failed, manifest };
 }
 

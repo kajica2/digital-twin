@@ -192,6 +192,159 @@ def fingerprint_for(identity: Dict[str, Any], fake: bool) -> str:
 # the one entry point
 # ---------------------------------------------------------------------------
 
+_TITLE_VOCAB = json.loads((HERE / "album-title-vocab.json").read_text("utf-8"))
+_TITLE_CATEGORY_OF: Dict[str, str] = {}
+for _cat, _members in _TITLE_VOCAB["categories"].items():
+    for _m in _members:
+        _TITLE_CATEGORY_OF[_m] = _cat
+
+
+def _title_case(s: str) -> str:
+    return " ".join((w[:1].upper() + w[1:].lower()) if w else w for w in s.split())
+
+
+def _canon_tag(raw) -> Optional[str]:
+    s = " ".join(str(raw).split())
+    if not s:
+        return None
+    k = s.casefold()
+    canon = _TITLE_VOCAB["canon"]
+    if k in canon:
+        return canon[k]
+    if k.endswith(" music") and len(k) > 6:
+        core = s[:-6].strip()
+        low = core.casefold()
+        if low == "electronic dance":
+            return "Dance"
+        if low in _TITLE_VOCAB["categories"]["genre"]:
+            return _title_case(low)
+        return _title_case(core)
+    return _title_case(s)
+
+
+def _clean_title_tags(tags) -> List[str]:
+    """Canonicalise, dedupe and drop the generic/redundant AudioSet labels.
+
+    Measured on real tag clouds: "Music" is redundant beside any genre or
+    instrument; "Noise" is redundant beside "White Noise"/"Pink Noise"; the
+    bird family collapses to "Birdsong"; genre labels lose the trailing
+    "Music" ("Trance Music" -> "Trance").
+    """
+    out: List[str] = []
+    seen = set()
+    for raw in tags or []:
+        c = _canon_tag(raw)
+        if not c:
+            continue
+        k = c.casefold()
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(c)
+    generic = set(_TITLE_VOCAB["generic"])
+    non_generic = [t for t in out if t.casefold() not in generic]
+    if non_generic:
+        out = non_generic
+        if any(t.casefold() == "noise" for t in out) and any(
+            t.casefold() != "noise" and t.casefold().endswith("noise") for t in out
+        ):
+            out = [t for t in out if t.casefold() != "noise"]
+        if any(t.casefold() == "birdsong" for t in out):
+            out = [t for t in out if t.casefold() != "bird"]
+    return out
+
+
+def _title_category(tag: str) -> str:
+    return _TITLE_CATEGORY_OF.get(tag.casefold(), "other")
+
+
+def _title_score(tag: str) -> float:
+    k = tag.casefold()
+    base = _TITLE_VOCAB["lead"].get(k)
+    if base is None:
+        base = _TITLE_VOCAB["category_base"].get(_title_category(k), 72)
+    return base + (2 if " " in tag else 0)
+
+
+def album_title(tags, fallback_stem: str = "audio") -> str:
+    """Name the tagged file like a real album track, built ONLY from its tags.
+
+    Not a blind concatenation of the tag list. A small deterministic composer:
+      1. canonicalise labels ("Trance Music" -> "Trance", "Drum and Bass" ->
+         "Drum & Bass", "Speech" -> "Voice", "Bark" -> "Barking"), dedupe,
+         drop generic umbrellas ("Music" beside real tags, bare "Noise" beside
+         "White Noise") and fold redundant families (bird tags -> "Birdsong");
+      2. pick the most evocative LEAD (scored: piano/saxophone/guitar...
+         over keyboard/percussion; water/rain/birdsong... over noise),
+         a COMPANION from a different strength tier when one exists;
+      3. compose from a curated set of album-track forms seeded by the hash
+         of the tag set (deterministic):
+           "{Mod} {Lead}"            -> "Neon Piano"
+           "{Mod} {Lead} {Tail}"     -> "Silver Bark Reverie"
+           "{Lead} in {Scene}"       -> "Saxophone in the Moonlight"
+           "{Lead} at {Time}"        -> "Water at Dawn"
+           "The {Lead} {TapeNoun}"   -> "The Barking Tapes"
+           "{Lead} {Tail}"           -> "White Noise Drift"
+           "Songs for {Lead}"        -> "Songs for Saxophone"
+           "{Lead} & {Companion}"    -> "Water & Sine Wave"
+           "{Lead} ({Companion} Version)" -> "Water (White Noise Version)"
+           "A {SongForm} for {Lead}" -> "A Ballad for Siren"
+      4. illegal filename characters are replaced with spaces, duplicates
+         already folded, capped at 90 chars.
+    0 usable tags -> the original stem (nothing is invented).
+    Mirror: albumTitle() in lib/audio-tagger-client.mjs; shared vocabulary in
+    lib/audio-ai-tagger/album-title-vocab.json (both suites pin the SAME cases).
+    """
+    import re
+
+    clean = _clean_title_tags(tags)
+    if not clean:
+        fb = re.sub(r"\s+", " ", str(fallback_stem or "")).strip(" .")
+        return fb or "audio"
+
+    ranked = sorted(enumerate(clean), key=lambda p: (-_title_score(p[1]), p[0]))
+    lead = ranked[0][1]
+    lead_cat = _title_category(lead)
+    companion = next((t for _, t in ranked[1:] if t.casefold() != lead.casefold()), None)
+
+    key = "|".join(sorted(t.casefold() for t in clean))
+    h = int(hashlib.sha256(key.encode("utf-8")).hexdigest(), 16)
+
+    def pick(arr, shift):
+        return arr[(h >> shift) % len(arr)]
+
+    vocab = _TITLE_VOCAB
+    mod = pick(vocab["mods"], 8)
+    tail = pick(vocab["tails"].get(lead_cat, vocab["tails"]["other"]), 16)
+    scene = pick(vocab["scenes"], 24)
+    at = pick(vocab["times"], 32)
+    tape = pick(vocab["tape_nouns"], 40)
+    song = pick(vocab["song_forms"], 48)
+
+    forms = [
+        lambda: f"{mod} {lead}",
+        lambda: f"{mod} {lead} {tail}",
+        lambda: f"{lead} in {scene}",
+        lambda: f"{lead} at {at}",
+        lambda: f"The {lead} {tape}",
+        lambda: f"{lead} {tail}",
+        lambda: f"Songs for {lead}",
+    ]
+    if companion:
+        forms.extend([
+            lambda: f"{lead} & {companion}",
+            lambda: f"{lead} ({companion} Version)",
+            lambda: f"A {song} for {lead}",
+        ])
+
+    title = forms[h % len(forms)]()
+    title = re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f]+', " ", title)
+    title = " ".join(title.split()).strip(" .")
+    if len(title) > 90:
+        title = title[:90].rstrip(" .—-(")
+    return title or "audio"
+
+
 def validate_settings(threshold: float, max_tags: int) -> None:
     if not isinstance(threshold, (int, float)) or isinstance(threshold, bool):
         raise ValueError("threshold must be a number")
@@ -267,8 +420,13 @@ def tag_file(
 
     metadata_field = metadata.write_searchable_metadata(output, result["tags"])
 
+    title = album_title(result["tags"], src.stem)
+    suggested_name = f"{title}{src.suffix.lower() or '.mp3'}"
+
     return {
         "name": src.name,
+        "title": title,
+        "suggestedName": suggested_name,
         "durationSec": analysis["duration_sec"],
         "segmentCount": analysis["segment_count"],
         "tags": result["tags"],
@@ -284,6 +442,62 @@ def tag_file(
             "fake": is_fake,
         },
     }
+
+
+COVER_APIC_DESC = "AI Cover"
+
+
+def embed_cover(audio_path: Path | str, image_path: Path | str, mime: str = "image/png") -> Dict[str, Any]:
+    """Embed a generated cover as the front cover (ID3 APIC, type 3).
+
+    Only formats that carry ID3 artwork (MP3, AAC, AIFF) get the picture;
+    for everything else the image still lives beside the tagged file and the
+    caller reports embedded:false. Replaces our previous AI Cover frame and
+    any other front-cover (type 3) frame — the audio stream is never re-encoded.
+    """
+    audio_path = Path(audio_path)
+    image_path = Path(image_path)
+    if not audio_path.is_file():
+        raise FileNotFoundError(f"audio file not found: {audio_path}")
+    if not image_path.is_file():
+        raise FileNotFoundError(f"cover image not found: {image_path}")
+    ext = audio_path.suffix.lower()
+    data = image_path.read_bytes()
+    if ext not in {".mp3", ".aac", ".aiff", ".aif"}:
+        return {
+            "embedded": False,
+            "mime": mime,
+            "bytes": len(data),
+            "reason": f"cover embedding is implemented for MP3/AAC/AIFF (got {ext or 'no extension'})",
+        }
+
+    from mutagen.id3 import APIC, ID3, ID3NoHeaderError
+
+    try:
+        tags = ID3(audio_path)
+    except ID3NoHeaderError:
+        tags = ID3()
+    for key in list(tags.keys()):
+        frame = tags.get(key)
+        if isinstance(frame, APIC) and (frame.type == 3 or getattr(frame, "desc", "") == COVER_APIC_DESC):
+            del tags[key]
+    tags.add(APIC(encoding=3, mime=mime, type=3, desc=COVER_APIC_DESC, data=data))
+    tags.save(audio_path, v2_version=3)
+    return {
+        "embedded": True,
+        "mime": mime,
+        "bytes": len(data),
+        "field": "ID3 APIC (front cover)",
+    }
+
+
+def safe_output_name(name: str, fallback: str = "audio.mp3") -> str:
+    """Keep only the basename and drop control characters (CLI rename guard)."""
+    import re
+
+    base = re.split(r"[\\/]", str(name or ""))[-1]
+    cleaned = re.sub(r"[\x00-\x1f\x7f]", "", base).strip()
+    return cleaned or fallback
 
 
 # ---------------------------------------------------------------------------
@@ -304,6 +518,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--max-tags", type=int, default=DEFAULT_MAX_TAGS, help="maximum tags per file (default 24)")
     parser.add_argument("--device", default="auto", help="auto | mps | cuda | cpu")
     parser.add_argument("--fake-model", action="store_true", help="use the deterministic fake model (tests)")
+    parser.add_argument("--no-rename", action="store_true", help="keep the original output filename instead of naming it from the tags")
     parser.add_argument("--data-dir", default="", help="cache/backup directory (default data/audio-tagger)")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     args = parser.parse_args(argv)
@@ -333,6 +548,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 fake=args.fake_model,
                 cache_path=cache_path,
             )
+            # Like the dashboard's download, the terminal tool names the tagged
+            # copy after its tags (album-track style) unless it is already
+            # that name. The source file keeps its name.
+            wanted = output.with_name(safe_output_name(report.get("suggestedName") or output.name))
+            if not args.no_rename and wanted != output and output.exists() and not wanted.exists():
+                output.rename(wanted)
+                output = wanted
+                report["name"] = wanted.name
             report["output"] = str(output)
             reports.append(report)
             if not args.json:

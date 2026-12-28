@@ -112,6 +112,11 @@ try {
 
     // ---- 1. the page and its controls -----------------------------------
     check('title says Treblo Liked Songs', /Treblo Liked Songs/i.test(await page.title()));
+
+    // The dashboard is how a human finds it: Tools menu, Quick Actions, Tools grid.
+    const dash = await (await fetch(`${BASE}/pages/dashboard.html`)).text();
+    const dashLinks = (dash.match(/href="treblo-liked\.html"/g) || []).length;
+    check('the dashboard links to the tool (menu, quick actions, tools grid)', dashLinks >= 3, `${dashLinks} link(s)`);
     const ui = await page.evaluate(() => ({
         input: !!document.getElementById('trebloUrl'),
         btn: !!document.getElementById('trebloLikedGo'),

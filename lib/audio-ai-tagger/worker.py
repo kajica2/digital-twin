@@ -104,6 +104,16 @@ class Worker:
         report["outputBytes"] = output.stat().st_size
         return report
 
+    def embed_cover(self, req: Dict[str, Any]) -> Dict[str, Any]:
+        audio = Path(str(req.get("audio", "")))
+        image = Path(str(req.get("image", "")))
+        if not str(audio) or not audio.is_file():
+            raise ValueError("audio file not found")
+        if not str(image) or not image.is_file():
+            raise ValueError("cover image not found")
+        mime = str(req.get("mime") or "image/png")
+        return tagger.embed_cover(audio, image, mime=mime)
+
     def zip(self, req: Dict[str, Any]) -> Dict[str, Any]:
         output = Path(str(req.get("output", "")))
         entries = req.get("entries") or []
@@ -232,6 +242,8 @@ def main(argv: Optional[list] = None) -> int:
                 result = worker.status()
             elif cmd == "tag":
                 result = worker.tag(req)
+            elif cmd == "embed-cover":
+                result = worker.embed_cover(req)
             elif cmd == "zip":
                 result = worker.zip(req)
             elif cmd == "shutdown":

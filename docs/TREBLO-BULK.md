@@ -60,6 +60,16 @@ instead of appending a second one. It holds the file's BASENAME, never
 an absolute path and never the signed audio URL (sprint 0.100's rule).
 `data/treblo/` is gitignored: the audio is yours.
 
+The manifest is written after **each** track, not at the end of the run,
+so a run that dies halfway leaves its progress on disk to resume from.
+
+A title is not an identity: several liked tracks can share one (five
+"ffsgd (Reference 1)" in one project), so the plain `title.mp3` gave them
+all the same path and the last download silently overwrote the ones
+before it. `assignFileNames` keeps the plain name for the FIRST track
+with that title and gives every later one ` [<trackId[:8]>]` on the stem —
+case-insensitively, and never stealing a name the manifest already owns.
+
 `--expect` is the guard against a partial scan. A list that renders
 lazily shows the first rows and hides the rest, and a download that
 quietly fetches ten of a hundred tracks looks exactly like a download

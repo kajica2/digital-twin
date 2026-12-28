@@ -147,8 +147,10 @@ async function trebloLikedGo() {
             return;
         }
         renderTrebloFiles(files, true);
+        const fresh = Number(j.downloaded) || 0;
+        const had = Number(j.skipped) || 0;
         setTrebloStatus('success',
-            `✓ ${files.length} MP3 · ${j.downloaded} downloaded, ${j.skipped} already had — saving now.`);
+            `✓ ${files.length} MP3${fresh ? ` · ${fresh} new` : ''}${had ? ` · ${had} already on disk` : ''} — saving now.`);
     } catch (e) {
         setTrebloStatus('error', '✗ ' + ((e && e.message) || e));
     } finally {

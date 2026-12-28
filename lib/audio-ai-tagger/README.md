@@ -27,6 +27,14 @@ wrapped as a local tool for the digital_twin dashboard.
     the real ID3 writer still run;
   - redirects upstream's app-data lookups to `data/audio-tagger/` and skips
     the automatic per-file backup (we only ever write to a copy we made);
+  - `album_title(tags)` — the local album-track composer and OFFLINE fallback
+    for the tagged copy's name: canonicalises labels, scores the lead tag and
+    composes from album-track forms (`Water (White Noise Version)`,
+    `Songs for Saxophone`, `Neon Piano`, `The Barking Tapes`). Vocabulary in
+    `album-title-vocab.json`; mirrored in `albumTitle()` in
+    `lib/audio-tagger-client.mjs`. In the app the OnMusic Songwriter MCP
+    (`lib/onmusic-songwriter.mjs`) supplies song names first, with this as the
+    fallback; renaming itself is a toggle (`rename:false` / `--no-rename`);
   - a small CLI: `uv run --project lib/audio-ai-tagger python
     lib/audio-ai-tagger/tagger.py tag song.mp3 --output-dir out/`.
 - **`worker.py`** — the persistent JSON-lines process the Node server talks
@@ -54,4 +62,7 @@ cached.
 - existing title/artist/user comment survive; `AI_TAGS` is replaced, never
   duplicated;
 - changing threshold/max-tags re-tags without re-running inference;
-- the worker stays alive after a bad request and reports `ok:false`.
+- the worker stays alive after a bad request and reports `ok:false`;
+- `album_title` and `albumTitle` return the SAME names for the same tag sets
+  (both suites pin the same cases), rename:false keeps the original filename,
+  and a cover failure never loses the tags.

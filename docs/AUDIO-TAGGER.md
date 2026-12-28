@@ -11,6 +11,50 @@ or as a single zip.
 The source file on your disk is never touched (the browser only sends a copy,
 and the server writes the tagged copy to a separate file).
 
+## The tagged file's new name (optional toggle)
+
+**Rename from tags** is a checkbox in the controls row (on by default). When
+it is off, the tagged copy keeps its original filename; tags and covers still
+happen. Over the API send `rename: false`; from the CLI pass `--no-rename`.
+
+When renaming is on, the name comes from two layers:
+
+1. **OnMusic Songwriter MCP** — `https://mcp.onmusic.ai/songwriter`, tool
+   `build_song_prompt` (`lib/onmusic-songwriter.mjs`). We send the cleaned
+   tag cues as a song idea + the inferred genre (e.g. Jazz, EDM / Dance, House)
+   + `vocals: "instrumental"`, and read the returned `title_ideas`. The
+   chooser rejects generic/mechanical ideas ("Instrumental Track", "Sounds
+   Sine", "Rain Built", "Untitled"), bare tag words ("Wind", "Speech") and
+   "Song for Music", and keeps the most album-like title (e.g. *Sine Wave*,
+   *Saxophone Dancing*, *Late Night*, *Song for Birdsong*). Results are cached
+   in memory per tag set, the call times out at 8 s, and network/HTTP errors
+   never block a tag. The card says `name via OnMusic Songwriter`. Disable
+   with `AUDIO_TAGGER_MCP=off` (tests/e2e run with it off).
+2. **Local album-track composer (fallback, offline)** — a deterministic
+   vocabulary-driven composer in `lib/audio-ai-tagger/tagger.py:album_title`
+   (mirrored in `lib/audio-tagger-client.mjs:albumTitle`, vocabulary in
+   `lib/audio-ai-tagger/album-title-vocab.json`). It canonicalises labels
+   (`Trance Music`→`Trance`, `Speech`→`Voice`, `Bark`→`Barking`), drops generic
+   umbrellas ("Music" beside real tags, bare "Noise" beside "White Noise"),
+   folds the bird family to `Birdsong`, scores the most evocative lead
+   (Piano over Keyboard, birdsong over wind), and composes from album-track
+   forms seeded deterministically by the tag set:
+
+| tags written | local-composer filename |
+|---|---|
+| `Water, Sine Wave, White Noise, Pink Noise, Noise` | `Water (White Noise Version).mp3` |
+| `… Saxophone … Trance … House … Jazz` | `Songs for Saxophone.mp3` |
+| `Piano, Keyboard` | `Neon Piano.mp3` |
+| `Dog, Bark, Animal` | `The Barking Tapes.mp3` |
+| `Music, Speech` | `Amber Voice Reverie.mp3` |
+| (no usable tags) | original filename (nothing invented) |
+
+Characters illegal in filenames are replaced with spaces and titles are capped
+at 90 characters. Changing the threshold re-tags and renames accordingly. The
+original filename stays visible on the card (`renamed from <original>`), the
+per-file download and zip use the new name, and zip entries with the same new
+name are deduplicated (`…-2.mp3`).
+
 ## Using it
 
 1. Open <http://127.0.0.1:5173/pages/dashboard.html>, scroll to **🏷️ Audio AI Tagger**.
@@ -30,6 +74,32 @@ and the server writes the tagged copy to a separate file).
    - **📋 Copy tag cloud** / **Copy all tags** copies the unique union of all
      tagged files' tags;
    - **⬇ Download tagged (.zip)** downloads every tagged copy in one zip.
+
+## Cover art, generated automatically from the tags
+
+With **Generate cover art** ticked (the default), after the tagging pass each
+tagged file also gets an album cover:
+
+1. The tag cloud is turned into an image prompt (adapted from
+   [Pushkar1853/Cover-Generator](https://github.com/Pushkar1853/Cover-Generator),
+   Apache-2.0 — see `docs/COVER-GENERATOR.md` and `lib/cover-generator/`).
+   No GPT-2, no OpenAI key, no network: the prompt is deterministic.
+2. The repo's local **FLUX.2 klein-4B** renderer draws a **512×512 PNG**
+   (`lib/cover-generator/worker.py` in `lib/flux2-renderer/.venv`; the model is
+   loaded once per batch and freed after 15 idle minutes).
+3. The PNG is embedded into the tagged MP3 as the **front cover (ID3 `APIC`)**,
+   without re-encoding the audio and without losing `AI_TAGS`/title/artist.
+   Original files are never modified.
+4. The card shows the cover, a **⬇ Cover PNG** download, the cover prompt, and
+   a **🎨 New cover** button (regenerate). The summary shows cover thumbnails
+   and the zip includes `<track>-cover.png` beside the MP3.
+5. Re-tagging a file (new threshold, new tags) draws a fresh cover from the
+   new tags. A file with **no tags** gets no cover (refused with a sentence).
+
+A cover failure never undoes a tag: the file stays tagged and downloadable,
+and the card shows the error with a **New cover** retry. If the FLUX.2 venv or
+model is missing, the cover route answers `503` with the setup hint
+(`npm run flux2:setup`, `assets/flux2/FLUX.2-klein-4B`).
 
 ## What gets written into the file
 
@@ -78,9 +148,11 @@ All routes live under `/api/audio-tagger` and refuse non-loopback callers
 | method | path | purpose |
 |---|---|---|
 | GET | `/api/audio-tagger/status` | ready? venv? model cached? device? limits? |
-| POST | `/api/audio-tagger/tag` | `{name, dataBase64, threshold, maxTags}` → tags, decisions, downloadUrl |
-| GET | `/api/audio-tagger/file/<id>` | the tagged file, under its original filename |
-| GET | `/api/audio-tagger/bundle?ids=a,b` | one zip (`tagged-audio.zip`) of tagged files |
+| POST | `/api/audio-tagger/tag` | `{name, dataBase64, threshold, maxTags, rename?}` → tags, decisions, album-track name, titleSource (`onmusic-mcp`/`local`/`none`), downloadUrl |
+| POST | `/api/audio-tagger/cover` | `{id, regenerate?}` → generate a cover from the file's tags, embed as ID3 APIC → `{coverUrl, downloadUrl, prompt, width, height, embedded, cached}` |
+| GET | `/api/audio-tagger/cover/<id>` | the cover PNG inline (`?download=1` for `<track>-cover.png`) |
+| GET | `/api/audio-tagger/file/<id>` | the tagged file, under its album-track name |
+| GET | `/api/audio-tagger/bundle?ids=a,b` | one zip (`tagged-audio.zip`) of tagged files + cover PNGs |
 
 `threshold` is a fraction (`0.08` = 8%); the UI shows percent. `maxTags` is
 1–30. Uploads are capped at 200 MB per file. Tagged outputs, uploads and the
@@ -102,7 +174,12 @@ the cache without running inference again.
 | `lib/audio-ai-tagger/tagger.py` | integration: content-hash cache, fake model, `tag_file()`, CLI |
 | `lib/audio-ai-tagger/worker.py` | persistent JSON-lines worker (`status`/`tag`/`zip`/`shutdown`) |
 | `lib/audio-ai-tagger/tagger.test.py` | Python checks (mutagen, fake model, worker protocol) |
-| `lib/audio-tagger-client.mjs` | Node client: spawns/serializes worker, uploads, outputs, bundle |
+| `lib/audio-tagger-client.mjs` | Node client: spawns/serializes worker, uploads, outputs, bundle, cover embed, naming |
+| `lib/onmusic-songwriter.mjs` + `.test.mjs` | OnMusic Songwriter MCP client for song names (title_ideas → scored pick, cache, timeout) with mock-server tests |
+| `lib/audio-ai-tagger/album-title-vocab.json` | shared vocabulary for the local album-track composer (Python + JS) |
+| `lib/cover-generator/` | tag→prompt builder + FLUX.2 cover worker (adapted from Pushkar1853/Cover-Generator, Apache-2.0) + stdlib tests |
+| `lib/cover-generator-client.mjs` | Node client for the persistent FLUX.2 cover worker |
+| `e2e/fixtures/cover-fake-worker.mjs` | protocol-compatible fake cover worker (real PNG, no Python) |
 | `lib/api/audio-tagger-routes.mjs` | HTTP routes, local-only guard, validation |
 | `lib/api/audio-tagger-routes.test.mjs` | route + client checks with a fake Node worker |
 | `e2e/fixtures/audio-tagger-fake-worker.mjs` | protocol-compatible fake worker (no Python) |
