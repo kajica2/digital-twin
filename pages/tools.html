@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🛠️ Creator Tools Hub — Digital Twin</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,4 28,11 28,21 16,28 4,21 4,11' fill='none' stroke='%23c97b3f' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23c97b3f'/%3E%3C/svg%3E">
-    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
     <script src="../lib/skin.js"></script>
     <style>
@@ -14,29 +14,145 @@
            so adopting the skin changes no pixels. A page may derive from
            a skin token; it may not own one. */
         *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.5}
-        .header{background:linear-gradient(135deg,var(--primary),#a85f28);padding:1.5rem 2rem;color:#fff}
-        .header-content{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
-        .logo{font-family:var(--font-display);font-size:1.5rem}
-        main{max-width:1200px;margin:0 auto;padding:var(--space-5)}
-        .hero{text-align:center;margin-bottom:2.5rem}
-        .hero h1{font-size:2.5rem;font-family:var(--font-display);margin-bottom:0.5rem}
-        .hero p{color:var(--ink-muted)}
-        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--space-5)}
-        .tool-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5);text-decoration:none;color:inherit;transition:transform 0.2s,box-shadow 0.2s;display:flex;flex-direction:column;justify-content:space-between}
-        .tool-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.06);border-color:var(--primary)}
-        .tool-icon{font-size:2.5rem;margin-bottom:1rem}
-        .tool-name{font-weight:700;font-size:1.2rem;margin-bottom:0.5rem;font-family:var(--font-display)}
-        .tool-desc{color:var(--ink-muted);font-size:0.9rem;margin-bottom:1.5rem}
-        .tool-footer{display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;font-weight:600;color:var(--primary)}
-        nav a{color:#fff;text-decoration:none;font-weight:500}
+        html,body{max-width:100%}
+        body{font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.5;overflow-x:clip}
+        a{color:inherit}
+        button,input{font:inherit}
+
+        /* ---- Header: wraps cleanly instead of pushing the nav off-screen ---- */
+        .header{background:linear-gradient(135deg,var(--primary),#a85f28);padding:clamp(1rem,3.5vw,1.5rem) clamp(1rem,4vw,2rem);color:#fff}
+        .header-content{
+            max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;
+            flex-wrap:wrap;gap:0.75rem 1.25rem;min-width:0;
+        }
+        .logo{
+            display:inline-flex;align-items:center;gap:0.65rem;min-width:0;
+            font-family:var(--font-display);font-size:clamp(1.15rem,4.5vw,1.5rem);line-height:1.15;
+            color:#fff;text-decoration:none;
+        }
+        .logo-icon{
+            display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;
+            background:rgba(255,255,255,0.16);font-family:var(--font-body);font-size:1.1rem;
+        }
+        .header-nav{display:flex;align-items:center;flex-wrap:wrap;gap:0.4rem;min-width:0}
+        .header-nav a{
+            display:inline-flex;align-items:center;min-height:36px;padding:0.42rem 0.85rem;
+            border-radius:999px;color:#fff;text-decoration:none;font-weight:500;
+            font-size:clamp(0.78rem,2.8vw,0.88rem);line-height:1.2;white-space:nowrap;
+            background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.16);
+            transition:background 0.2s,border-color 0.2s;
+        }
+        .header-nav a:hover{background:rgba(255,255,255,0.24);border-color:rgba(255,255,255,0.3)}
+
+        main{max-width:1180px;margin:0 auto;padding:clamp(1.25rem,4vw,2.5rem) clamp(1rem,4vw,2rem) 4rem;min-width:0}
+
+        /* ---- Hero ---- */
+        .hero{max-width:640px;margin:0 auto clamp(1.25rem,4vw,2rem);text-align:center}
+        .hero-kicker{
+            font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.16em;text-transform:uppercase;
+            color:var(--primary);margin-bottom:0.5rem;
+        }
+        .hero h1{
+            font-family:var(--font-display);font-weight:400;font-size:clamp(2rem,8vw,2.75rem);
+            line-height:1.08;margin-bottom:0.6rem;letter-spacing:-0.015em;
+        }
+        .hero p{color:var(--ink-muted);font-size:clamp(0.92rem,2.8vw,1rem);max-width:52ch;margin:0 auto;text-wrap:balance}
+
+        /* ---- Filter bar ---- */
+        .tools-toolbar{
+            display:flex;align-items:center;flex-wrap:wrap;gap:0.6rem;margin:0 0 1.25rem;
+            padding:0.65rem;border:1px solid var(--line);border-radius:var(--radius-lg);
+            background:var(--surface);min-width:0;
+        }
+        .tools-search{
+            flex:1 1 190px;min-width:0;display:flex;align-items:center;gap:0.5rem;
+            padding:0.45rem 0.75rem;border-radius:999px;background:var(--bg);
+            border:1px solid var(--line);
+        }
+        .tools-search span{color:var(--ink-faint);font-size:0.85rem;line-height:1}
+        .tools-search input{
+            width:100%;min-width:0;border:0;background:transparent;color:var(--ink);outline:none;
+            font-size:0.86rem;
+        }
+        .tools-search:focus-within{border-color:var(--primary)}
+        .filter-pills{display:flex;flex-wrap:wrap;gap:0.35rem;min-width:0}
+        .filter-pill{
+            border:1px solid var(--line);background:var(--bg-warm);color:var(--ink-muted);
+            padding:0.4rem 0.72rem;border-radius:999px;font-size:0.76rem;font-weight:600;
+            line-height:1.2;cursor:pointer;white-space:nowrap;transition:all 0.2s;
+        }
+        .filter-pill:hover{border-color:var(--primary);color:var(--primary)}
+        .filter-pill[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+        .filter-pill:focus-visible,.tools-search input:focus-visible,.header-nav a:focus-visible,.tool-card:focus-visible{
+            outline:2px solid var(--primary);outline-offset:2px;
+        }
+        .tools-count{
+            font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.06em;
+            color:var(--ink-faint);margin:0 0 0.85rem;text-align:right;
+        }
+
+        /* ---- Tool grid: fluid columns, never wider than the viewport ---- */
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:clamp(0.75rem,2.5vw,1.15rem);min-width:0}
+        .tool-card{
+            display:flex;flex-direction:column;gap:0.55rem;min-width:0;
+            background:var(--surface);border:1px solid var(--line);border-radius:16px;
+            padding:clamp(1rem,3.2vw,1.25rem);text-decoration:none;color:inherit;
+            transition:transform 0.2s,box-shadow 0.2s,border-color 0.2s;
+        }
+        .tool-card[hidden]{display:none}
+        .tool-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.07);border-color:var(--primary)}
+        .tool-top{display:flex;align-items:center;justify-content:space-between;gap:0.75rem}
+        .tool-icon{
+            width:42px;height:42px;display:grid;place-items:center;flex:none;
+            border-radius:12px;background:var(--bg-warm);border:1px solid var(--line-soft);
+            font-size:1.3rem;line-height:1;
+        }
+        .tool-tag{
+            font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;
+            color:var(--primary);padding:0.22rem 0.5rem;border-radius:999px;background:var(--primary-soft);
+            white-space:nowrap;
+        }
+        .tool-name{
+            font-weight:600;font-size:1.02rem;line-height:1.25;margin-top:0.15rem;
+            font-family:var(--font-display);font-weight:400;font-size:1.25rem;
+            overflow-wrap:anywhere;
+        }
+        .tool-desc{color:var(--ink-muted);font-size:0.86rem;line-height:1.55;margin-bottom:0.35rem;overflow-wrap:anywhere}
+        .tool-footer{
+            margin-top:auto;display:flex;justify-content:space-between;align-items:center;
+            font-size:0.78rem;font-weight:600;color:var(--primary);
+        }
+        .tool-arrow{transition:transform 0.2s}
+        .tool-card:hover .tool-arrow{transform:translateX(3px)}
+        .tools-empty{
+            grid-column:1/-1;text-align:center;padding:2.5rem 1rem;color:var(--ink-muted);
+            border:1px dashed var(--line);border-radius:16px;
+        }
+        .tools-empty[hidden]{display:none}
+
+        @media (max-width:520px){
+            .header-content{align-items:flex-start}
+            .header-nav{width:100%}
+            .header-nav a{flex:1 1 auto;justify-content:center}
+            .tools-toolbar{align-items:stretch}
+            .tools-search{flex-basis:100%}
+            .filter-pills{width:100%}
+            .filter-pill{flex:1 1 auto;text-align:center}
+            .tools-count{text-align:left}
+        }
+        @media (prefers-reduced-motion:reduce){
+            .tool-card,.tool-arrow,.header-nav a{transition:none}
+        }
     </style>
 </head>
 <body>
     <header class="header">
         <div class="header-content">
-            <div class="logo">🛠️ Digital Twin Tools</div>
-            <nav style="display:flex;gap:1.5rem">
+            <a class="logo" href="landing.html">
+                <span class="logo-icon" aria-hidden="true">🛠️</span>
+                <span>Digital Twin Tools</span>
+            </a>
+            <nav class="header-nav" aria-label="Primary navigation">
                 <a href="dashboard.html">Dashboard</a>
                 <a href="landing.html">Landing</a>
                 <a href="twin-os/index.html">Twin OS</a>
@@ -45,101 +161,165 @@
     </header>
     <main>
         <section class="hero">
+            <div class="hero-kicker">Digital Twin · Local-first utilities</div>
             <h1>Creator Tools Index</h1>
-            <p>11 local-first utilities for AI music, Midjourney prompting, video processing, and social automation.</p>
+            <p>Small, focused tools for AI music, prompt craft, video processing and social automation. Everything runs in the browser or on your Mac.</p>
         </section>
 
-        <div class="grid">
-            <a href="instagram-autopilot.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">📸</div>
-                    <div class="tool-name">Instagram Autopilot</div>
-                    <div class="tool-desc">Viral caption generator, hashtag sets (30 tags), best posting times, and weekly calendar planner.</div>
+        <div class="tools-toolbar" role="search" aria-label="Filter tools">
+            <label class="tools-search">
+                <span aria-hidden="true">⌕</span>
+                <input id="toolSearch" type="search" placeholder="Search tools…" aria-label="Search tools">
+            </label>
+            <div class="filter-pills" role="group" aria-label="Tool categories">
+                <button class="filter-pill" type="button" data-cat="all" aria-pressed="true">All</button>
+                <button class="filter-pill" type="button" data-cat="audio" aria-pressed="false">Audio</button>
+                <button class="filter-pill" type="button" data-cat="image" aria-pressed="false">Image</button>
+                <button class="filter-pill" type="button" data-cat="video" aria-pressed="false">Video</button>
+                <button class="filter-pill" type="button" data-cat="social" aria-pressed="false">Social</button>
+                <button class="filter-pill" type="button" data-cat="system" aria-pressed="false">System</button>
+            </div>
+        </div>
+        <p class="tools-count" id="toolsCount" aria-live="polite"></p>
+
+        <div class="grid" id="toolsGrid">
+            <a href="instagram-autopilot.html" class="tool-card" data-cat="social">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">📸</span>
+                    <span class="tool-tag">Social</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">Instagram Autopilot</div>
+                <div class="tool-desc">Viral captions, 30-tag hashtag sets, best posting times and a weekly calendar planner.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="suno-prompts.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">🎵</div>
-                    <div class="tool-name">Suno Prompts</div>
-                    <div class="tool-desc">10 reference lock presets for Suno audio generation with batch upload and API webhook support.</div>
+            <a href="suno-prompts.html" class="tool-card" data-cat="audio">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">🎵</span>
+                    <span class="tool-tag">Audio</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">Suno Prompts</div>
+                <div class="tool-desc">10 reference-lock presets for Suno, with batch upload and API webhook support.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="mj-style-prefix.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">🎨</div>
-                    <div class="tool-name">MJ Prompt Studio</div>
-                    <div class="tool-desc">Midjourney prompt generator with presets, image upload via imgbb CDN, and API webhook controls.</div>
+            <a href="mj-style-prefix.html" class="tool-card" data-cat="image">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">🎨</span>
+                    <span class="tool-tag">Image</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">MJ Prompt Studio</div>
+                <div class="tool-desc">Midjourney prompt generator with presets, image upload and API webhook controls.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="vhs-gif-maker.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">📼</div>
-                    <div class="tool-name">VHS GIF Maker</div>
-                    <div class="tool-desc">Client-side retro VHS video effects processor exporting 5-second looping GIFs.</div>
+            <a href="vhs-gif-maker.html" class="tool-card" data-cat="video">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">📼</span>
+                    <span class="tool-tag">Video</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">VHS GIF Maker</div>
+                <div class="tool-desc">Client-side retro VHS video effects, exported as looping 5-second GIFs.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="images-to-mov.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">🎬</div>
-                    <div class="tool-name">Images → MOV</div>
-                    <div class="tool-desc">Client-side FFmpeg sequence converter with Ken Burns zoom/pan effects into video.</div>
+            <a href="images-to-mov.html" class="tool-card" data-cat="video">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">🎬</span>
+                    <span class="tool-tag">Video</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">Images → MOV</div>
+                <div class="tool-desc">FFmpeg sequence converter with Ken Burns zoom and pan effects.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="email-watermark.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">💧</div>
-                    <div class="tool-name">Watermark Tool</div>
-                    <div class="tool-desc">Add custom text watermarks to images with adjustable position, opacity, and instant download.</div>
+            <a href="email-watermark.html" class="tool-card" data-cat="image">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">💧</span>
+                    <span class="tool-tag">Image</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">Watermark Tool</div>
+                <div class="tool-desc">Add text watermarks to images with position, opacity and instant download.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="gallery.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">🖼️</div>
-                    <div class="tool-name">Gallery</div>
-                    <div class="tool-desc">Unified image gallery with filtering and catalog browsing.</div>
+            <a href="gallery.html" class="tool-card" data-cat="image">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">🖼️</span>
+                    <span class="tool-tag">Image</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">Gallery</div>
+                <div class="tool-desc">Browse, filter and download your generated image catalog in one place.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="garageband-mixer.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">🎛️</div>
-                    <div class="tool-name">GarageBand Mixer</div>
-                    <div class="tool-desc">Audio mixing controls and session routing utility.</div>
+            <a href="garageband-mixer.html" class="tool-card" data-cat="audio">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">🎛️</span>
+                    <span class="tool-tag">Audio</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">GarageBand Mixer</div>
+                <div class="tool-desc">Channel mixer and stem routing utility for GarageBand sessions.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="loopable-video-segmenter.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">✂️</div>
-                    <div class="tool-name">Video Segmenter</div>
-                    <div class="tool-desc">Segment long video files into loopable clips.</div>
+            <a href="loopable-video-segmenter.html" class="tool-card" data-cat="video">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">✂️</span>
+                    <span class="tool-tag">Video</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">Video Segmenter</div>
+                <div class="tool-desc">Split long videos into loopable clips, right in the browser.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
 
-            <a href="twin-os/index.html" class="tool-card">
-                <div>
-                    <div class="tool-icon">🤖</div>
-                    <div class="tool-name">Twin OS</div>
-                    <div class="tool-desc">The cognitive meta-layer interface for filesystem indexing and autonomous agent ops.</div>
+            <a href="twin-os/index.html" class="tool-card" data-cat="system">
+                <div class="tool-top">
+                    <span class="tool-icon" aria-hidden="true">🤖</span>
+                    <span class="tool-tag">System</span>
                 </div>
-                <div class="tool-footer"><span>Launch Tool</span><span>→</span></div>
+                <div class="tool-name">Twin OS</div>
+                <div class="tool-desc">The cognitive meta-layer interface for filesystem indexing and autonomous agent ops.</div>
+                <div class="tool-footer"><span>Open tool</span><span class="tool-arrow" aria-hidden="true">→</span></div>
             </a>
+
+            <div class="tools-empty" id="toolsEmpty" hidden>No tools match that search. Try another word or category.</div>
         </div>
     </main>
+    <script>
+        (function () {
+            var input = document.getElementById('toolSearch');
+            var pills = Array.prototype.slice.call(document.querySelectorAll('.filter-pill'));
+            var cards = Array.prototype.slice.call(document.querySelectorAll('.tool-card'));
+            var count = document.getElementById('toolsCount');
+            var empty = document.getElementById('toolsEmpty');
+            var activeCat = 'all';
+
+            function applyFilter() {
+                var q = (input.value || '').trim().toLowerCase();
+                var shown = 0;
+                cards.forEach(function (card) {
+                    var matchCat = activeCat === 'all' || card.getAttribute('data-cat') === activeCat;
+                    var haystack = (card.textContent + ' ' + (card.getAttribute('data-cat') || '')).toLowerCase();
+                    var matchQ = !q || haystack.indexOf(q) !== -1;
+                    var show = matchCat && matchQ;
+                    card.hidden = !show;
+                    if (show) shown += 1;
+                });
+                empty.hidden = shown !== 0;
+                count.textContent = shown + ' of ' + cards.length + ' tools';
+            }
+
+            pills.forEach(function (pill) {
+                pill.addEventListener('click', function () {
+                    activeCat = pill.getAttribute('data-cat') || 'all';
+                    pills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+                    applyFilter();
+                });
+            });
+            input.addEventListener('input', applyFilter);
+            applyFilter();
+        })();
+    </script>
 </body>
 </html>

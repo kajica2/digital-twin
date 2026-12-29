@@ -32,6 +32,13 @@
   .hint{color:#8b93a7}
   .e{display:grid;grid-template-columns:150px 90px 1fr;gap:10px;padding:5px 0;border-bottom:1px solid #1b1e27}
   .e span{color:#5f6779;font-size:12px}
+  @media (max-width: 560px) {
+    body { padding: 16px; }
+    table { display: block; overflow-x: auto; }
+    .e { grid-template-columns: 1fr; gap: 2px; }
+    code { white-space: normal; overflow-wrap: anywhere; }
+    .howto { padding: 12px; }
+  }
 </style>
 <h1>Agent Loop Dashboard</h1>
 <div class="meta">status <span class="badge idle">idle · no state file</span> ·

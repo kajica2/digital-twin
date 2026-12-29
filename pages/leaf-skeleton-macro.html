@@ -70,8 +70,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 20px;
+      flex-wrap: wrap;
+      gap: 12px 20px;
       margin-top: 20px;
+      padding: 0 8px;
+    }
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .controls { gap: 10px; }
+      .controls button { padding: 8px 14px; }
     }
 
     button {

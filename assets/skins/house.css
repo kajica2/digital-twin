@@ -282,3 +282,68 @@
   --c5: #f472b6;
   --c6: #6ab098;
 }
+
+/* ============================================================
+   Responsive layout baseline — shared by every page on this skin.
+   Keeps navs, tabs, headers and card grids inside the viewport
+   instead of letting fixed widths push them off-screen.
+   ============================================================ */
+html, body { max-width: 100%; }
+body { overflow-x: clip; }
+img, svg, video, canvas { max-width: 100%; }
+
+@media (max-width: 768px) {
+  .header {
+    flex-wrap: wrap !important;
+    row-gap: 0.75rem;
+    padding-left: clamp(1rem, 4vw, 2rem) !important;
+    padding-right: clamp(1rem, 4vw, 2rem) !important;
+  }
+  .header-content {
+    flex-wrap: wrap !important;
+    gap: 0.75rem !important;
+    align-items: center !important;
+    max-width: 100%;
+  }
+  .header-content > * { min-width: 0; max-width: 100%; }
+  .header-nav, .nav-links, .hub-links, .hub-nav-right, .hub-nav-left {
+    flex-wrap: wrap !important;
+    gap: 0.5rem 0.75rem !important;
+    max-width: 100%;
+  }
+  .hub-nav { gap: 0.65rem !important; }
+  .tabs, .tab-buttons, .filters, .toolbar, .card-header {
+    flex-wrap: wrap !important;
+  }
+  .tab, .tab-btn { flex: 1 1 auto !important; min-width: 0; }
+  .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)) !important; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr) !important; }
+  .pricing-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) !important; }
+  .credentials-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .credential-card, .credential-desc, .credential-input { min-width: 0; }
+  .credential-input-group, .controls { flex-wrap: wrap !important; }
+  .card div[style*="display:flex"], .card div[style*="display: flex"] { flex-wrap: wrap !important; }
+  .swarm-bar { flex-wrap: wrap !important; row-gap: 0.5rem; }
+  .swarm-brand { white-space: normal !important; min-width: 0; }
+  .table-scroll { max-width: 100%; overflow-x: auto; }
+  .tools-bar-inner { padding-left: 1rem !important; padding-right: 1rem !important; }
+  .page { padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
+  main { padding-left: clamp(1rem, 4vw, 2rem) !important; padding-right: clamp(1rem, 4vw, 2rem) !important; }
+  .status-bar { flex-wrap: wrap; gap: 0.75rem; }
+  .hero { overflow-x: clip; }
+  h1, h2, h3, .card-title, .tool-name, .tool-desc { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; gap: 0.5rem; padding-left: 1rem !important; padding-right: 1rem !important; }
+  .topbar .brand { min-width: 0; white-space: normal; }
+  .rail { flex-wrap: wrap !important; min-width: 0; }
+  .rail-item { flex: 1 1 30% !important; min-width: 0; padding: 8px 6px !important; font-size: 11px !important; white-space: normal; }
+  .statusbar { flex-wrap: wrap; gap: 0.35rem 0.75rem; }
+  .wrap { padding-left: 1rem !important; padding-right: 1rem !important; }
+  .tabs, .tab-buttons { padding: 0.35rem !important; }
+  .tab, .tab-btn { padding: 0.6rem 0.75rem !important; font-size: 0.82rem !important; }
+  .hub-links { font-size: 12px; }
+  .btn, .pay-btn { white-space: normal; max-width: 100%; }
+  .filters { gap: 0.5rem !important; }
+}
