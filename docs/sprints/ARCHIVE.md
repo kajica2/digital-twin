@@ -226,3 +226,4 @@ series together. Search on the date or the title.
 | 2026-12 | sprint 0.138 (the dashboards — the backlog stops being written twice) | 0.138 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.139 (the stale copies, the phantom rows, and the first CI gate) | 0.139 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.140 (the CLIP Interrogator comes out) | 0.140 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.141 (the deploy-test loop on GitHub Pages — the Vercel exit) | 0.141 | `docs/sprints/2026-12.md` |
