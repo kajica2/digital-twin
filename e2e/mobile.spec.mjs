@@ -238,9 +238,9 @@ try {
     const w0 = await page.evaluate(() => window.__twinWeather.state());
     check('the weather starts calm (gust ≈ 0, dimension 1)', w0.intensity < 0.05 && w0.dim === 1, `gust ${w0.intensity.toFixed(2)} dim ${w0.dim}`);
 
-    const br = await page.evaluate(() => [0.22, 0.36, 0.6, 0.74, 0.9].map((u) => +window.__twinWeather.breath(u).toFixed(3)));
-    check('breath waveform: forward 0.62 → little back 0.50 → more forward 1.0 → little back 0.88 → 1.0',
-        br[0] > br[1] && br[2] > br[0] && br[2] > br[3] && br[4] >= br[3], br.join(' → '));
+    const br = await page.evaluate(() => [0.18, 0.25, 0.40, 0.43, 0.69, 0.96].map((u) => +window.__twinWeather.breath(u).toFixed(3)));
+    check('breath = lungs: inhale 0.62 → tiny recoil 0.55 → fill 1.0 → hold 1.0 → exhale 0.5 → rest 0',
+        br[0] > br[1] && br[2] > br[0] && br[2] === br[3] && Math.abs(br[4] - 0.5) < 0.01 && br[5] === 0, br.join(' → '));
     check('TwinMutation (the shared algorithm) is loaded with its roles', await page.evaluate(() => !!window.TwinMutation && window.TwinMutation.ROLES.join(',') === 'free,grow,posterize,outline,transparency'));
 
     // simulated phone motion → gust rises, dimension grows, evolver params are POSTed
