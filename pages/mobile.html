@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Design tokens live in the skin, not in this page. See DESIGN.md. -->
+    <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
+    <script src="../lib/skin.js"></script>
+    <script src="../lib/ui-sound.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+    <meta name="theme-color" content="#14171e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Twin">
+    <meta name="description" content="Twin Mobile — control Synesthesia (MIDI Evolver) with tilt and shake, drive audio tools with the microphone, and open the learning tools from the phone.">
+    <title>Twin Mobile — control the twin</title>
+    <link rel="icon" href="mobile-icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="mobile.webmanifest">
+    <link rel="apple-touch-icon" href="mobile-icon.svg">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; background: var(--bg-primary); color: var(--text-primary);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+        body { padding-bottom: calc(74px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; position: relative; }
+        header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: calc(12px + env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0; z-index: 20;
+            background: color-mix(in srgb, var(--bg-primary) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+        .brand { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-secondary); }
+        .pill { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+            color: var(--text-secondary); white-space: nowrap; }
+        .pill.live { border-color: var(--accent); color: var(--accent-text); }
+        .pill.off { border-color: var(--error); color: var(--error); }
+        .pill.warn { border-color: var(--warn); color: var(--warn); }
+        main { padding: 12px 16px 20px; }
+        section.tab { display: none; }
+        section.tab.active { display: block; }
+        .card { background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+            padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-md); }
+        h2 { font-size: 15px; font-weight: 650; margin: 0 0 8px; letter-spacing: -0.01em; }
+        p, .hint { color: var(--text-secondary); font-size: 13px; margin: 0 0 8px; }
+        .hint { font-family: var(--mono); font-size: 11px; color: var(--text-tertiary); }
+        .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .chip { border: 1px solid var(--line); background: var(--bg-card); color: var(--text-primary);
+            font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+            border-radius: var(--radius-md); padding: 13px 4px; text-align: center; }
+        .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .slider { display: grid; grid-template-columns: 84px 1fr 40px; align-items: center; gap: 10px; padding: 7px 0; }
+        .slider .nm { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+        .slider .vv { font-family: var(--mono); font-size: 12px; color: var(--accent-text); text-align: right; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 5px;
+            background: var(--line); outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+            background: var(--accent); border: 2px solid var(--bg-card); box-shadow: var(--shadow-md); }
+        input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-card); }
+        .btn { font-family: var(--mono); font-size: 12px; padding: 13px 14px; border-radius: var(--radius-md); cursor: pointer;
+            background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--line); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .btn.wide { width: 100%; }
+        .btn[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: #fff; }
+        .glitch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .pad { font-family: var(--mono); font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; padding: 16px 2px;
+            border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+            background: color-mix(in srgb, var(--warn) 12%, var(--bg-card)); color: var(--accent-text); text-align: center; }
+        .pad.hit { background: var(--warn); color: #fff; }
+        .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+        .switch:first-of-type { border-top: 0; }
+        .switch label { font-size: 13px; color: var(--text-primary); }
+        .switch input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+        select, input[type="url"], input[type="text"] { font-family: var(--mono); font-size: 12px; padding: 9px 10px; border-radius: var(--radius-md);
+            border: 1px solid var(--line); background: var(--bg-secondary); color: var(--text-primary); }
+        .bubble { position: relative; width: 100%; height: 170px; border-radius: var(--radius-lg); border: 1px solid var(--line);
+            background: radial-gradient(circle at center, var(--bg-secondary) 0%, var(--bg-card) 70%); overflow: hidden; margin: 8px 0; }
+        .bubble::before, .bubble::after { content: ''; position: absolute; background: var(--line); }
+        .bubble::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+        .bubble::after { top: 50%; left: 0; right: 0; height: 1px; }
+        .dot { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+            background: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); transition: left .05s linear, top .05s linear; }
+        .meter { height: 10px; border-radius: 6px; background: var(--bg-secondary); border: 1px solid var(--line); overflow: hidden; margin: 8px 0 4px; }
+        .meter i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .06s linear; }
+        .tool { display: block; text-decoration: none; color: inherit; padding: 11px 0; border-top: 1px solid var(--line); }
+        .tool:first-of-type { border-top: 0; }
+        .tool b { display: block; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .tool span { font-size: 12px; color: var(--text-secondary); }
+        .tool em { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--accent-text); float: right; }
+        .field { display: flex; gap: 8px; margin: 6px 0 4px; }
+        .field input { flex: 1; min-width: 0; }
+        .field a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+        nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+            background: color-mix(in srgb, var(--bg-card) 94%, transparent); backdrop-filter: blur(10px);
+            border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+        nav.tabs button { background: none; border: 0; padding: 11px 2px 10px; font-family: var(--mono); font-size: 10.5px;
+            letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); display: flex; flex-direction: column; gap: 3px; align-items: center; }
+        nav.tabs button .ic { font-size: 17px; line-height: 1; }
+        nav.tabs button[aria-selected="true"] { color: var(--accent-text); }
+        .offline-note { display: none; margin-top: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--warn); }
+        body.offline .offline-note { display: block; }
+        .api-row { margin-top: 10px; }
+        .api-row input { width: 100%; }
+    </style>
+</head>
+<body>
+<header class="top">
+    <span class="brand">Twin Mobile</span>
+    <span class="row" style="gap:6px">
+        <span class="pill" id="glitchPill" hidden></span>
+        <span class="pill" id="connPill">connecting…</span>
+    </span>
+</header>
+
+<main>
+    <!-- ================= DESK: Synesthesia / MIDI Evolver ================= -->
+    <section class="tab active" id="tab-desk" data-tab="desk">
+        <div class="card">
+            <h2>Synesthesia — MIDI Evolver</h2>
+            <p>The AGI that plays your visuals. Smooth CC motion; glitch pads are eased and slew-limited.</p>
+            <div class="chips" id="moods">
+                <button class="chip" type="button" data-preset="1" aria-pressed="false">Calm</button>
+                <button class="chip" type="button" data-preset="2" aria-pressed="false">Flow</button>
+                <button class="chip" type="button" data-preset="3" aria-pressed="false">Restless</button>
+                <button class="chip" type="button" data-preset="4" aria-pressed="false">Storm</button>
+            </div>
+            <div id="sliders" style="margin-top:8px">
+                <div class="slider"><span class="nm">complexity</span><input type="range" id="in-complexity" min="0" max="1000" value="500" aria-label="Complexity"><span class="vv" id="val-complexity">0.50</span></div>
+                <div class="slider"><span class="nm">speed</span><input type="range" id="in-speed" min="0" max="1000" value="400" aria-label="Speed"><span class="vv" id="val-speed">0.40</span></div>
+                <div class="slider"><span class="nm">depth</span><input type="range" id="in-depth" min="0" max="1000" value="450" aria-label="Depth"><span class="vv" id="val-depth">0.45</span></div>
+                <div class="slider"><span class="nm">chaos</span><input type="range" id="in-chaos" min="0" max="1000" value="300" aria-label="Chaos"><span class="vv" id="val-chaos">0.30</span></div>
+                <div class="slider"><span class="nm">glide</span><input type="range" id="in-glide" min="0" max="1000" value="500" aria-label="Glide"><span class="vv" id="val-glide">0.50</span></div>
+            </div>
+            <div class="row" style="margin-top:8px">
+                <button class="btn primary" id="btnBypass" type="button" aria-pressed="false" style="flex:1">Bypass</button>
+                <button class="btn" id="btnReseed" type="button">Reseed</button>
+                <button class="btn" id="btnCenter" type="button">Recenter</button>
+                <button class="btn" id="btnRandomize" type="button">Randomize</button>
+            </div>
+            <div class="offline-note" id="offlineNote">evolver not reachable — start it on the Mac: ~/.kai/scripts/midi-evolver-service.sh start</div>
+        </div>
+
+        <div class="card">
+            <h2>Glitch / snap pads</h2>
+            <div class="glitch-grid" id="glitches">
+                <button class="pad" type="button" data-glitch="snap">Snap</button>
+                <button class="pad" type="button" data-glitch="jump">Jump</button>
+                <button class="pad" type="button" data-glitch="stutter">Stutter</button>
+                <button class="pad" type="button" data-glitch="chop">Chop</button>
+                <button class="pad" type="button" data-glitch="flicker">Flicker</button>
+                <button class="pad" type="button" data-glitch="invert">Invert</button>
+                <button class="pad" type="button" data-glitch="shuffle">Shuffle</button>
+                <button class="pad" type="button" data-glitch="crush">Crush</button>
+            </div>
+            <p class="hint" id="deskStats" style="margin-top:8px">—</p>
+        </div>
+
+        <div class="card">
+            <h2>Sound</h2>
+            <p>Every tap is a blip, every glitch pad its own gesture; dragging a slider or tilting the phone sweeps a tone — pick the wave.</p>
+            <div id="soundBar"></div>
+            <div class="row" style="margin-top:8px">
+                <label class="hint" for="soundFollow">tone follows</label>
+                <select id="soundFollow" aria-label="Tone follows">
+                    <option value="complexity">complexity</option><option value="speed">speed</option><option value="depth">depth</option>
+                    <option value="chaos">chaos</option><option value="glide">glide</option><option value="off">off (sliders only)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Evolver endpoint</h2>
+            <div class="field api-row">
+                <input type="url" id="apiBase" aria-label="Evolver API base" spellcheck="false" placeholder="http://192.168.1.37:8765">
+                <button class="btn" id="btnReconnect" type="button">Use</button>
+            </div>
+            <p class="hint">Same address the Mac uses: http://&lt;mac-ip&gt;:8765 (over https it goes through /evolver-api).</p>
+        </div>
+    </section>
+
+    <!-- ================= MOTION: gyroscope ================= -->
+    <section class="tab" id="tab-motion" data-tab="motion">
+        <div class="card">
+            <h2>Gyroscope — move it with the phone</h2>
+            <p>Tilt left/right and forward/back to drive two evolver controls; shake to fire a random glitch. Everything is sent through the same smoothed sliders, so motion stays natural.</p>
+            <button class="btn primary wide" id="btnMotion" type="button">Enable motion sensors</button>
+            <p class="hint" id="motionState">sensors off</p>
+        </div>
+        <div class="card">
+            <div class="switch"><label for="gyroOn">Tilt → evolver controls</label><input type="checkbox" id="gyroOn"></div>
+            <div class="switch"><label for="mapX">Tilt left / right drives</label>
+                <select id="mapX"><option value="complexity">complexity</option><option value="speed">speed</option><option value="depth">depth</option><option value="chaos">chaos</option><option value="glide">glide</option><option value="off">off</option></select></div>
+            <div class="switch"><label for="mapY">Tilt forward / back drives</label>
+                <select id="mapY"><option value="depth">depth</option><option value="complexity">complexity</option><option value="speed">speed</option><option value="chaos">chaos</option><option value="glide">glide</option><option value="off">off</option></select></div>
+            <div class="switch"><label for="shakeOn">Shake → random glitch</label><input type="checkbox" id="shakeOn" checked></div>
+            <div class="row" style="margin-top:8px"><button class="btn" id="btnCalibrate" type="button" style="flex:1">Calibrate — hold the phone comfortably</button></div>
+            <div class="bubble" id="bubble" aria-label="Tilt preview"><span class="dot" id="dot" style="left:50%;top:50%"></span></div>
+            <p class="hint" id="motionLive">γ 0° · β 0° — enable sensors to begin</p>
+        </div>
+    </section>
+
+    <!-- ================= AUDIO ================= -->
+    <section class="tab" id="tab-audio" data-tab="audio">
+        <div class="card">
+            <h2>Microphone → evolver</h2>
+            <p>Use the phone's microphone as an audio-reactive sensor: the level (smoothed) drives one evolver control. Needs the microphone permission (https or localhost).</p>
+            <div class="row">
+                <button class="btn primary" id="btnMic" type="button" style="flex:1">Start microphone</button>
+                <select id="mapMic" aria-label="Microphone drives">
+                    <option value="off">off</option><option value="depth">depth</option><option value="chaos">chaos</option><option value="speed">speed</option><option value="complexity">complexity</option>
+                </select>
+            </div>
+            <div class="meter"><i id="micBar"></i></div>
+            <p class="hint" id="micText">mic off</p>
+        </div>
+        <div class="card">
+            <h2>Auditory tools</h2>
+            <a class="tool" href="dashboard.html#audio-tagger"><em>open →</em><b>Audio Tagger</b><span>AI tagger for audio files — drop zone on the dashboard</span></a>
+            <a class="tool" href="loopable-video-segmenter.html"><em>open →</em><b>Loopable Video Segmenter</b><span>MP4 → beat-aligned mirror-loopable clips</span></a>
+            <a class="tool" href="garageband-mixer.html"><em>open →</em><b>GarageBand Mixer</b><span>Mixer desk for the GarageBand sessions</span></a>
+            <a class="tool" href="../docs/AUDIO-SPLITTER.md"><em>docs</em><b>Audio Splitter</b><span>uv run --project lib/audio-splitter audio-split</span></a>
+            <a class="tool" href="../docs/HEARTMULA.md"><em>docs</em><b>HeartMuLa</b><span>Generative music model (lib/heartmula)</span></a>
+            <a class="tool" href="../docs/AUDIO-TOOLKIT.md"><em>docs</em><b>Audio Toolkit</b><span>Waveform, spectrogram, FFT reference</span></a>
+        </div>
+    </section>
+
+    <!-- ================= LEARN ================= -->
+    <section class="tab" id="tab-learn" data-tab="learn">
+        <div class="card">
+            <h2>Harmonic Study Engine</h2>
+            <p>Practice engine: harmonic etudes, backing tracks, scale practice, 33-tune catalog. Local dev: Vite frontend on :5173 (its FastAPI backend asks for :8765 — the evolver owns that port, so run the engine with a different <em>BACKEND_PORT</em> or stop the evolver).</p>
+            <div class="field">
+                <input type="url" id="url-hs" spellcheck="false" placeholder="http://mac-ip:5173">
+                <a class="btn primary" id="open-hs" href="#" target="_blank" rel="noopener">Open</a>
+            </div>
+        </div>
+        <div class="card">
+            <h2>SoloKit</h2>
+            <p>Jazz-solo pattern search, feature extraction, optional audio transcription. Run <em>solokit serve --port 8000</em> on the Mac.</p>
+            <div class="field">
+                <input type="url" id="url-solokit" spellcheck="false" placeholder="http://mac-ip:8000">
+                <a class="btn primary" id="open-solokit" href="#" target="_blank" rel="noopener">Open</a>
+            </div>
+            <p class="hint">Docs: <a href="https://kajica2.github.io/solokit/" target="_blank" rel="noopener">kajica2.github.io/solokit</a></p>
+        </div>
+        <div class="card">
+            <h2>Twin guides</h2>
+            <a class="tool" href="twin-playbook.html"><em>open →</em><b>The Playbook</b><span>The guide indexed by goal</span></a>
+            <a class="tool" href="how-to.html"><em>open →</em><b>How-to</b><span>The operator workflow</span></a>
+            <a class="tool" href="midi-evolver.html"><em>open →</em><b>MIDI Evolver desk</b><span>The full desktop page</span></a>
+        </div>
+    </section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Twin Mobile sections">
+    <button type="button" role="tab" data-tab="desk" aria-selected="true"><span class="ic">🎛️</span>Desk</button>
+    <button type="button" role="tab" data-tab="motion" aria-selected="false"><span class="ic">📱</span>Motion</button>
+    <button type="button" role="tab" data-tab="audio" aria-selected="false"><span class="ic">🎧</span>Audio</button>
+    <button type="button" role="tab" data-tab="learn" aria-selected="false"><span class="ic">📚</span>Learn</button>
+</nav>
+
+<script>
+(function () {
+    'use strict';
+    var PARAMS = ['complexity', 'speed', 'depth', 'chaos', 'glide'];
+    var GLITCHES = ['snap', 'jump', 'stutter', 'chop', 'flicker', 'invert', 'shuffle', 'crush'];
+    var $ = function (id) { return document.getElementById(id); };
+    var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var r3 = function (v) { return Math.round(v * 1000) / 1000; };
+    var clamp01 = function (v) { return Math.max(0, Math.min(1, v)); };
+
+    // ------------------------------------------------------------ api base
+    function resolveApi() {
+        var q = new URLSearchParams(location.search);
+        var saved = null;
+        try { saved = localStorage.getItem('twin-mobile-api'); } catch (e) {}
+        if (q.get('api')) return q.get('api').replace(/\/+$/, '');
+        if (saved) return saved;
+        if (location.protocol === 'https:') return location.origin + '/evolver-api';
+        return 'http://' + (location.hostname || '127.0.0.1') + ':8765';
+    }
+    var api = resolveApi();
+    $('apiBase').value = api;
+
+    function fetchJSON(path, opts, ms) {
+        opts = opts || {};
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, ms || 2500);
+        opts.signal = ctrl.signal;
+        if (opts.body) opts.headers = { 'Content-Type': 'application/json' };
+        return fetch(api + path, opts).then(function (r) {
+            clearTimeout(timer);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }, function (e) { clearTimeout(timer); throw e; });
+    }
+    function post(path, body) { return fetchJSON(path, { method: 'POST', body: JSON.stringify(body || {}) }); }
+
+    // ------------------------------------------------------------ state + render
+    var lastState = null, pending = {}, sendTimer = null;
+    function doAction(action, value) {
+        post('/api/params', { action: action, value: value == null ? null : value }).then(function (res) {
+            if (res && res.state) render(res.state);
+        }, function () { setOffline(); });
+    }
+    function flushPending() {
+        sendTimer = null;
+        var body = {}, any = false;
+        Object.keys(pending).forEach(function (k) { body[k] = pending[k]; any = true; });
+        pending = {};
+        if (!any) return;
+        post('/api/params', body).then(function (res) { if (res && res.state) render(res.state); }, function () { setOffline(); });
+    }
+    function setParam(name, v) {
+        v = clamp01(v);
+        $('val-' + name).textContent = v.toFixed(2);
+        pending[name] = r3(v);
+        if (!sendTimer) sendTimer = setTimeout(flushPending, 70);
+    }
+    function setOffline() {
+        document.body.classList.add('offline');
+        $('connPill').textContent = 'offline';
+        $('connPill').className = 'pill off';
+    }
+    function render(s) {
+        if (!s || !s.ok) return;
+        lastState = s;
+        document.body.classList.remove('offline');
+        $('connPill').textContent = 'online · ' + (s.output && s.output.connected ? 'IAC' : 'no out') + (s.bypass ? ' · bypass' : '');
+        $('connPill').className = 'pill ' + (s.output && s.output.connected ? 'live' : 'warn');
+        var gp = $('glitchPill');
+        if (s.glitch) { gp.hidden = false; gp.textContent = 'glitch ' + s.glitch.kind; gp.className = 'pill warn'; }
+        else { gp.hidden = true; }
+        PARAMS.forEach(function (n) {
+            if (!pending[n]) { $('in-' + n).value = Math.round((s[n] || 0) * 1000); $('val-' + n).textContent = (s[n] || 0).toFixed(2); }
+        });
+        document.querySelectorAll('[data-preset]').forEach(function (b) {
+            b.setAttribute('aria-pressed', s.preset === parseInt(b.getAttribute('data-preset'), 10) ? 'true' : 'false');
+        });
+        $('btnBypass').setAttribute('aria-pressed', s.bypass ? 'true' : 'false');
+        $('btnBypass').textContent = s.bypass ? 'Bypass ON' : 'Bypass';
+        var sm = s.smoothed || {}, t = s.targets || {};
+        $('deskStats').textContent = (sm.rate_hz != null ? sm.rate_hz.toFixed(2) + ' cyc/s · ' : '') +
+            (t.count || 0) + ' targets · ' + (s.events_sent || 0) + ' CC events' +
+            (s.preset_name ? ' · ' + s.preset_name : '');
+    }
+    function poll() {
+        fetchJSON('/api/state', {}, 1800).then(render, setOffline);
+        setTimeout(poll, 700);
+    }
+
+    // ------------------------------------------------------------ desk wiring
+    var T = window.TwinSound;
+    function glitchSound(kind) {
+        if (!T) return;
+        var r = Math.random, i;
+        if (kind === 'snap') T.blip(r(), { dur: 0.12, gain: 0.25 });
+        else if (kind === 'jump') T.chirp(0.45, 0.9, 0.16);
+        else if (kind === 'stutter') { for (i = 0; i < 3; i++) (function (i) { setTimeout(function () { T.blip(0.55, { dur: 0.05 }); }, i * 80); })(i); }
+        else if (kind === 'chop') { for (i = 0; i < 6; i++) (function (i) { setTimeout(function () { T.blip(i % 2 ? 0.3 : 0.75, { dur: 0.045 }); }, i * 70); })(i); }
+        else if (kind === 'flicker') { for (i = 0; i < 8; i++) (function (i) { setTimeout(function () { T.blip(i % 2 ? 0.8 : 0.35, { dur: 0.04 }); }, i * 45); })(i); }
+        else if (kind === 'invert') T.chirp(0.85, 0.15, 0.25);
+        else if (kind === 'shuffle') { for (i = 0; i < 4; i++) (function (i) { setTimeout(function () { T.blip(r(), { dur: 0.06 }); }, i * 55); })(i); }
+        else if (kind === 'crush') { for (i = 0; i < 3; i++) (function (i) { setTimeout(function () { T.blip(0.5 - i * 0.12, { dur: 0.07, wave: 'square' }); }, i * 70); })(i); }
+        else T.blip(0.5);
+    }
+    PARAMS.forEach(function (n) {
+        $('in-' + n).addEventListener('input', function () { setParam(n, parseInt($('in-' + n).value, 10) / 1000); });
+        $('in-' + n).addEventListener('change', function () { setTimeout(function () { delete pending[n]; }, 350); });
+    });
+    document.querySelectorAll('[data-preset]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            doAction('preset', parseInt(b.getAttribute('data-preset'), 10));
+            if (T) [0.15, 0.3, 0.45].forEach(function (v, i) { setTimeout(function () { T.blip(v, { dur: 0.08 }); }, i * 70); });
+        });
+    });
+    $('btnBypass').addEventListener('click', function () {
+        var next = !(lastState && lastState.bypass);
+        post('/api/params', { bypass: next }).then(function (r) { if (r && r.state) render(r.state); }, setOffline);
+        if (T) { if (next) T.chirp(0.8, 0.15, 0.2); else T.chirp(0.15, 0.8, 0.2); }
+    });
+    $('btnReseed').addEventListener('click', function () {
+        doAction('reseed');
+        if (T) [0.3, 0.55, 0.4].forEach(function (v, i) { setTimeout(function () { T.blip(v, { dur: 0.07 }); }, i * 65); });
+    });
+    $('btnCenter').addEventListener('click', function () { doAction('center'); if (T) T.chirp(0.7, 0.5, 0.3); });
+    $('btnRandomize').addEventListener('click', function () {
+        doAction('randomize');
+        if (T) for (var i = 0; i < 4; i++) (function (i) { setTimeout(function () { T.blip(Math.random(), { dur: 0.06 }); }, i * 60); })(i);
+    });
+    function flashPad(kind) {
+        var p = document.querySelector('[data-glitch="' + kind + '"]');
+        if (!p) return;
+        p.classList.add('hit');
+        setTimeout(function () { p.classList.remove('hit'); }, 250);
+    }
+    document.querySelectorAll('[data-glitch]').forEach(function (p) {
+        p.addEventListener('click', function () {
+            var kind = p.getAttribute('data-glitch');
+            flashPad(kind); doAction('glitch', kind); glitchSound(kind);
+        });
+    });
+
+    // ------------------------------------------------------------ sound bar (shared lib/ui-sound.js)
+    if (T) {
+        T.mount($('soundBar'));
+        var savedFollow = pref('soundFollow', 'complexity');
+        $('soundFollow').value = savedFollow;
+        $('soundFollow').addEventListener('change', function () { savePref('soundFollow', $('soundFollow').value); });
+        T.setFollow(function () {
+            var k = $('soundFollow').value;
+            if (k === 'off') return null;
+            if (pending[k] != null) return pending[k];
+            if (lastState && typeof lastState[k] === 'number') return lastState[k];
+            return null;
+        });
+    }
+    $('btnReconnect').addEventListener('click', function () {
+        api = ($('apiBase').value || '').trim().replace(/\/+$/, '');
+        try { localStorage.setItem('twin-mobile-api', api); } catch (e) {}
+        fetchJSON('/api/state', {}, 1800).then(render, setOffline);
+    });
+
+    // ------------------------------------------------------------ tabs
+    function showTab(name) {
+        document.querySelectorAll('section.tab').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-tab') === name); });
+        document.querySelectorAll('nav.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === name ? 'true' : 'false'); });
+        try { localStorage.setItem('twin-mobile-tab', name); } catch (e) {}
+    }
+    document.querySelectorAll('nav.tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
+
+    // ------------------------------------------------------------ motion (gyroscope + shake)
+    var motion = { live: false, gamma: 0, beta: 0, g0: null, b0: null, lastG: 0, lastB: 0, lastShake: 0 };
+    function tiltValue(angle, base) { return 0.5 + 0.5 * Math.max(-1, Math.min(1, (angle - base) / 40)); }
+    function pref(key, def) { try { var v = localStorage.getItem('tm-' + key); return v === null ? def : v; } catch (e) { return def; } }
+    function savePref(key, val) { try { localStorage.setItem('tm-' + key, val); } catch (e) {} }
+    function onOrient(e) {
+        if (e.gamma == null && e.beta == null) return;
+        motion.gamma = e.gamma || 0; motion.beta = e.beta || 0;
+        if (motion.g0 === null) { motion.g0 = motion.gamma; motion.b0 = motion.beta; }
+        // bubble: gamma → x (left/right), beta → y (forward/back)
+        var nx = Math.max(-1, Math.min(1, (motion.gamma - motion.g0) / 40));
+        var ny = Math.max(-1, Math.min(1, (motion.beta - motion.b0) / 40));
+        $('dot').style.left = (50 + nx * 42) + '%';
+        $('dot').style.top = (50 + ny * 42) + '%';
+        $('motionLive').textContent = 'γ ' + motion.gamma.toFixed(0) + '° · β ' + motion.beta.toFixed(0) + '° · base γ' + (motion.g0 || 0).toFixed(0) + ' β' + (motion.b0 || 0).toFixed(0);
+    }
+    function onMotion(e) {
+        if (!$('shakeOn').checked) return;
+        var a = e.accelerationIncludingGravity || e.acceleration;
+        if (!a || a.x == null) return;
+        var m = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+        if (Math.abs(m - 9.81) > 11 && Date.now() - motion.lastShake > 1200) {
+            motion.lastShake = Date.now();
+            var kind = GLITCHES[Math.floor(Math.random() * GLITCHES.length)];
+            flashPad(kind); doAction('glitch', kind);
+        }
+    }
+    function motionTick() {
+        if (motion.live && $('gyroOn').checked && motion.g0 !== null) {
+            var vx = tiltValue(motion.gamma, motion.g0), vy = tiltValue(motion.beta, motion.b0);
+            var tx = $('mapX').value, ty = $('mapY').value;
+            var upd = {};
+            if (tx !== 'off' && Math.abs(vx - motion.lastG) > 0.02) { motion.lastG = vx; upd[tx] = r3(vx); }
+            if (ty !== 'off' && ty !== tx && Math.abs(vy - motion.lastB) > 0.02) { motion.lastB = vy; upd[ty] = r3(vy); }
+            if (Object.keys(upd).length) post('/api/params', upd).then(function (r) { if (r && r.state) render(r.state); }, function () {});
+        }
+        setTimeout(motionTick, 100);
+    }
+    $('btnMotion').addEventListener('click', function () {
+        function attach() {
+            window.addEventListener('deviceorientation', onOrient, true);
+            window.addEventListener('devicemotion', onMotion, true);
+            motion.live = true;
+            $('motionState').textContent = 'sensors live — tilt the phone, or shake it for a glitch';
+            $('btnMotion').textContent = 'Motion sensors on';
+        }
+        try {
+            var asks = [];
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') asks.push(DeviceOrientationEvent.requestPermission());
+            if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') asks.push(DeviceMotionEvent.requestPermission());
+            Promise.all(asks).then(function (res) {
+                if (res.some(function (r) { return r && r !== 'granted'; })) { $('motionState').textContent = 'permission denied — allow motion access in Settings'; return; }
+                attach();
+            }, function (err) { $('motionState').textContent = 'motion unavailable: ' + (err && err.message ? err.message : err); });
+        } catch (err) { $('motionState').textContent = 'motion unavailable: ' + err.message; }
+    });
+    $('btnCalibrate').addEventListener('click', function () {
+        motion.g0 = motion.gamma; motion.b0 = motion.beta; motion.lastG = 0; motion.lastB = 0;
+        $('motionState').textContent = 'calibrated at γ ' + motion.gamma.toFixed(0) + '° β ' + motion.beta.toFixed(0) + '°';
+    });
+    $('gyroOn').checked = pref('gyroOn', '1') === '1';
+    $('shakeOn').checked = pref('shakeOn', '1') === '1';
+    $('mapX').value = pref('mapX', 'complexity'); $('mapY').value = pref('mapY', 'depth');
+    [['gyroOn', 'gyroOn'], ['shakeOn', 'shakeOn'], ['mapX', 'mapX'], ['mapY', 'mapY']].forEach(function (p) {
+        $(p[0]).addEventListener('change', function () { savePref(p[1], $(p[0]).type === 'checkbox' ? ($(p[0]).checked ? '1' : '0') : $(p[0]).value); });
+    });
+    motionTick();
+
+    // ------------------------------------------------------------ audio: microphone as a sensor
+    var mic = { on: false, ctx: null, stream: null, analyser: null, data: null, level: 0, last: 0 };
+    function micLoop() {
+        if (!mic.on) return;
+        mic.analyser.getByteTimeDomainData(mic.data);
+        var sum = 0;
+        for (var i = 0; i < mic.data.length; i++) { var d = (mic.data[i] - 128) / 128; sum += d * d; }
+        var rms = Math.sqrt(sum / mic.data.length);
+        mic.level = mic.level * 0.7 + Math.min(1, rms * 4) * 0.3;
+        $('micBar').style.width = Math.round(mic.level * 100) + '%';
+        $('micText').textContent = 'level ' + mic.level.toFixed(2) + ' · ' + ($('mapMic').value === 'off' ? 'not mapped' : '→ ' + $('mapMic').value);
+        var map = $('mapMic').value;
+        if (map !== 'off' && Date.now() - mic.last > 100) {
+            mic.last = Date.now();
+            var b = {}; b[map] = r3(mic.level);
+            post('/api/params', b).then(function () {}, function () {});
+        }
+        requestAnimationFrame(micLoop);
+    }
+    $('btnMic').addEventListener('click', function () {
+        if (mic.on) {
+            mic.on = false;
+            try { mic.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            try { mic.ctx.close(); } catch (e) {}
+            $('btnMic').textContent = 'Start microphone'; $('micBar').style.width = '0%'; $('micText').textContent = 'mic off';
+            return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('micText').textContent = 'microphone needs https or localhost'; return; }
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            var ctx = new Ctx();
+            var src = ctx.createMediaStreamSource(stream);
+            var an = ctx.createAnalyser(); an.fftSize = 512;
+            src.connect(an);
+            mic = { on: true, ctx: ctx, stream: stream, analyser: an, data: new Uint8Array(an.fftSize), level: 0, last: 0 };
+            $('btnMic').textContent = 'Stop microphone'; $('micText').textContent = 'listening…';
+            micLoop();
+        }, function (err) { $('micText').textContent = 'mic unavailable: ' + (err && err.message ? err.message : err); });
+    });
+    $('mapMic').value = pref('mapMic', 'off');
+    $('mapMic').addEventListener('change', function () { savePref('mapMic', $('mapMic').value); });
+
+    // ------------------------------------------------------------ learn tool URLs
+    function wireUrl(id, defKey, defaultPort) {
+        var input = $('url-' + id), link = $('open-' + id);
+        var def = location.protocol + '//' + (location.hostname || '127.0.0.1') + ':' + defaultPort;
+        var saved = pref(defKey, '');
+        input.value = saved || def;
+        function sync() { link.href = input.value; savePref(defKey, input.value); }
+        input.addEventListener('change', sync); input.addEventListener('input', sync);
+        sync();
+    }
+    wireUrl('hs', 'url-hs', 5173);
+    wireUrl('solokit', 'url-solokit', 8000);
+
+    // ------------------------------------------------------------ boot
+    var startTab = pref('tab', 'desk');
+    showTab(['desk', 'motion', 'audio', 'learn'].indexOf(startTab) >= 0 ? startTab : 'desk');
+    document.querySelectorAll('nav.tabs button').forEach(function (b) { b.addEventListener('click', function () { savePref('tab', b.getAttribute('data-tab')); }); });
+    poll();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('mobile-sw.js', { scope: './' }).catch(function () {});
+    }
+})();
+</script>
+</body>
+</html>

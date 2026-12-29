@@ -304,6 +304,15 @@ jobs:
           # jackd / mididings / Synesthesia and runs the same in both modes.
           cd "$GITHUB_WORKSPACE/e2e" && node midi-evolver.spec.mjs
 
+          # Twin Mobile: the phone controller (desk / gyro / mic / learn). The evolver
+          # API is stubbed, tilt + shake are synthetic DeviceOrientation/Motion events.
+          cd "$GITHUB_WORKSPACE/e2e" && node mobile.spec.mjs
+
+          # The shared UI sound (lib/ui-sound.js): blips + the sine/triangle/square sweep
+          # on every tool page that includes it (AudioContext is silent in CI; the module
+          # logs blips and computes the tone frequency, which is what the spec asserts).
+          cd "$GITHUB_WORKSPACE/e2e" && node ui-sound.spec.mjs
+
           echo "(watcher specs are filesystem-only and require a live chart-watcher LaunchAgent + mscore, neither of which exists on Linux CI runners. Run locally via npm run test:watcher && npm run test:songs-watcher. The watcher.spec.mjs + songs-watcher.spec.mjs files exist in e2e/ for that purpose.)"
 
       - name: Upload screenshots on failure

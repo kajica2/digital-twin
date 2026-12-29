@@ -326,6 +326,7 @@
     "midi:evolver:status": "lib/midi-evolver/scripts/midi-evolver-service.sh status",
     "midi:evolver:install": "lib/midi-evolver/scripts/install.sh",
     "midi:evolver:preflight": "$HOME/.kai/scripts/midi-evolver preflight",
+    "mobile:serve": "python3 scripts/mobile-serve.py",
     "test:mj-dashboard-index": "node lib/mj-dashboard-index.test.js",
     "test:test-chain": "node lib/test-chain.test.js",
     "test:page-contract": "node lib/page-contract.test.js",

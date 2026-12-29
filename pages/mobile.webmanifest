@@ -1,0 +1,15 @@
+{
+  "name": "Twin Mobile — control the twin",
+  "short_name": "Twin",
+  "description": "Control Synesthesia (MIDI Evolver) with tilt + shake, drive audio tools with the mic, and open the learning tools — from the phone.",
+  "start_url": "./mobile.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14171e",
+  "theme_color": "#14171e",
+  "icons": [
+    { "src": "mobile-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "mobile-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

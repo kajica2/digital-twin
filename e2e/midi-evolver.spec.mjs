@@ -215,7 +215,7 @@ try {
 
     // ---- 2. 5 sliders + 8 buttons -------------------------------------------
     const layout = await page.evaluate(() => {
-        const sliders = [...document.querySelectorAll('input[type="range"]')].map((el) => el.id);
+        const sliders = [...document.querySelectorAll('.desk input[type="range"]')].map((el) => el.id);
         const presets = document.querySelectorAll('[data-preset]').length;
         const actions = ['btnBypass', 'btnReseed', 'btnCenter', 'btnRandomize'].filter((id) => document.getElementById(id)).length;
         const glitches = [...document.querySelectorAll('[data-glitch]')].map((el) => el.getAttribute('data-glitch'));
