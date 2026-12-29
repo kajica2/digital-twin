@@ -1132,6 +1132,19 @@ npm run e2e:mj-console
 / MJ), the skin contract + lint, the prompt lint, the agent loop, and
 the python suites.
 
+`npm run test:unit` is what CI runs on ubuntu-latest
+(`.github/workflows/unit-test.yml`): `test:all` minus the seven suites
+that need the Mac. The exemptions and their reasons live in
+`NON_PORTABLE` in `lib/test-chain.test.js`, and that suite fails if the
+two lists drift apart — a new suite cannot join `test:all` without
+either running in CI or being written down.
+
+> **Root-level pages are redirect stubs.** The 19 root-level `*.html`
+> files that used to mirror `pages/` (hand-synced, and two months stale
+> on the live GitHub Pages site) are now 0-second meta-refresh stubs to
+> `pages/<same name>.html` — the shape the root `index.html` had for
+> the landing. `npm run test:root-pages` guards it.
+
 > **Prompt lint.** `npm run prompt:check` fails if any prompt pack
 > names the subject's race or ethnicity. These prompts exist so a
 > reference photo can be attached and the model returns what the photo
