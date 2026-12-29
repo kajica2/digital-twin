@@ -82,7 +82,10 @@ function check(name, ok, detail = '') {
   }));
 
   check('page: the payload file itself is served', await page.evaluate(async () => {
-    const r = await fetch('/data/twin/toolset.json');
+    // Relative, not root-absolute: on GitHub Pages a project site is served
+    // under /digital-twin/, so '/data/...' resolves to the domain root and
+    // 404s there (it only worked while the deploy was a root-domain Vercel).
+    const r = await fetch('../data/twin/toolset.json');
     if (!r.ok) return false;
     const j = await r.json();
     return j.panels.nowPlaying.title === 'Coltrane — Naima';

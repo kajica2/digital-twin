@@ -59,6 +59,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const BULK = require('../lib/treblo-bulk.js');
 const LINK = require('../lib/treblo-link.js');
@@ -209,6 +210,26 @@ async function cmdScan(opts) {
 }
 
 /**
+ * Stamp an MP3 with its ID3v2.3 tag (artist Kai Djuric, title, album artist).
+ *
+ * ffmpeg copies the audio untouched; the tag is written to a sibling temp
+ * file which then replaces the original, so a failed tag never leaves a
+ * half-written download behind.
+ */
+function tagMp3(filePath, title) {
+    const tmp = `${filePath}.tag.mp3`;
+    const args = BULK.id3TagArgs(filePath, tmp, { title, artist: BULK.DEFAULT_ARTIST });
+    const r = spawnSync('ffmpeg', args, { encoding: 'utf8' });
+    if (r.error) { try { fs.rmSync(tmp, { force: true }); } catch (e) { /* best-effort */ } throw r.error; }
+    if (r.status !== 0) {
+        try { fs.rmSync(tmp, { force: true }); } catch (e) { /* best-effort */ }
+        const why = (r.stderr || '').trim().split('\n').pop() || `ffmpeg exited ${r.status}`;
+        throw new Error(why);
+    }
+    fs.renameSync(tmp, filePath);
+}
+
+/**
  * Download a list of tracks, one file each, and fold them into the
  * manifest. Shared by `download` (a project page) and `liked` (the
  * account's favourites).
@@ -251,6 +272,13 @@ async function downloadTracks(tab, chosen, { format, outDir, manifest, manifestP
             const buf = Buffer.from(await r.arrayBuffer());
             if (!buf.length) { warn(`"${t.title}" → empty file`); failed++; continue; }
             fs.writeFileSync(path.join(outDir, file), buf);
+            if (format === 'mp3') {
+                try {
+                    tagMp3(path.join(outDir, file), t.title);
+                } catch (e) {
+                    warn(`"${t.title}" saved, but the ID3 tag was not written (${e.message})`);
+                }
+            }
             manifest = BULK.mergeDownloadManifest(manifest, {
                 trackId: t.trackId,
                 title: t.title,

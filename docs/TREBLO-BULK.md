@@ -63,6 +63,11 @@ an absolute path and never the signed audio URL (sprint 0.100's rule).
 The manifest is written after **each** track, not at the end of the run,
 so a run that dies halfway leaves its progress on disk to resume from.
 
+Every MP3 is stamped on the way down (ID3v2.3, via `ffmpeg -c copy` so the
+audio is untouched): artist and album artist **Kai Djuric**, title = the
+track title. The site's own download carries no tags at all. A missing
+ffmpeg only warns — the file is still saved.
+
 A title is not an identity: several liked tracks can share one (five
 "ffsgd (Reference 1)" in one project), so the plain `title.mp3` gave them
 all the same path and the last download silently overwrote the ones
