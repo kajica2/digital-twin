@@ -15,8 +15,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
 from midi_evolver.controls import ControlState, norm01, norm_bool  # noqa: E402
 from midi_evolver.core import EvolutionCore, clamp  # noqa: E402
-from midi_evolver.osc import encode_osc, encode_osc_float, encode_osc_int, parse_osc  # noqa: E402
-from midi_evolver import DEFAULT_CC_CHANNEL, DEFAULTS, PRESETS  # noqa: E402
+from midi_evolver.osc import ACTION_ADDRESSES, encode_osc, encode_osc_float, encode_osc_int, parse_osc  # noqa: E402
+from midi_evolver import DEFAULT_CC_CHANNEL, DEFAULT_CC_GLITCH_BASE, DEFAULTS, GLITCH_KINDS, PRESETS  # noqa: E402
 from midi_evolver.targets import FALLBACK_TARGETS, parse_targets  # noqa: E402
 
 TARGETS = [(0, 21), (0, 22), (0, 23), (0, 24), (1, 11)]
@@ -186,6 +186,116 @@ class CoreTests(unittest.TestCase):
         for k in ("complexity", "speed", "depth", "chaos", "glide", "rate_hz", "active_fraction", "targets"):
             self.assertIn(k, snap)
         self.assertEqual(len(snap["targets"]), len(TARGETS))
+
+
+class GlitchTests(unittest.TestCase):
+    KW = dict(complexity=0.85, speed=0.5, depth=0.7, chaos=0.5, glide=0.5)
+    DT = 1.0 / 60.0
+
+    def _warm(self, seed=31):
+        core = EvolutionCore(TARGETS, seed=seed)
+        for _ in range(60):
+            core.step(self.DT, **self.KW)
+        return core
+
+    def _trace(self, core, seconds):
+        """Step tick by tick → (list of {(ch,cc): value}, max per-tick step)."""
+        frames = []
+        prev = {(ch, cc): v for ch, cc, v in core.values()}
+        max_step = 0
+        for _ in range(int(round(seconds / self.DT))):
+            core.step(self.DT, **self.KW)
+            cur = {(ch, cc): v for ch, cc, v in core.values()}
+            for k, v in cur.items():
+                max_step = max(max_step, abs(v - prev[k]))
+            frames.append(cur)
+            prev = cur
+        return frames, max_step
+
+    def test_eight_glitch_kinds(self):
+        self.assertEqual(len(GLITCH_KINDS), 8)
+        self.assertEqual(set(GLITCH_KINDS),
+                         {"snap", "jump", "stutter", "chop", "flicker", "invert", "shuffle", "crush"})
+        self.assertEqual(len(set(DEFAULT_CC_GLITCH_BASE + i for i in range(len(GLITCH_KINDS)))), 8)
+
+    def test_unknown_glitch_raises(self):
+        core = EvolutionCore(TARGETS, seed=1)
+        with self.assertRaises(ValueError):
+            core.glitch("explode")
+
+    def test_glitch_is_always_smooth_and_expires(self):
+        """Every glitch: eased (≤ slew limit per tick), bounded, and over within ~1 s."""
+        for kind in GLITCH_KINDS:
+            core = self._warm()
+            core.glitch(kind)
+            self.assertEqual(core.glitch_state()["kind"], kind)
+            frames, max_step = self._trace(core, 1.2)
+            self.assertLessEqual(max_step, 9, f"{kind}: per-tick step {max_step} exceeds the slew limit")
+            self.assertIsNone(core.glitch_state(), f"{kind}: still active after 1.2 s")
+            self.assertEqual(core.glitches_fired, 1)
+
+    def test_glitch_starts_eased_not_instant(self):
+        """The first tick of a snap moves ≤ the slew limit — no jump cut."""
+        core = self._warm()
+        before = {(ch, cc): v for ch, cc, v in core.values()}
+        core.glitch("snap")
+        core.step(self.DT, **self.KW)
+        after = {(ch, cc): v for ch, cc, v in core.values()}
+        first_step = max(abs(after[k] - before[k]) for k in before)
+        self.assertLessEqual(first_step, 9)
+        frames, _ = self._trace(core, 0.4)
+        moved = max(abs(frames[-1][k] - before[k]) for k in before)
+        self.assertGreater(moved, 10, "a snap should actually move things (eased over its envelope)")
+
+    def test_every_glitch_changes_the_stream(self):
+        for kind in GLITCH_KINDS:
+            ctrl = self._warm()
+            test = self._warm()
+            test.glitch(kind)
+            f_ctrl, _ = self._trace(ctrl, 1.0)
+            f_test, _ = self._trace(test, 1.0)
+            dev = max(abs(f_test[i][k] - f_ctrl[i][k]) for i in range(len(f_ctrl)) for k in f_ctrl[i])
+            self.assertGreater(dev, 6, f"{kind} had no audible effect (max deviation {dev})")
+
+    def test_stutter_holds_then_returns(self):
+        core = self._warm()
+        snap = {(ch, cc): v for ch, cc, v in core.values()}
+        core.glitch("stutter")
+        frames, _ = self._trace(core, 0.30)          # inside the hold window
+        held = max(abs(frames[-1][k] - snap[k]) for k in snap)
+        self.assertLessEqual(held, 4, "stutter should hold the snapshot values")
+        self.assertIsNotNone(core.glitch_state())
+        self._trace(core, 0.40)                      # release
+        self.assertIsNone(core.glitch_state())
+
+    def test_invert_mirrors_around_centre(self):
+        # chaos 0 + complexity 1 → all targets share the same value, so the mirror is checkable
+        kw = dict(complexity=1.0, speed=0.3, depth=0.8, chaos=0.0, glide=0.2)
+        core = EvolutionCore(TARGETS, seed=7)
+        for _ in range(90):
+            core.step(self.DT, **kw)
+        before = {v for _c, _cc, v in core.values()}
+        self.assertEqual(len(before), 1, "shared wave: all values equal")
+        v0 = before.pop()
+        core.glitch("invert")
+        for _ in range(int(0.35 / self.DT)):
+            core.step(self.DT, **kw)
+        mid = sorted({v for _c, _cc, v in core.values()})
+        self.assertLessEqual(max(abs(v - (127 - v0)) for v in mid), 6, f"invert: {mid} vs {127 - v0}")
+
+    def test_shuffle_permutes_without_identity(self):
+        core = EvolutionCore(TARGETS, seed=3)
+        vals = [0.1, 0.3, 0.5, 0.7, 0.9]
+        for t, v in zip(core.targets, vals):
+            t.value = v
+        pose = core._glitch_pose("shuffle")
+        self.assertEqual(sorted(pose), sorted(vals))
+        self.assertNotEqual(pose, vals, "shuffle must not be the identity")
+
+    def test_osc_action_addresses_cover_glitches(self):
+        for kind in GLITCH_KINDS:
+            self.assertEqual(ACTION_ADDRESSES.get("/evolver/glitch/" + kind), ("glitch", kind))
+        self.assertEqual(ACTION_ADDRESSES.get("/evolver/glitch"), ("glitch", None))
 
 
 class ControlStateTests(unittest.TestCase):

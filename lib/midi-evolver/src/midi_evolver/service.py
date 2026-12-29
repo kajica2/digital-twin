@@ -31,6 +31,7 @@ from . import (
     DEFAULT_CC_COMPLEXITY,
     DEFAULT_CC_DEPTH,
     DEFAULT_CC_GLIDE,
+    DEFAULT_CC_GLITCH_BASE,
     DEFAULT_CC_PRESET_1,
     DEFAULT_CC_PRESET_2,
     DEFAULT_CC_PRESET_3,
@@ -43,6 +44,7 @@ from . import (
     DEFAULT_JACK_SERVER,
     DEFAULT_OSC_PORT,
     DEFAULT_STATE_FILE,
+    GLITCH_KINDS,
     PRESETS,
     __version__,
 )
@@ -97,6 +99,7 @@ class ServiceConfig:
     cc_reseed: int = DEFAULT_CC_RESEED
     cc_center: int = DEFAULT_CC_CENTER
     cc_randomize: int = DEFAULT_CC_RANDOMIZE
+    cc_glitch_base: int = DEFAULT_CC_GLITCH_BASE
 
 
 class EvolverService:
@@ -191,6 +194,17 @@ class EvolverService:
             if action == "reset":
                 self.state.reset(source=source)
                 return {"reset": True}
+            if action == "glitch":
+                if value is None or (isinstance(value, (int, float)) and not isinstance(value, bool)
+                                     and float(value) < 0.5):
+                    return {"ignored": "glitch release"}
+                kind = str(value).lower()
+                if kind not in GLITCH_KINDS:
+                    return {"error": f"unknown glitch {value!r} (valid: {', '.join(GLITCH_KINDS)})"}
+                self.core.glitch(kind)
+                self.state.note_action("glitch:" + kind, source)
+                self.log(f"glitch {kind} ({source})")
+                return {"glitch": kind}
         except Exception as exc:
             self.log(f"action {action} failed: {exc}")
             return {"error": str(exc)}
@@ -230,6 +244,8 @@ class EvolverService:
                 self.do_action("center", None, "midi")
             elif d1 == self.cfg.cc_randomize and d2 >= 64:
                 self.do_action("randomize", None, "midi")
+            elif self.cfg.cc_glitch_base <= d1 < self.cfg.cc_glitch_base + len(GLITCH_KINDS) and d2 >= 64:
+                self.do_action("glitch", GLITCH_KINDS[d1 - self.cfg.cc_glitch_base], "midi")
             else:
                 handled = False
             if handled:
@@ -306,6 +322,9 @@ class EvolverService:
                 "active_fraction": core["active_fraction"], "amplitude": core["amplitude"],
                 "output_tau_s": core["output_tau_s"], "seed": self.core.seed,
             },
+            "glitch": core.get("glitch"),
+            "glitches_fired": core.get("glitches_fired", 0),
+            "glitch_kinds": list(GLITCH_KINDS),
             "targets": {
                 "count": len(self.targets),
                 "source": self.targets_source,
@@ -335,6 +354,7 @@ class EvolverService:
                     "bypass": self.cfg.cc_bypass, "presets": PRESET_CCS,
                     "reseed": self.cfg.cc_reseed, "center": self.cfg.cc_center,
                     "randomize": self.cfg.cc_randomize,
+                    "glitch": {kind: self.cfg.cc_glitch_base + i for i, kind in enumerate(GLITCH_KINDS)},
                 },
                 "messages": self.counters["midi_messages"],
                 "cc_accepted": self.counters["midi_cc_in"],
@@ -352,13 +372,41 @@ class EvolverService:
         return run_checks(service=self)
 
     # ------------------------------------------------------------------ ticker
+    def _wait_until(self, target: float) -> bool:
+        """Sleep until *target* (monotonic seconds); False if stopped.
+
+        macOS rounds a plain Event.wait(16.7 ms) up to ~20 ms (50 Hz). So sleep in
+        slices while far from the target and busy-wait the last ~0.7 ms: the tick
+        lands within ~0.1 ms of the 60 Hz grid, which keeps the CC stream fine-grained.
+        """
+        while True:
+            if self._stop.is_set():
+                return False
+            remaining = target - time.monotonic()
+            if remaining <= 0:
+                return True
+            if remaining > 0.003:
+                self._stop.wait(remaining - 0.002)
+            elif remaining > 0.0007:
+                self._stop.wait(0.0006)
+            else:
+                while time.monotonic() < target:
+                    pass
+                return True
+
     def _tick_loop(self) -> None:
         period = 1.0 / max(1.0, float(self.cfg.tick_hz))
         last = time.monotonic()
-        while not self._stop.wait(period):
+        next_t = last + period
+        while not self._stop.is_set():
+            if not self._wait_until(next_t):
+                break
             now = time.monotonic()
             dt = now - last
             last = now
+            next_t += period
+            if next_t < now:                # fell behind (suspend / stall): resync, keep dt honest
+                next_t = now + period
             self._push_feedback()
             raw = self.state.raw()
             changed = self.core.step(

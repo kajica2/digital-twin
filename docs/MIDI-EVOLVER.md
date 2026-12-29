@@ -7,7 +7,7 @@ page), **OSC** (the TouchOSC pad) and **MIDI CC** (any controller on the cable).
 
 - Code: [`lib/midi-evolver/`](../lib/midi-evolver/README.md)
 - Page: [`pages/midi-evolver.html`](../pages/midi-evolver.html)
-- TouchOSC template: `lib/midi-evolver/touchosc/synesthesia_evolver.tosc` (8 buttons + 5 faders)
+- TouchOSC template: `lib/midi-evolver/touchosc/synesthesia_evolver.tosc` (16 buttons + 5 faders: moods, actions, glitch row)
 - E2E: [`e2e/midi-evolver.spec.mjs`](../e2e/midi-evolver.spec.mjs)
 
 ## Controls
@@ -34,6 +34,45 @@ Actions: `/evolver/reseed` (CC 84) new random personalities, `/evolver/center` (
 park everything at 64 for a beat then resume, `/evolver/randomize` (CC 86) random point in
 parameter space, `/evolver/reset` back to defaults. Momentary buttons send 1 on press and
 0 on release — the release is ignored.
+
+### Glitch / snap row — 8 momentary buttons (always eased, never jump-cut)
+
+Each glitch is a short envelope (smoothstep attack → hold → smoothstep release) that
+blends the targets toward a pose/transform, is snappier than `glide` allows (output τ
+0.07 s while active) and is still clamped by the slew limiter. OSC `/evolver/glitch/<kind>`
+(or `/evolver/glitch <kind>`), MIDI CC 90–97 on channel 16, HTTP `{"action":"glitch","value":"snap"}`.
+
+| CC | kind | duration | what it does |
+|---|---|---|---|
+| 90 | `snap` | 0.40 s | every target jumps to a new random pose (0..1), holds a beat, eases back into the motion |
+| 91 | `jump` | 0.40 s | offsets every target by a random ±0.4, eases back |
+| 92 | `stutter` | 0.55 s | freezes all values where they are for ~0.35 s, then resumes |
+| 93 | `chop` | 0.90 s | soft 7 Hz gate (tanh-shaped) chopping the motion to the centre (64) |
+| 94 | `flicker` | 0.55 s | eased 11 Hz tremolo value ⇄ inverse (1 − v) around centre |
+| 95 | `invert` | 0.70 s | mirrors everything around 64 for a beat, then back |
+| 96 | `shuffle` | 0.40 s | swaps the current values across the targets (never the identity) |
+| 97 | `crush` | 0.90 s | quantises the goal to 5 coarse levels, then releases back to smooth |
+
+### Smoothness guarantees (always on)
+
+1. **Smoothed followers** — every slider/CC/OSC value goes through a first-order follower
+   (τ = 0.35 s): a jump in a control bends the motion, it doesn't snap it.
+2. **Band-limited signal** — the generator is sines (shared wave + 3 harmonics) + OU drift
+   noise, all continuous.
+3. **Glide output filter** — exponential smoothing per target, τ 0.03→1.43 s (`glide`).
+4. **Slew limiter** — hard cap: ≤ 480 CC units/s **and** ≤ 8 CC units per emitted message.
+   A late/slow tick can never become a coarse jump (it just takes a few more ticks to
+   catch up). Full-range travel takes ≥ 0.27 s.
+5. **Eased glitches** — every glitch/snap/centre envelope uses smoothstep attack/release
+   and goes through the same glide + slew stages.
+6. **Bypass** — freezes the state; releasing resumes from the same value (no jump).
+
+Measured on the live IAC loopback (60 Hz ticks, all 8 glitches fired back to back):
+2,686 CC messages in 7.4 s, **max step 8 CC units, zero steps above 8**.
+
+The ticker is driven on a monotonic 60 Hz grid (sleep slices + last ~0.7 ms busy-wait);
+the launchd plist sets `ProcessType Interactive` — without it macOS coalesces a launchd
+agent's timers to ~12.6 ticks/s (measured: 12.6/s → 59.7/s after).
 
 Feedback: the evolver pushes `/evolver/complexity|speed|depth|chaos|glide <float>` and
 `/evolver/bypass <int>` whenever a value changes from any source, so TouchOSC faders and
@@ -98,13 +137,14 @@ The runtime venv and the launcher live in `~/.kai/` (`~/.kai/midi-evolver/venv`,
 The launchd agent `com.kai.midi-evolver` (KeepAlive) runs the wrapper: it starts
 `jackd -n kai-midi -X coremidi -d dummy -r 48000 -p 256` if needed and then the evolver.
 
-## Pre-flight (14 checks)
+## Pre-flight (15 checks)
 
 mididings importable with jack · jackd process · JACK server reachable · JACK CoreMIDI
 port for IAC Bus 1 matches the out pattern · CoreMIDI has IAC Bus 1 · Synesthesia running
 (warn) · Synesthesia maps CCs for IAC (warn) · HTTP API answers · mididings engine active ·
 evolver ticking · HTTP param round-trip · OSC round-trip · MIDI CC round-trip
-(ch 16 CC 70/72 via CoreMIDI) · IAC loopback sniff sees CC traffic for 1 s.
+(ch 16 CC 70/72 via CoreMIDI) · glitch action accepted (`snap`) · IAC loopback sniff sees CC
+traffic for 1 s. Pre-flight restores the controls it touches (including the preset).
 
 The same checks run from the twin page (GET `/api/preflight`).
 
@@ -112,9 +152,11 @@ The same checks run from the twin page (GET `/api/preflight`).
 
 `lib/midi-evolver/tools/make-touchosc-template.py` generates
 `touchosc/synesthesia_evolver.tosc` (TouchOSC `lexml` v6 XML, zlib-compressed): a
-1024×768 landscape pad — 4 preset buttons (Calm / Flow / Restless / Storm), Bypass (toggle
-button), Reseed / Recenter / Randomize, and 5 vertical faders (complexity, speed, depth,
-chaos, glide) with labels and a footer legend. Re-run the generator after editing it.
+1024×860 landscape pad — 4 preset buttons (Calm / Flow / Restless / Storm), Bypass (toggle
+button), Reseed / Recenter / Randomize, an 8-button **glitch row** (Snap, Jump, Stutter, Chop,
+Flicker, Invert, Shuffle, Crush) and 5 vertical faders (complexity, speed, depth, chaos,
+glide) with labels and a footer legend. 47 controls / 21 OSC messages. Re-run the generator
+after editing it.
 
 Setup on the pad: Connections → OSC → Connection 1 enabled, host = this Mac
 (`192.168.1.37`), Send Port `9000`, Receive Port `9001`. On the Mac the feedback targets
@@ -125,13 +167,13 @@ feedback moves the faders.
 ## The page
 
 `pages/midi-evolver.html` (linked from the dashboard tools grid) — sliders with live
-readouts, mood presets, bypass/reseed/recenter/randomize, live CC values, stats, a
-pre-flight runner. API base defaults to `http://127.0.0.1:8765` (editable, `?api=` works,
+readouts, mood presets, bypass/reseed/recenter/randomize, the 8 glitch buttons (with an
+active-glitch pill), live CC values, stats, a pre-flight runner. API base defaults to `http://127.0.0.1:8765` (editable, `?api=` works,
 stored in localStorage). The API sends `Access-Control-Allow-Origin: *`.
 
 ## Tests
 
 ```bash
-npm run test:midi-evolver        # 26 unit tests, stdlib only (mathematics, controls, OSC codec)
-cd e2e && node midi-evolver.spec.mjs   # 22 checks, evolver API stubbed, no service needed
+npm run test:midi-evolver        # 35 unit tests, stdlib only (maths, glitches, controls, OSC codec)
+cd e2e && node midi-evolver.spec.mjs   # 25 checks, evolver API stubbed, no service needed
 ```

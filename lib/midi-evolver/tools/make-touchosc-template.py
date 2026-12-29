@@ -32,7 +32,7 @@ import os
 import uuid
 import zlib
 
-W, H = 1024, 768
+W, H = 1024, 860
 
 # palette (r, g, b, a)
 BG = (0.070, 0.075, 0.095, 1)
@@ -58,6 +58,16 @@ FADER_COLORS = [
     (0.62, 0.48, 0.22, 1),   # glide — gold
 ]
 FADER_BG = (0.14, 0.15, 0.19, 1)
+GLITCH_COLORS = [
+    (0.62, 0.16, 0.42, 1),   # snap — hot pink
+    (0.70, 0.24, 0.16, 1),   # jump — red-orange
+    (0.52, 0.20, 0.55, 1),   # stutter — purple
+    (0.75, 0.38, 0.08, 1),   # chop — orange
+    (0.18, 0.44, 0.62, 1),   # flicker — cyan
+    (0.36, 0.52, 0.14, 1),   # invert — lime
+    (0.60, 0.30, 0.30, 1),   # shuffle — brick
+    (0.42, 0.24, 0.62, 1),   # crush — violet
+]
 
 # (name, osc path, default, colour)
 SLIDERS = [
@@ -80,6 +90,17 @@ BUTTONS_BOTTOM = [
     ("RESEED", "/evolver/reseed", 0, ACTION_COLORS[1], "reseed"),
     ("RECENTER", "/evolver/center", 0, ACTION_COLORS[2], "center"),
     ("RANDOMIZE", "/evolver/randomize", 0, ACTION_COLORS[3], "randomize"),
+]
+# the glitch row — momentary buttons, each fires one eased glitch/snap action
+BUTTONS_GLITCH = [
+    ("SNAP", "/evolver/glitch/snap", 0, GLITCH_COLORS[0], "glitch_snap"),
+    ("JUMP", "/evolver/glitch/jump", 0, GLITCH_COLORS[1], "glitch_jump"),
+    ("STUTTER", "/evolver/glitch/stutter", 0, GLITCH_COLORS[2], "glitch_stutter"),
+    ("CHOP", "/evolver/glitch/chop", 0, GLITCH_COLORS[3], "glitch_chop"),
+    ("FLICKER", "/evolver/glitch/flicker", 0, GLITCH_COLORS[4], "glitch_flicker"),
+    ("INVERT", "/evolver/glitch/invert", 0, GLITCH_COLORS[5], "glitch_invert"),
+    ("SHUFFLE", "/evolver/glitch/shuffle", 0, GLITCH_COLORS[6], "glitch_shuffle"),
+    ("CRUSH", "/evolver/glitch/crush", 0, GLITCH_COLORS[7], "glitch_crush"),
 ]
 
 
@@ -259,45 +280,60 @@ def build_xml() -> str:
     children.append(label("MIDI EVOLVER · Synesthesia", 28, 30, 560, 34, size=22, align_h=0, name="title"))
     children.append(label("OSC → Mac : 9000", 600, 34, 396, 28, size=12, align_h=2, color=TXT_DIM, name="hint"))
 
-    # buttons — 2 rows of 4
+    # moods + actions — 2 rows of 4
     bx = [28, 272, 516, 760]
-    bw, bh = 236, 76
+    bw, bh = 236, 64
     for i, (lab, path, btype, color, name) in enumerate(BUTTONS_TOP):
-        children.append(button(lab, path, btype, color, name, bx[i], 86, bw, bh))
+        children.append(button(lab, path, btype, color, name, bx[i], 82, bw, bh))
     for i, (lab, path, btype, color, name) in enumerate(BUTTONS_BOTTOM):
-        children.append(button(lab, path, btype, color, name, bx[i], 174, bw, bh))
+        children.append(button(lab, path, btype, color, name, bx[i], 156, bw, bh))
     # labels on top of the buttons (added after → drawn above)
     for i, (lab, *_rest) in enumerate(BUTTONS_TOP):
-        children.append(label(lab, bx[i], 86, bw, bh, size=20, align_h=1, name=f"lbl_{_rest[-1]}"))
+        children.append(label(lab, bx[i], 82, bw, bh, size=20, align_h=1, name=f"lbl_{_rest[-1]}"))
     for i, (lab, *_rest) in enumerate(BUTTONS_BOTTOM):
-        children.append(label(lab, bx[i], 174, bw, bh, size=20, align_h=1, name=f"lbl_{_rest[-1]}"))
+        children.append(label(lab, bx[i], 156, bw, bh, size=20, align_h=1, name=f"lbl_{_rest[-1]}"))
+
+    # glitch row — 8 buttons that fire glitches / snaps (eased, slew-limited)
+    gap = 8
+    gw = (W - 2 * 28 - gap * (len(BUTTONS_GLITCH) - 1)) / len(BUTTONS_GLITCH)
+    gy, gh = 232, 58
+    for i, (lab, path, btype, color, name) in enumerate(BUTTONS_GLITCH):
+        gx = 28 + i * (gw + gap)
+        children.append(button(lab, path, btype, color, name, gx, gy, gw, gh))
+    for i, (lab, *_rest) in enumerate(BUTTONS_GLITCH):
+        gx = 28 + i * (gw + gap)
+        children.append(label(lab, gx, gy, gw, gh, size=13, align_h=1, name=f"lbl_{_rest[-1]}"))
 
     # sliders — 5 vertical faders
     margin = 28
     col_w = (W - 2 * margin) / len(SLIDERS)
-    fw, fy, fh = 104, 320, 342
+    fw, fy, fh = 104, 380, 396
     for i, (name, path, default, color) in enumerate(SLIDERS):
         cx = margin + i * col_w
         fx = cx + (col_w - fw) / 2
-        children.append(label(name.upper(), cx, 280, col_w, 26, size=16, align_h=1, name=f"lbl_{name}"))
+        children.append(label(name.upper(), cx, 342, col_w, 26, size=16, align_h=1, name=f"lbl_{name}"))
         children.append(fader(name, path, default, color, fx, fy, fw, fh))
 
     # footer
     children.append(label("feedback ← : 9001  ·  MIDI CC ch 16: 70 complexity · 71 speed · 73 depth · 74 chaos · 75 glide · 72 bypass",
-                          28, 690, 968, 26, size=12, align_h=1, color=TXT_DIM, name="footer"))
-    children.append(label("presets 80–83 · reseed 84 · recenter 85 · randomize 86", 28, 716, 968, 26,
-                          size=12, align_h=1, color=TXT_DIM, name="footer2"))
+                          28, 790, 968, 24, size=12, align_h=1, color=TXT_DIM, name="footer"))
+    children.append(label("presets 80–83 · reseed 84 · recenter 85 · randomize 86 · glitch 90–97 (snap, jump, stutter, chop, flicker, invert, shuffle, crush)",
+                          28, 816, 968, 24, size=12, align_h=1, color=TXT_DIM, name="footer2"))
 
     comments = (
         "MIDI EVOLVER — TouchOSC pad for the midi-evolver service (digital-twin/lib/midi-evolver).\n"
         "Setup:\n"
         " 1. TouchOSC → Connections → OSC → Connection 1 enabled, host = this Mac (e.g. 192.168.1.37)\n"
         "    Send Port = 9000 (evolver OSC in), Receive Port = 9001 (evolver feedback).\n"
-        " 2. On the Mac: midi-evolver serve --feedback <iPad IP>:9001\n"
+        " 2. On the Mac the launchd agent com.kai.midi-evolver runs the evolver; feedback targets in\n"
+        "    ~/.kai/run/midi-evolver.env (FEEDBACK=\"127.0.0.1:9001 192.168.1.42:9001\").\n"
         " 3. Sliders send /evolver/complexity|speed|depth|chaos|glide (float 0..1).\n"
         "    Presets send /evolver/preset/1..4 · bypass toggle sends /evolver/bypass 0|1\n"
         "    actions send /evolver/reseed | /evolver/center | /evolver/randomize\n"
+        "    glitch row sends /evolver/glitch/snap|jump|stutter|chop|flicker|invert|shuffle|crush\n"
         " 4. Feedback pushes /evolver/complexity … (floats) and /evolver/bypass (int) back to the pad.\n"
+        " 5. Motion is always smooth: every control is a smoothed follower, every glitch has an eased\n"
+        "    envelope and the output is slew-limited to 480 CC units/s (8 per 60 Hz tick).\n"
         "Generated by lib/midi-evolver/tools/make-touchosc-template.py — edit that, not this file."
     )
     root = group("".join(children), "synesthesia_evolver", comments)

@@ -42,6 +42,18 @@ from typing import Iterable, List, Optional, Sequence, Tuple
 
 TWO_PI = 2.0 * math.pi
 
+# Glitch / snap actions — momentarily break the smooth evolution, always with
+# eased attack + release and under the slew limiter (nothing ever jump-cuts):
+#   snap     jump every target to a new random pose, hold a beat, ease back
+#   jump     offset every target by a random ±0.4, ease back
+#   stutter  freeze all values where they are for a moment, then resume
+#   chop     soft 7 Hz gate: the motion is chopped to the centre and released
+#   flicker  11 Hz eased tremolo between the value and its inverse (1 - v)
+#   invert   mirror everything around 64 for a beat, then back
+#   shuffle  swap the values across the targets (eased), then continue
+#   crush    quantise to 5 coarse levels for a beat, then release to smooth
+GLITCH_KINDS = ("snap", "jump", "stutter", "chop", "flicker", "invert", "shuffle", "crush")
+
 
 def clamp(x: float, lo: float, hi: float) -> float:
     return lo if x < lo else hi if x > hi else x
@@ -89,6 +101,21 @@ class EvolutionCore:
     MAX_DT = 0.25            # clamp for pathological dt (sleep / suspend)
     CENTER_HOLD = 0.9        # s — how long a "centre" action parks at 0.5
     CENTER_TAU = 0.12        # s — how fast the park blend moves
+    SLEW_MAX_CC_PER_S = 480.0  # hard slew limit: ≤ 480 CC units/s (8 per 60 Hz tick) — always
+    SLEW_MAX_STEP_CC = 8.0     # …and never more than 8 CC units in a single emitted message
+    GLITCH_FAST_TAU = 0.07   # s — output smoothing while a glitch is active (snappier than glide)
+
+    # glitch envelope: (duration s, attack s, release-start s) — all eased by smoothstep
+    GLITCH_ENV = {
+        "snap": (0.40, 0.04, 0.15),
+        "jump": (0.40, 0.04, 0.15),
+        "shuffle": (0.40, 0.04, 0.15),
+        "invert": (0.70, 0.05, 0.35),
+        "stutter": (0.55, 0.03, 0.35),
+        "chop": (0.90, 0.03, 0.75),
+        "flicker": (0.55, 0.03, 0.40),
+        "crush": (0.90, 0.04, 0.65),
+    }
 
     def __init__(
         self,
@@ -116,6 +143,8 @@ class EvolutionCore:
         self._center_at: Optional[float] = None   # monotonic time of a centre action
         self._center_blend = 0.0                 # 0 = evolve, 1 = parked at 0.5
         self._center_is_finished = True
+        self._glitch: Optional[dict] = None      # {"kind", "t", "pose"} while a glitch runs
+        self.glitches_fired = 0
 
     # ------------------------------------------------------------------ build
     def _build_targets(self, pairs: Iterable[Tuple[int, int]]) -> List[TargetProfile]:
@@ -192,6 +221,75 @@ class EvolutionCore:
         self._center_at = 0.0
         self._center_is_finished = False
 
+    # ------------------------------------------------------------------ glitch
+    def glitch(self, kind: str) -> str:
+        """Fire a glitch/snap action (one of GLITCH_KINDS). A new one replaces the old."""
+        kind = str(kind).lower()
+        if kind not in GLITCH_KINDS:
+            raise ValueError(f"unknown glitch '{kind}' (valid: {', '.join(GLITCH_KINDS)})")
+        self._glitch = {"kind": kind, "t": 0.0, "pose": None}
+        self.glitches_fired += 1
+        return kind
+
+    def glitch_state(self) -> Optional[dict]:
+        g = self._glitch
+        if g is None:
+            return None
+        dur = self.GLITCH_ENV[g["kind"]][0]
+        return {"kind": g["kind"], "t": round(g["t"], 3), "duration": dur,
+                "progress": round(clamp(g["t"] / dur, 0.0, 1.0), 3)}
+
+    @staticmethod
+    def _glitch_env(kind: str, t: float) -> float:
+        """Eased envelope of a glitch: smoothstep attack, hold, smoothstep release."""
+        dur, attack, release_start = EvolutionCore.GLITCH_ENV[kind]
+        up = smoothstep(t / attack) if attack > 0 else 1.0
+        down = 1.0 - smoothstep((t - release_start) / max(1e-6, dur - release_start))
+        return up * down
+
+    def _glitch_pose(self, kind: str) -> Optional[List[float]]:
+        """Snapshot / random pose the glitch moves the targets towards (None: no pose)."""
+        cur = [t.value for t in self.targets]
+        rng = self._rng
+        n = len(cur)
+        if kind == "snap":
+            return [rng.random() for _ in range(n)]
+        if kind == "jump":
+            return [clamp(v + rng.uniform(-0.4, 0.4), 0.02, 0.98) for v in cur]
+        if kind == "invert":
+            return [1.0 - v for v in cur]
+        if kind == "stutter":
+            return list(cur)
+        if kind == "shuffle":
+            if n < 2:
+                return list(cur)
+            perm = list(range(n))
+            rng.shuffle(perm)
+            if perm == list(range(n)):        # never the identity: rotate by one
+                perm = perm[1:] + perm[:1]
+            return [cur[p] for p in perm]
+        return None                            # chop / flicker / crush work on the live goal
+
+    @staticmethod
+    def _glitch_goal(kind: str, goal: float, w: float, pose: Optional[float], t: float) -> float:
+        """Apply the glitch to a target's goal. Always a blend — nothing is ever replaced outright."""
+        if w <= 0.0:
+            return goal
+        if kind in ("snap", "jump", "invert", "stutter", "shuffle"):
+            if pose is None:
+                return goal
+            return goal + (pose - goal) * w
+        if kind == "chop":
+            gate = 0.5 + 0.5 * math.tanh(8.0 * math.sin(TWO_PI * 7.0 * t))
+            return goal + (0.5 - goal) * (w * gate)
+        if kind == "flicker":
+            m = 0.5 - 0.5 * math.cos(TWO_PI * 11.0 * t)      # eased 11 Hz tremolo
+            return goal + ((1.0 - goal) - goal) * (w * m * 0.85)
+        if kind == "crush":
+            q = round(goal * 4.0) / 4.0                     # 5 coarse levels
+            return goal + (q - goal) * w
+        return goal
+
     # ------------------------------------------------------------------ step
     def step(
         self,
@@ -236,6 +334,16 @@ class EvolutionCore:
         self._center_blend += (c_goal - self._center_blend) * a_center
         park = 1.0 - self._center_blend
 
+        # active glitch: advance its clock, freeze the pose on first use, expire when done
+        g = self._glitch
+        if g is not None:
+            g["t"] += dt
+            if g["pose"] is None:
+                g["pose"] = self._glitch_pose(g["kind"])
+            if g["t"] >= self.GLITCH_ENV[g["kind"]][0]:
+                self._glitch = None
+                g = None
+
         rate = self.rate_hz
         self.theta += rate * dt
         self.ticks += 1
@@ -244,11 +352,18 @@ class EvolutionCore:
         k = self.chaos
         ramp = self._ramp_fraction
         amp = self.amplitude
-        a_out = 1.0 - math.exp(-dt / self.output_tau())
+        # a glitch is snappier than the glide allows, but never faster than the slew limit
+        tau_out = self.output_tau()
+        if g is not None:
+            tau_out = min(tau_out, self.GLITCH_FAST_TAU)
+        a_out = 1.0 - math.exp(-dt / tau_out)
+        # hard slew limit (value units per tick): rate-limited AND capped per emitted step,
+        # so a late tick can never turn into a coarse jump — it just takes a few more ticks
+        max_step = min(self.SLEW_MAX_CC_PER_S / 127.0 * dt, self.SLEW_MAX_STEP_CC / 127.0)
         common = math.sin(TWO_PI * self.theta)
 
         out: List[Tuple[int, int, int]] = []
-        for t in self.targets:
+        for idx, t in enumerate(self.targets):
             # three-harmonic voice, and its fundamental only (complexity blend)
             s1 = math.sin(TWO_PI * t.k1 * self.theta + t.p1)
             full = (
@@ -272,8 +387,20 @@ class EvolutionCore:
             w = self.activation(t)
             goal = 0.5 + w * amp * sig
 
-            t.value += (goal - t.value) * a_out
-            t.value = clamp(t.value, 0.0, 1.0)
+            # glitch / snap modifier (eased blend toward a pose, centre, inverse or quantised goal)
+            if g is not None:
+                kind = g["kind"]
+                env = self._glitch_env(kind, g["t"])
+                pose_i = g["pose"][idx] if g["pose"] is not None and idx < len(g["pose"]) else None
+                goal = self._glitch_goal(kind, goal, env, pose_i, g["t"])
+
+            # exponential smoothing (glide) followed by the slew limiter: always smooth
+            delta = (goal - t.value) * a_out
+            if delta > max_step:
+                delta = max_step
+            elif delta < -max_step:
+                delta = -max_step
+            t.value = clamp(t.value + delta, 0.0, 1.0)
 
             val = int(round(t.value * 127.0))
             if val != t.last_sent:
@@ -303,6 +430,8 @@ class EvolutionCore:
             "active_fraction": round(self.active_fraction, 4),
             "amplitude": round(self.amplitude, 4),
             "output_tau_s": round(self.output_tau(), 4),
+            "glitch": self.glitch_state(),
+            "glitches_fired": self.glitches_fired,
             "targets": [{"ch": t.channel, "cc": t.cc, "value": int(round(t.value * 127.0)),
                          "weight": round(self.activation(t), 3), "rank": round(t.rank, 3)}
                         for t in self.targets],

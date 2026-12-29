@@ -140,7 +140,7 @@ def cmd_send(args: argparse.Namespace) -> int:
     base = args.base_url.rstrip("/")
     name = args.name.lower()
     value = args.value
-    actions = {"preset", "reseed", "center", "randomize", "reset"}
+    actions = {"preset", "reseed", "center", "randomize", "reset", "glitch"}
     if name in DEFAULTS:
         body = {name: (value.lower() in ("1", "on", "true", "yes")) if name == "bypass" and value is not None and value.lower() in ("on", "off", "true", "false", "yes", "no") else value}
         try:
@@ -158,7 +158,7 @@ def cmd_send(args: argparse.Namespace) -> int:
             return 1
         print(json.dumps(r.get("changed", r), indent=2))
         return 0
-    print(f"unknown name '{args.name}' (params: {sorted(DEFAULTS)}; actions: {sorted(actions)})")
+    print(f"unknown name '{args.name}' (params: {sorted(DEFAULTS)}; actions: {sorted(actions)}; e.g. send glitch snap)")
     return 2
 
 

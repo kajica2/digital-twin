@@ -57,6 +57,10 @@ ACTION_ADDRESSES = {
     "/evolver/reset": ("reset", None),
     "/reset": ("reset", None),
 }
+# glitch / snap buttons: /evolver/glitch/<kind>  (and /evolver/glitch <kind> as a string arg)
+ACTION_ADDRESSES["/evolver/glitch"] = ("glitch", None)
+for _kind in ("snap", "jump", "stutter", "chop", "flicker", "invert", "shuffle", "crush"):
+    ACTION_ADDRESSES["/evolver/glitch/" + _kind] = ("glitch", _kind)
 
 
 def _pad4(n: int) -> int:

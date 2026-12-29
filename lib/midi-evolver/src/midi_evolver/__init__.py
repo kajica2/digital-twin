@@ -62,6 +62,12 @@ DEFAULT_CC_PRESET_4 = 83
 DEFAULT_CC_RESEED = 84
 DEFAULT_CC_CENTER = 85
 DEFAULT_CC_RANDOMIZE = 86
+# Glitch / snap buttons — CC = DEFAULT_CC_GLITCH_BASE + index in GLITCH_KINDS:
+# 90 snap, 91 jump, 92 stutter, 93 chop, 94 flicker, 95 invert, 96 shuffle, 97 crush
+DEFAULT_CC_GLITCH_BASE = 90
+
+from .core import GLITCH_KINDS  # noqa: E402  (tuple of the 8 glitch kinds, in CC order)
+
 
 DEFAULT_HTTP_PORT = 8765
 DEFAULT_OSC_PORT = 9000

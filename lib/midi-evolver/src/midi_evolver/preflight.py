@@ -17,6 +17,7 @@ not fail the run (e.g. Synesthesia not open), everything else does.
    11. param_http         POST complexity/speed round-trips through the API
    12. param_osc          OSC /evolver/speed round-trips
    13. param_midi         MIDI CC (ch 16) complexity + bypass round-trip via CoreMIDI
+   13b. param_glitch      glitch action (snap) is accepted and recorded
    14. output_loopback    CoreMIDI listener on IAC Bus 1 actually sees CC traffic
 """
 
@@ -393,6 +394,19 @@ def run_checks(
                            {"complexity": saved["complexity"], "bypass": saved["bypass"]})
             except Exception:
                 pass
+
+    # 13b. glitch action round-trip ------------------------------------------------------
+    try:
+        r = _http_json(base_url + "/api/params", "POST", {"action": "glitch", "value": "snap"})
+        time.sleep(0.15)
+        s6 = _http_json(base_url + "/api/state")
+        last = s6.get("last_input") or {}
+        okg = bool(r.get("ok")) and (last.get("action") == "glitch:snap" or (r.get("result") or {}).get("glitch") == "snap")
+        checks.append(_check("param_glitch", "glitch button (snap) accepted", okg,
+                             f"last action={last.get('action')} · glitches_fired={s6.get('glitches_fired')}",
+                             "is the service running the current midi-evolver? see ~/.kai/run/midi-evolver.log"))
+    except Exception as exc:
+        checks.append(_check("param_glitch", "glitch button (snap) accepted", False, str(exc)))
 
     # 14. IAC loopback sniff -----------------------------------------------------------
     if do_loopback:

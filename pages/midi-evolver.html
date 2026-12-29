@@ -82,6 +82,12 @@
         .moods button.act { padding: 14px 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
         .moods button.act[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
         .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+        .glitches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 10px; }
+        .glitches button.act { padding: 11px 4px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+            color: var(--accent-text); background: color-mix(in srgb, var(--warn) 9%, var(--bg-card));
+            border-color: color-mix(in srgb, var(--warn) 40%, var(--border-light)); }
+        .glitches button.act:hover { background: var(--warn); border-color: var(--warn); color: #fff; }
+        .glitch-label { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); margin-top: 18px; }
 
         /* readouts */
         .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
@@ -124,6 +130,7 @@
         @media (max-width: 760px) {
             .desk { grid-template-columns: repeat(2, 1fr); }
             .moods, .actions { grid-template-columns: repeat(2, 1fr); }
+            .glitches { grid-template-columns: repeat(4, 1fr); }
             .stats { grid-template-columns: repeat(2, 1fr); }
         }
     </style>
@@ -140,8 +147,10 @@
         <h1>MIDI Evolver</h1>
         <p class="lede">The AGI that plays Synesthesia. Five sliders tell it <b>how much</b> to move
             (complexity, depth), <b>how</b> (chaos, glide) and <b>how fast</b> (speed) — and a bypass
-            holds it still. Every change is a smooth CC stream on the IAC loopback that Synesthesia's
-            MIDI mappings listen to. The same parameters also arrive over OSC (TouchOSC) and MIDI CC.</p>
+            holds it still. Motion is always smooth: every control is a smoothed follower, every value
+            is glide-filtered and slew-limited, and the eight <b>glitch / snap</b> buttons are eased
+            envelopes (nothing jump-cuts). Every change is a CC stream on the IAC loopback that
+            Synesthesia's MIDI mappings listen to. The same parameters arrive over OSC (TouchOSC) and MIDI CC.</p>
     </div>
 
     <section>
@@ -152,6 +161,7 @@
                 <span class="pill" id="modePill">—</span>
                 <span class="pill" id="presetPill">no preset</span>
                 <span class="pill bypass" id="bypassPill" hidden>BYPASS — holding</span>
+                <span class="pill" id="glitchPill" hidden></span>
                 <input class="api" id="apiBase" type="text" spellcheck="false" aria-label="Evolver API base URL" value="http://127.0.0.1:8765">
                 <button class="act" id="btnReconnect" type="button">reconnect</button>
             </div>
@@ -201,6 +211,18 @@
                 <button class="act" id="btnRandomize" type="button">Randomize</button>
             </div>
 
+            <div class="glitch-label">Glitch / snap — momentary, eased, slew-limited</div>
+            <div class="glitches" id="glitches">
+                <button class="act" type="button" data-glitch="snap" title="jump every target to a new random pose, hold, ease back">Snap</button>
+                <button class="act" type="button" data-glitch="jump" title="offset every target by a random ±0.4">Jump</button>
+                <button class="act" type="button" data-glitch="stutter" title="freeze all values where they are for a moment">Stutter</button>
+                <button class="act" type="button" data-glitch="chop" title="soft 7 Hz gate to the centre">Chop</button>
+                <button class="act" type="button" data-glitch="flicker" title="11 Hz eased tremolo value ⇄ inverse">Flicker</button>
+                <button class="act" type="button" data-glitch="invert" title="mirror everything around 64 for a beat">Invert</button>
+                <button class="act" type="button" data-glitch="shuffle" title="swap the values across the targets">Shuffle</button>
+                <button class="act" type="button" data-glitch="crush" title="quantise to 5 coarse levels for a beat">Crush</button>
+            </div>
+
             <div class="stats">
                 <div class="stat"><div class="k">rate</div><div class="v" id="stRate">—</div></div>
                 <div class="stat"><div class="k">events / tick</div><div class="v" id="stEvents">—</div></div>
@@ -239,6 +261,7 @@
                     <tr><td>Bypass (toggle)</td><td><code>/evolver/bypass</code> 0/1</td><td>CC 72 (≥64)</td><td>0/1</td></tr>
                     <tr><td>Presets Calm / Flow / Restless / Storm</td><td><code>/evolver/preset/1..4</code></td><td>CC 80–83</td><td>press</td></tr>
                     <tr><td>Reseed · Recenter · Randomize</td><td><code>/evolver/reseed</code> · <code>/evolver/center</code> · <code>/evolver/randomize</code></td><td>CC 84 · 85 · 86</td><td>press</td></tr>
+                    <tr><td>Glitch / snap: Snap · Jump · Stutter · Chop · Flicker · Invert · Shuffle · Crush</td><td><code>/evolver/glitch/&lt;kind&gt;</code></td><td>CC 90–97 (in that order)</td><td>press</td></tr>
                 </tbody>
             </table>
         </div>
@@ -314,6 +337,15 @@ lib/midi-evolver/scripts/midi-evolver-service.sh start
         $('presetPill').textContent = state.preset_name ? ('preset: ' + state.preset_name) : 'no preset';
         $('presetPill').className = 'pill' + (state.preset_name ? ' live' : '');
         $('bypassPill').hidden = !state.bypass;
+        var gp = $('glitchPill');
+        if (state.glitch) {
+            gp.hidden = false;
+            gp.textContent = 'glitch: ' + state.glitch.kind + ' ' + Math.round((state.glitch.progress || 0) * 100) + '%';
+            gp.className = 'pill bypass';
+        } else {
+            gp.hidden = true;
+            gp.className = 'pill';
+        }
 
         PARAMS.forEach(function (name) {
             var v = typeof state[name] === 'number' ? state[name] : 0;
@@ -442,6 +474,12 @@ lib/midi-evolver/scripts/midi-evolver-service.sh start
     $('btnReseed').addEventListener('click', function () { doAction('reseed'); });
     $('btnCenter').addEventListener('click', function () { doAction('center'); });
     $('btnRandomize').addEventListener('click', function () { doAction('randomize'); });
+    var glitchButtons = document.querySelectorAll('[data-glitch]');
+    for (var gi = 0; gi < glitchButtons.length; gi++) {
+        (function (btn) {
+            btn.addEventListener('click', function () { doAction('glitch', btn.getAttribute('data-glitch')); });
+        })(glitchButtons[gi]);
+    }
     $('btnReconnect').addEventListener('click', function () { setApi(apiInput.value); });
     apiInput.addEventListener('keydown', function (ev) {
         if (ev.key === 'Enter') { ev.preventDefault(); setApi(apiInput.value); }

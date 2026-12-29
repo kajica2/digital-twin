@@ -78,7 +78,7 @@ async function waitForServer(url, timeoutMs = 10000) {
 const stub = {
     complexity: 0.5, speed: 0.4, depth: 0.45, chaos: 0.3, glide: 0.5,
     bypass: false, preset: null, preset_name: null,
-    events_sent: 1000,
+    events_sent: 1000, glitch: null,
 };
 const posted = [];
 
@@ -87,6 +87,7 @@ function stateJSON() {
         ok: true, service: 'midi-evolver', version: '1.1.0',
         complexity: stub.complexity, speed: stub.speed, depth: stub.depth, chaos: stub.chaos, glide: stub.glide,
         bypass: stub.bypass, preset: stub.preset, preset_name: stub.preset_name,
+        glitch: stub.glitch,
         params: { complexity: stub.complexity, speed: stub.speed, depth: stub.depth, chaos: stub.chaos, glide: stub.glide, bypass: stub.bypass },
         smoothed: { complexity: stub.complexity, speed: stub.speed, depth: stub.depth, chaos: stub.chaos, glide: stub.glide, rate_hz: 0.25, active_fraction: 0.7, amplitude: 0.35, output_tau_s: 0.4, seed: 1 },
         targets: {
@@ -146,6 +147,8 @@ async function handleStub(req) {
             if (p) { Object.assign(stub, p); stub.preset = body.value; stub.preset_name = p.name; }
         } else if (typeof body.bypass === 'boolean') {
             stub.bypass = body.bypass;
+        } else if (body.action === 'glitch') {
+            stub.glitch = { kind: body.value, t: 0.1, duration: 0.4, progress: 0.25 };
         } else if (body.action === 'reseed' || body.action === 'center' || body.action === 'randomize') {
             // action recorded, state unchanged
         } else {
@@ -215,15 +218,18 @@ try {
         const sliders = [...document.querySelectorAll('input[type="range"]')].map((el) => el.id);
         const presets = document.querySelectorAll('[data-preset]').length;
         const actions = ['btnBypass', 'btnReseed', 'btnCenter', 'btnRandomize'].filter((id) => document.getElementById(id)).length;
+        const glitches = [...document.querySelectorAll('[data-glitch]')].map((el) => el.getAttribute('data-glitch'));
         const heads = [...document.querySelectorAll('.slider-label')].map((el) => el.textContent.trim());
-        return { sliders, presets, actions, heads };
+        return { sliders, presets, actions, glitches, heads };
     });
     check('there are exactly 5 sliders', layout.sliders.length === 5, layout.sliders.join(','));
     check('sliders are complexity, speed, depth, chaos, glide',
         ['in-complexity', 'in-speed', 'in-depth', 'in-chaos', 'in-glide'].every((id) => layout.sliders.includes(id)) &&
         layout.heads.join(',') === 'complexity,speed,depth,chaos,glide', layout.heads.join(','));
-    check('there are exactly 8 buttons (4 presets + 4 actions)', layout.presets === 4 && layout.actions === 4,
+    check('there are 8 presets+actions buttons (4 + 4)', layout.presets === 4 && layout.actions === 4,
         `${layout.presets} presets + ${layout.actions} actions`);
+    check('the glitch row has 8 buttons: snap jump stutter chop flicker invert shuffle crush',
+        layout.glitches.join(',') === 'snap,jump,stutter,chop,flicker,invert,shuffle,crush', layout.glitches.join(','));
 
     // ---- 3. state poll renders online -----------------------------------------
     await sleep(1100);
@@ -282,6 +288,19 @@ try {
         pill: !document.getElementById('bypassPill').hidden,
     }));
     check('Bypass shows aria-pressed=true and the holding pill', bypassUi.pressed === 'true' && bypassUi.pill, JSON.stringify(bypassUi));
+
+    // ---- 6b. glitch row ---------------------------------------------------------
+    posted.length = 0;
+    await page.click('[data-glitch="snap"]');
+    await sleep(350);
+    const glitchPost = posted.find((p) => p.action === 'glitch');
+    check('the SNAP button POSTs {action:"glitch", value:"snap"}', !!glitchPost && glitchPost.value === 'snap',
+        JSON.stringify(glitchPost || null));
+    const glitchUi = await page.evaluate(() => ({
+        pill: !document.getElementById('glitchPill').hidden,
+        text: document.getElementById('glitchPill').textContent,
+    }));
+    check('the active glitch shows in the pill (glitch: snap)', glitchUi.pill && /glitch: snap/.test(glitchUi.text), glitchUi.text);
 
     // ---- 7. pre-flight -------------------------------------------------------------
     await page.click('#btnPreflight');
