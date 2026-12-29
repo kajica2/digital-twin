@@ -87,6 +87,14 @@ jobs:
       - name: Install e2e dependencies
         run: cd e2e && npm install
 
+      # The browser tool set (dashboard recorders, BeatCanvas, …) encodes with
+      # the VENDORED ffmpeg.wasm under vendor/ffmpeg. That tree is gitignored
+      # by design (bin/install-vendor.mjs pins it), so a fresh CI checkout has
+      # only the manifest — the recorder then never finishes its MP3 encode
+      # and the spec times out waiting for the status. Install it here.
+      - name: Install the vendored ffmpeg.wasm (browser recorder specs need it)
+        run: node bin/install-vendor.mjs
+
       # The media-set spec renders real video through the render server,
       # which shells out to SYSTEM ffmpeg. The ubuntu runner image does
       # not carry it, and without it the spec's Part B (the whole server
