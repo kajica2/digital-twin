@@ -1,0 +1,58 @@
+name: unit-test
+
+# The unit suite on every push and PR — `npm run test:unit`, the 123
+# suites of `test:all` that run on a Linux CI box.
+#
+# WHY THIS EXISTS
+#
+#     The only test workflow was pages-test.yml, whose e2e job waits for
+#     a Vercel deployment. Since the Vercel account was blocked (402,
+#     sprint 0.107) that job fails at the wait step on every push, before
+#     a single test runs — and the 130 unit suites were never in CI at
+#     all. This workflow is the coverage that does not depend on a deploy.
+#
+# WHAT RUNS
+#
+#     npm run test:unit — test:all minus the machine-bound suites. The
+#     seven exemptions and their reasons live in lib/test-chain.test.js
+#     (NON_PORTABLE), and that suite fails if the two lists drift apart:
+#     a new suite can never silently join test:all with no CI coverage.
+#
+#     No `npm install` step: the unit suites use Node's standard library
+#     only (puppeteer is for the e2e specs, not these).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit suite (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout (full history — test:secrets and test:agents-md-budget read it)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # ffmpeg: the reel / mp4 suites build a real source with it.
+      # numpy + Pillow: the python suites import them.
+      - name: System deps for the python + ffmpeg suites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-numpy python3-pil
+
+      - name: Run the portable unit suite
+        run: npm run test:unit
