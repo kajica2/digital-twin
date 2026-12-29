@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Design tokens live in the skin, not in this page. See DESIGN.md. -->
+    <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
+    <script src="../lib/skin.js"></script>
+    <script src="../lib/theme.js" data-theme-key="me-theme"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIDI Evolver — the AGI that plays Synesthesia</title>
+    <meta name="description" content="Drive the MIDI Evolver: five sliders (complexity, speed, depth, chaos, glide) and a bypass for the generative CC engine that plays Synesthesia. Same controls over OSC or MIDI CC.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8E%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg-primary); color: var(--text-primary);
+            font-family: 'Inter', system-ui, sans-serif; line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+        }
+        .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+        header { padding: 30px 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .back { font-family: var(--mono); font-size: 12px; color: var(--text-secondary); text-decoration: none; }
+        .back:hover { color: var(--accent-text); }
+        .hero { padding: 26px 0 26px; border-bottom: 1px solid var(--border-light); }
+        .kicker { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
+        h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; letter-spacing: -0.02em; margin: 10px 0 12px; font-weight: 700; }
+        .lede { font-size: 17px; color: var(--text-secondary); max-width: 66ch; }
+        h2 { font-size: 20px; letter-spacing: -0.01em; margin: 34px 0 12px; font-weight: 650; }
+        p { color: var(--text-secondary); max-width: 72ch; }
+        .card {
+            background: var(--bg-card); border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-md);
+        }
+        .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+        .pill { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 999px;
+                border: 1px solid var(--border-light); color: var(--text-secondary); white-space: nowrap; }
+        .pill.live { border-color: var(--accent); color: var(--accent-text); }
+        .pill.off { border-color: var(--error); color: var(--error); }
+        .pill.bypass { border-color: var(--warn); color: var(--warn); }
+        input[type="text"].api {
+            font-family: var(--mono); font-size: 12px; padding: 7px 10px; min-width: 230px;
+            background: var(--bg-secondary); color: var(--text-primary);
+            border: 1px solid var(--border-light); border-radius: var(--radius-md);
+        }
+        button.act {
+            font-family: var(--mono); font-size: 12px; padding: 8px 14px; cursor: pointer;
+            background: var(--bg-card); color: var(--text-primary);
+            border: 1px solid var(--border-medium); border-radius: var(--radius-md);
+        }
+        button.act:hover { border-color: var(--accent); color: var(--accent-text); }
+        button.act:disabled { opacity: .45; cursor: not-allowed; }
+        button.act.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+        button.act.primary:hover { filter: brightness(1.07); color: #fff; }
+        button.act[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: #fff; }
+
+        /* sliders */
+        .desk { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 6px; }
+        .slider { display: flex; flex-direction: column; gap: 8px; }
+        .slider-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .slider-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); }
+        .slider-val { font-family: var(--mono); font-size: 13px; color: var(--accent-text); }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 4px;
+            background: var(--border-medium); outline: none; cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+            background: var(--accent); border: 2px solid var(--bg-card); box-shadow: var(--shadow-md); cursor: grab;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
+            border: 2px solid var(--bg-card); cursor: grab;
+        }
+        input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+        .slider-hint { font-family: var(--mono); font-size: 10.5px; color: var(--text-tertiary); letter-spacing: .02em; }
+
+        /* moods + actions */
+        .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 6px; }
+        .moods button.act { padding: 14px 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+        .moods button.act[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+
+        /* readouts */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+        .stat { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 12px; }
+        .stat .k { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+        .stat .v { font-family: var(--mono); font-size: 15px; color: var(--text-primary); margin-top: 2px; }
+        .ccgrid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+        .cc { font-family: var(--mono); font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border-light);
+              border-radius: 6px; padding: 4px 6px; min-width: 62px; display: flex; flex-direction: column; gap: 3px; }
+        .cc i { display: block; height: 3px; border-radius: 2px; background: var(--accent); transform-origin: left center; }
+        .cc b { font-weight: 500; color: var(--text-tertiary); }
+
+        /* preflight */
+        .preflight-list { list-style: none; margin-top: 12px; display: grid; gap: 6px; }
+        .preflight-list li { font-family: var(--mono); font-size: 12px; display: flex; gap: 10px; align-items: baseline; color: var(--text-secondary); }
+        .preflight-list .mark { flex: 0 0 44px; font-weight: 600; }
+        .preflight-list .mark.pass { color: var(--success); }
+        .preflight-list .mark.warn { color: var(--warn); }
+        .preflight-list .mark.fail { color: var(--error); }
+        .preflight-list .detail { color: var(--text-tertiary); }
+        .preflight-list .fix { color: var(--warn); }
+
+        .tip { font-family: var(--mono); font-size: 11.5px; color: var(--text-tertiary); margin-top: 10px; }
+        pre {
+            background: var(--code-bg); color: var(--code-text); border: 1px solid var(--border-light);
+            border-radius: var(--radius-md); padding: 14px 16px; overflow-x: auto;
+            font-family: var(--mono); font-size: 12px; line-height: 1.7; margin-top: 10px;
+        }
+        .table-wrap { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-light); }
+        th { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 500; }
+        td code, .inline-code { font-family: var(--mono); font-size: 12px; background: var(--code-bg);
+                                padding: 2px 6px; border-radius: 5px; color: var(--code-text); }
+        footer { border-top: 1px solid var(--border-light); margin-top: 48px; padding: 26px 0 56px;
+                 color: var(--text-tertiary); font-size: 13px; }
+        footer a { color: var(--accent-text); text-decoration: none; }
+        .offline-note { display: none; margin-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--warn); }
+        body.offline .offline-note { display: block; }
+        @media (max-width: 760px) {
+            .desk { grid-template-columns: repeat(2, 1fr); }
+            .moods, .actions { grid-template-columns: repeat(2, 1fr); }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <a class="back" href="dashboard.html">← dashboard</a>
+        <a class="back" href="how-to.html">how-to</a>
+    </header>
+
+    <div class="hero">
+        <div class="kicker">tools · generative midi</div>
+        <h1>MIDI Evolver</h1>
+        <p class="lede">The AGI that plays Synesthesia. Five sliders tell it <b>how much</b> to move
+            (complexity, depth), <b>how</b> (chaos, glide) and <b>how fast</b> (speed) — and a bypass
+            holds it still. Every change is a smooth CC stream on the IAC loopback that Synesthesia's
+            MIDI mappings listen to. The same parameters also arrive over OSC (TouchOSC) and MIDI CC.</p>
+    </div>
+
+    <section>
+        <h2>The desk</h2>
+        <div class="card">
+            <div class="bar">
+                <span class="pill" id="connPill">connecting…</span>
+                <span class="pill" id="modePill">—</span>
+                <span class="pill" id="presetPill">no preset</span>
+                <span class="pill bypass" id="bypassPill" hidden>BYPASS — holding</span>
+                <input class="api" id="apiBase" type="text" spellcheck="false" aria-label="Evolver API base URL" value="http://127.0.0.1:8765">
+                <button class="act" id="btnReconnect" type="button">reconnect</button>
+            </div>
+            <div class="offline-note" id="offlineNote">
+                evolver not reachable — start it with  uv run --project lib/midi-evolver midi-evolver serve
+                (needs jackd with -X coremidi) · see lib/midi-evolver/README.md
+            </div>
+
+            <div class="desk" id="desk">
+                <label class="slider">
+                    <span class="slider-top"><span class="slider-label">complexity</span><span class="slider-val" id="val-complexity">0.50</span></span>
+                    <input type="range" id="in-complexity" min="0" max="1000" step="1" value="500" aria-label="Complexity">
+                    <span class="slider-hint">how much is awake</span>
+                </label>
+                <label class="slider">
+                    <span class="slider-top"><span class="slider-label">speed</span><span class="slider-val" id="val-speed">0.40</span></span>
+                    <input type="range" id="in-speed" min="0" max="1000" step="1" value="400" aria-label="Speed">
+                    <span class="slider-hint">how fast it evolves</span>
+                </label>
+                <label class="slider">
+                    <span class="slider-top"><span class="slider-label">depth</span><span class="slider-val" id="val-depth">0.45</span></span>
+                    <input type="range" id="in-depth" min="0" max="1000" step="1" value="450" aria-label="Depth">
+                    <span class="slider-hint">how far it swings</span>
+                </label>
+                <label class="slider">
+                    <span class="slider-top"><span class="slider-label">chaos</span><span class="slider-val" id="val-chaos">0.30</span></span>
+                    <input type="range" id="in-chaos" min="0" max="1000" step="1" value="300" aria-label="Chaos">
+                    <span class="slider-hint">shared wave → independent</span>
+                </label>
+                <label class="slider">
+                    <span class="slider-top"><span class="slider-label">glide</span><span class="slider-val" id="val-glide">0.50</span></span>
+                    <input type="range" id="in-glide" min="0" max="1000" step="1" value="500" aria-label="Glide">
+                    <span class="slider-hint">snappy → soft / laggy</span>
+                </label>
+            </div>
+
+            <div class="moods" id="moods">
+                <button class="act" type="button" data-preset="1" aria-pressed="false">Calm</button>
+                <button class="act" type="button" data-preset="2" aria-pressed="false">Flow</button>
+                <button class="act" type="button" data-preset="3" aria-pressed="false">Restless</button>
+                <button class="act" type="button" data-preset="4" aria-pressed="false">Storm</button>
+            </div>
+            <div class="actions" id="actions">
+                <button class="act" id="btnBypass" type="button" aria-pressed="false">Bypass</button>
+                <button class="act" id="btnReseed" type="button">Reseed</button>
+                <button class="act" id="btnCenter" type="button">Recenter</button>
+                <button class="act" id="btnRandomize" type="button">Randomize</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat"><div class="k">rate</div><div class="v" id="stRate">—</div></div>
+                <div class="stat"><div class="k">events / tick</div><div class="v" id="stEvents">—</div></div>
+                <div class="stat"><div class="k">active targets</div><div class="v" id="stTargets">—</div></div>
+                <div class="stat"><div class="k">inputs (http / osc / midi)</div><div class="v" id="stInputs">—</div></div>
+            </div>
+            <div class="ccgrid" id="ccgrid" aria-label="Live CC values"></div>
+        </div>
+    </section>
+
+    <section>
+        <h2>Pre-flight</h2>
+        <div class="card">
+            <p>Checks the whole chain end to end: mididings → JACK → CoreMIDI → IAC Bus 1, the HTTP/OSC/MIDI
+                parameter round-trips, and that CC traffic is actually seen on the loopback.</p>
+            <div class="bar">
+                <button class="act primary" id="btnPreflight" type="button">Run pre-flight</button>
+                <span class="pill" id="preflightPill">not run</span>
+            </div>
+            <ul class="preflight-list" id="preflightList"></ul>
+            <div class="tip">CLI equivalent: <code class="inline-code">lib/midi-evolver/.venv/bin/python -m midi_evolver preflight</code></div>
+        </div>
+    </section>
+
+    <section>
+        <h2>Three ways to hold it</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Control</th><th>OSC (udp :9000)</th><th>MIDI CC (ch 16)</th><th>Range</th></tr></thead>
+                <tbody>
+                    <tr><td>Complexity</td><td><code>/evolver/complexity</code></td><td>CC 70</td><td>0..1</td></tr>
+                    <tr><td>Speed</td><td><code>/evolver/speed</code></td><td>CC 71</td><td>0..1</td></tr>
+                    <tr><td>Depth</td><td><code>/evolver/depth</code></td><td>CC 73</td><td>0..1</td></tr>
+                    <tr><td>Chaos</td><td><code>/evolver/chaos</code></td><td>CC 74</td><td>0..1</td></tr>
+                    <tr><td>Glide</td><td><code>/evolver/glide</code></td><td>CC 75</td><td>0..1</td></tr>
+                    <tr><td>Bypass (toggle)</td><td><code>/evolver/bypass</code> 0/1</td><td>CC 72 (≥64)</td><td>0/1</td></tr>
+                    <tr><td>Presets Calm / Flow / Restless / Storm</td><td><code>/evolver/preset/1..4</code></td><td>CC 80–83</td><td>press</td></tr>
+                    <tr><td>Reseed · Recenter · Randomize</td><td><code>/evolver/reseed</code> · <code>/evolver/center</code> · <code>/evolver/randomize</code></td><td>CC 84 · 85 · 86</td><td>press</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <pre># start everything (needs jackd -X coremidi; the service script starts it)
+lib/midi-evolver/scripts/midi-evolver-service.sh start
+# TouchOSC template (8 buttons + 5 faders): lib/midi-evolver/touchosc/synesthesia_evolver.tosc
+# OSC feedback to TouchOSC: serve --feedback 192.168.1.42:9001</pre>
+        <p class="tip">This page talks to <code class="inline-code">http://127.0.0.1:8765</code> (change the field above; <code class="inline-code">?api=</code> also works). API:
+            <code class="inline-code">GET /api/state</code>, <code class="inline-code">POST /api/params</code>, <code class="inline-code">GET /api/preflight</code>.</p>
+    </section>
+
+    <footer>
+        <a href="dashboard.html">dashboard</a> · <a href="how-to.html">how-to</a> · <a href="../docs/MIDI-EVOLVER.md">docs/MIDI-EVOLVER.md</a> · <a href="../lib/midi-evolver/README.md">lib/midi-evolver</a>
+    </footer>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    var PARAMS = ['complexity', 'speed', 'depth', 'chaos', 'glide'];
+    var DEFAULT_API = 'http://127.0.0.1:8765';
+    var params = new URLSearchParams(location.search);
+    var api = (params.get('api') || localStorage.getItem('midi-evolver-api') || DEFAULT_API).replace(/\/+$/, '');
+    var lastState = null;
+    var pending = Object.create(null);
+    var sendTimer = null;
+    var pollTimer = null;
+    var lastEvents = null;
+    var lastEventsAt = null;
+    var evRate = 0;
+
+    var $ = function (id) { return document.getElementById(id); };
+    var apiInput = $('apiBase');
+    apiInput.value = api;
+
+    function setApi(next) {
+        api = (next || DEFAULT_API).replace(/\/+$/, '');
+        apiInput.value = api;
+        try { localStorage.setItem('midi-evolver-api', api); } catch (e) {}
+        if (!pollTimer) poll();
+        refresh();
+    }
+
+    function fetchJSON(path, opts, ms) {
+        opts = opts || {};
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, ms || 2500);
+        opts.signal = ctrl.signal;
+        if (opts.body) { opts.headers = { 'Content-Type': 'application/json' }; }
+        return fetch(api + path, opts).then(function (r) {
+            clearTimeout(timer);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }, function (err) { clearTimeout(timer); throw err; });
+    }
+
+    function post(path, body) {
+        return fetchJSON(path, { method: 'POST', body: JSON.stringify(body || {}) });
+    }
+
+    /* ---------- rendering ---------- */
+    function render(state) {
+        if (!state || !state.ok) return;
+        lastState = state;
+        document.body.classList.remove('offline');
+        $('connPill').textContent = 'online · v' + (state.version || '?');
+        $('connPill').className = 'pill live';
+        var mode = state.output && state.output.connected ? 'mididings → IAC' : 'output not connected';
+        if (state.dry_run) mode = 'dry-run (no MIDI out)';
+        $('modePill').textContent = mode;
+        $('modePill').className = 'pill' + (state.output && state.output.connected ? '' : ' off');
+        $('presetPill').textContent = state.preset_name ? ('preset: ' + state.preset_name) : 'no preset';
+        $('presetPill').className = 'pill' + (state.preset_name ? ' live' : '');
+        $('bypassPill').hidden = !state.bypass;
+
+        PARAMS.forEach(function (name) {
+            var v = typeof state[name] === 'number' ? state[name] : 0;
+            if (!(name in pending)) {
+                $('in-' + name).value = Math.round(v * 1000);
+                $('val-' + name).textContent = v.toFixed(2);
+            }
+            // a preset drag/feedback shouldn't dim the slider while the user is holding it
+        });
+
+        var buttons = document.querySelectorAll('[data-preset]');
+        for (var i = 0; i < buttons.length; i++) {
+            var n = parseInt(buttons[i].getAttribute('data-preset'), 10);
+            buttons[i].setAttribute('aria-pressed', state.preset === n ? 'true' : 'false');
+        }
+        $('btnBypass').setAttribute('aria-pressed', state.bypass ? 'true' : 'false');
+        $('btnBypass').textContent = state.bypass ? 'Bypass ON — holding' : 'Bypass';
+
+        // stats
+        var sm = state.smoothed || {};
+        $('stRate').textContent = sm.rate_hz != null ? (Number(sm.rate_hz).toFixed(2) + ' cyc/s') : '—';
+        var now = Date.now();
+        if (lastEvents !== null && lastEventsAt !== null && now > lastEventsAt) {
+            var inst = (state.events_sent - lastEvents) / ((now - lastEventsAt) / 1000);
+            evRate = evRate ? (evRate * 0.6 + inst * 0.4) : inst;
+        }
+        lastEvents = state.events_sent;
+        lastEventsAt = now;
+        $('stEvents').textContent = evRate ? (evRate.toFixed(0) + ' /s') : ('total ' + (state.events_sent || 0));
+        var t = state.targets || {};
+        $('stTargets').textContent = (t.count || 0) + ' CCs' + (sm.active_fraction != null ? ' · ' + Math.round(sm.active_fraction * 100) + '% awake' : '');
+        var src = state.sources || {};
+        $('stInputs').textContent = (src.http || 0) + ' / ' + (src.osc || 0) + ' / ' + (src.midi || 0);
+
+        renderCCValues(t.values || []);
+    }
+
+    function renderCCValues(values) {
+        var grid = $('ccgrid');
+        if (grid.children.length !== values.length) {
+            grid.innerHTML = '';
+            values.forEach(function (row, idx) {
+                var d = document.createElement('div');
+                d.className = 'cc';
+                d.innerHTML = '<b></b><i></i>';
+                grid.appendChild(d);
+            });
+        }
+        values.forEach(function (row, idx) {
+            var ch = row[0], cc = row[1], val = row[2];
+            var d = grid.children[idx];
+            if (!d) return;
+            d.children[0].textContent = 'ch' + (ch + 1) + ' cc' + cc + ' ' + val;
+            d.children[1].style.transform = 'scaleX(' + Math.max(0.02, val / 127) + ')';
+        });
+    }
+
+    function setOffline(reason) {
+        document.body.classList.add('offline');
+        $('connPill').textContent = 'offline';
+        $('connPill').className = 'pill off';
+        $('modePill').textContent = reason || 'no connection';
+        $('modePill').className = 'pill off';
+    }
+
+    /* ---------- polling ---------- */
+    function poll() {
+        fetchJSON('/api/state', {}, 1800).then(render, function (err) {
+            setOffline(err && err.name === 'AbortError' ? 'timeout' : 'unreachable');
+        });
+        pollTimer = setTimeout(poll, 800);
+    }
+
+    function refresh() {
+        fetchJSON('/api/state', {}, 1800).then(render, function () { setOffline('unreachable'); });
+    }
+
+    /* ---------- slider → POST (throttled, trailing) ---------- */
+    function flushPending() {
+        sendTimer = null;
+        var body = {};
+        var any = false;
+        Object.keys(pending).forEach(function (k) { body[k] = pending[k]; any = true; });
+        pending = Object.create(null);
+        if (!any) return;
+        post('/api/params', body).then(function (res) {
+            if (res && res.state) render(res.state);
+        }, function () { setOffline('POST failed'); });
+    }
+
+    PARAMS.forEach(function (name) {
+        var input = $('in-' + name);
+        input.addEventListener('input', function () {
+            var v = parseInt(input.value, 10) / 1000;
+            $('val-' + name).textContent = v.toFixed(2);
+            pending[name] = v;
+            if (!sendTimer) sendTimer = setTimeout(flushPending, 70);
+        });
+        // after release, forget local override so feedback can move it again
+        input.addEventListener('change', function () {
+            setTimeout(function () { delete pending[name]; }, 300);
+        });
+    });
+
+    function doAction(action, value) {
+        $('connPill').textContent = '…';
+        post('/api/params', { action: action, value: value == null ? null : value }).then(function (res) {
+            if (res && res.state) render(res.state);
+        }, function () { setOffline('POST failed'); });
+    }
+
+    var presetButtons = document.querySelectorAll('[data-preset]');
+    for (var i = 0; i < presetButtons.length; i++) {
+        (function (btn) {
+            btn.addEventListener('click', function () {
+                doAction('preset', parseInt(btn.getAttribute('data-preset'), 10));
+            });
+        })(presetButtons[i]);
+    }
+    $('btnBypass').addEventListener('click', function () {
+        var next = !(lastState && lastState.bypass);
+        post('/api/params', { bypass: next }).then(function (res) {
+            if (res && res.state) render(res.state);
+        }, function () { setOffline('POST failed'); });
+    });
+    $('btnReseed').addEventListener('click', function () { doAction('reseed'); });
+    $('btnCenter').addEventListener('click', function () { doAction('center'); });
+    $('btnRandomize').addEventListener('click', function () { doAction('randomize'); });
+    $('btnReconnect').addEventListener('click', function () { setApi(apiInput.value); });
+    apiInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); setApi(apiInput.value); }
+    });
+
+    /* ---------- pre-flight ---------- */
+    $('btnPreflight').addEventListener('click', function () {
+        var list = $('preflightList');
+        var pill = $('preflightPill');
+        pill.textContent = 'running…';
+        pill.className = 'pill';
+        list.innerHTML = '';
+        fetchJSON('/api/preflight', {}, 30000).then(function (res) {
+            pill.textContent = res.ok ? ('OK — ' + res.passed + ' passed, ' + res.warned + ' warnings')
+                                       : ('FAILED — ' + res.failed + ' failed, ' + res.passed + ' passed');
+            pill.className = 'pill ' + (res.ok ? 'live' : 'off');
+            (res.checks || []).forEach(function (c) {
+                var li = document.createElement('li');
+                var mark = c.ok ? 'PASS' : (c.warn ? 'WARN' : 'FAIL');
+                li.innerHTML = '<span class="mark ' + mark.toLowerCase() + '">' + mark + '</span>' +
+                    '<span>' + escapeHtml(c.name) +
+                    (c.detail ? ' <span class="detail">— ' + escapeHtml(c.detail) + '</span>' : '') +
+                    (!c.ok && c.fix ? ' <span class="fix">→ ' + escapeHtml(c.fix) + '</span>' : '') +
+                    '</span>';
+                list.appendChild(li);
+            });
+        }, function (err) {
+            pill.textContent = 'pre-flight failed: ' + (err && err.message ? err.message : 'no answer');
+            pill.className = 'pill off';
+        });
+    });
+
+    function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+    }
+
+    // go
+    poll();
+})();
+</script>
+</body>
+</html>

@@ -299,6 +299,11 @@ jobs:
           # never depends on the external host's uptime.
           cd "$GITHUB_WORKSPACE/e2e" && node beatcanvas.spec.mjs
 
+          # The MIDI Evolver dashboard talks to the local evolver service; the
+          # spec stubs that API (CORS preflight included), so it needs no
+          # jackd / mididings / Synesthesia and runs the same in both modes.
+          cd "$GITHUB_WORKSPACE/e2e" && node midi-evolver.spec.mjs
+
           echo "(watcher specs are filesystem-only and require a live chart-watcher LaunchAgent + mscore, neither of which exists on Linux CI runners. Run locally via npm run test:watcher && npm run test:songs-watcher. The watcher.spec.mjs + songs-watcher.spec.mjs files exist in e2e/ for that purpose.)"
 
       - name: Upload screenshots on failure

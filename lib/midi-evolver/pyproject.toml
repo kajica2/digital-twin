@@ -1,0 +1,18 @@
+[project]
+name = "midi-evolver"
+version = "1.1.0"
+description = "Generative MIDI CC evolver for Synesthesia — smooth CC streams whose complexity and speed follow two sliders, with a bypass toggle. Runs on mididings (JACK → CoreMIDI → IAC), controllable over HTTP, OSC and MIDI CC."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+midi-evolver = "midi_evolver.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/midi_evolver"]
