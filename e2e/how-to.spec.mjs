@@ -33,8 +33,8 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-gpu', '--hide-scrollbars'],
 });
 
-const SECTIONS = ['quickstart', 'twin-os', 'clip', 'refael', 'charts', 'songs', 'testing', 'launchagents', 'troubleshooting'];
-const NAV_LINKS = ['#quickstart', '#twin-os', '#clip', '#refael', '#charts', '#songs', '#testing', '#launchagents', '#troubleshooting'];
+const SECTIONS = ['quickstart', 'twin-os', 'refael', 'charts', 'songs', 'testing', 'launchagents', 'troubleshooting'];
+const NAV_LINKS = ['#quickstart', '#twin-os', '#refael', '#charts', '#songs', '#testing', '#launchagents', '#troubleshooting'];
 
 try {
   // ------------------------------------------------------------------
@@ -65,7 +65,7 @@ try {
 
   // nav + sections
   const navHrefs = await page.evaluate(() => Array.from(document.querySelectorAll('.nav-link')).map(a => a.getAttribute('href')));
-  check('nav has 9 section links', navHrefs.length === 9, 'found ' + navHrefs.length);
+  check('nav has 8 section links', navHrefs.length === 8, 'found ' + navHrefs.length);
   check('nav links match expected set', NAV_LINKS.every(h => navHrefs.includes(h)) && navHrefs.every(h => NAV_LINKS.includes(h)));
 
   // The hero counts the pages the page map lists. That count had already
@@ -137,7 +137,7 @@ try {
     missing.length ? `not on the map: ${missing.join(', ')}` : `${onDisk.length} pages, all mapped`);
 
   const sections = await page.evaluate(() => Array.from(document.querySelectorAll('section[id]')).map(s => s.id));
-  check('all 9 sections present', SECTIONS.every(id => sections.includes(id)), sections.join(', '));
+  check('all 8 sections present', SECTIONS.every(id => sections.includes(id)), sections.join(', '));
 
   // code blocks + copy buttons
   const codeCount = await page.evaluate(() => document.querySelectorAll('.code-block').length);

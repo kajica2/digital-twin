@@ -24,12 +24,12 @@ meta-layer that makes all the other kai-systems stacks run
 themselves.
 
 > **Sprint 2 status:** Landing page live, Twin OS shell live, song
-> indexer live, chart pipeline live, CLIP Interrogator port live,
-> Refael MP4 Maker port live, Loopable Video Segmenter port live.
+> indexer live, chart pipeline live, Refael MP4 Maker port live,
+> Loopable Video Segmenter port live.
 > The landing's CTA opens the Twin OS; the Twin OS's Songs panel
 > surfaces the audio catalog plus pairing tools.
 >
-> **The whole family now shares one skin contract** — 39 pages themed
+> **The whole family now shares one skin contract** — 38 pages themed
 > from a single stylesheet, re-themed with `?skin=`. See
 > [`DESIGN.md`](DESIGN.md).
 
@@ -47,11 +47,6 @@ For now, what's here:
   themes.
 - **`pages/twin-os/`** — the Twin OS PWA shell (Today / Songs / Twin
   panels) with the song catalog surfaced in Songs.
-- **`pages/clip-interrogator.html`** — the CLIP Interrogator port
-  (image→prompt + image analysis), docs and sibling link from the
-  Twin OS Songs panel.
-- **`lib/clip-interrogator/`** — Python package (uv-managed venv) that
-  powers the CLIP Interrogator. Gradio UI + CLI + self-check.
 - **`pages/refael-mp4-maker.html`** — the Refael MP4 Maker port
   (offline MP3→MP4 with mood-keyword auto-covers; single/custom/batch),
   docs and sibling link from the Twin OS Songs panel.
@@ -73,8 +68,8 @@ For now, what's here:
   every 10 iterations; regenerate by hand with `python3
   agents/persistent-agent-loop.py dashboard --out pages/agent-dashboard.html`.
 - **`pages/how-to.html`** — the operator's manual: quickstart, Twin OS,
-  CLIP Interrogator, Refael, chart pipeline, song indexer, testing,
-  LaunchAgents, troubleshooting. Linked from the cognitive-twin footer.
+  Refael, chart pipeline, song indexer, testing, LaunchAgents,
+  troubleshooting. Linked from the cognitive-twin footer.
 - **`pages/floating-toolset.html`** — the floating toolset: a draggable
   panel with TODAY / NOW PLAYING / CODE / PATTERNS that can be parked in
   the corner of any page. The component (`lib/floating-toolset.js`) is
@@ -152,7 +147,7 @@ For now, what's here:
   the choice is remembered per browser. **`lib/theme.js`** is the
   theme half (the no-flash bootstrap 23 pages used to each carry).
 - **`e2e/*.mjs`** — Puppeteer smoke tests (landing, twin-os, songs,
-  cognitive-twin, clip-interrogator, refael, skin).
+  cognitive-twin, refael, skin).
 
 ## Install from GitHub
 
@@ -253,34 +248,6 @@ architecture section, the running processes, the domain twins, the
 integrations, and the footer stay the same — the *product* is
 constant, the *pitch* is the A/B test.
 
-## Run the CLIP Interrogator
-
-The tool is a Python package under `lib/clip-interrogator/` with its own
-uv-managed venv (CPython 3.12). First run downloads ~1 GB of models
-into `~/.cache/huggingface` (ViT-L + BLIP; vocab embeddings come from
-the clip-interrogator CDN).
-
-```bash
-# one-time setup: venv + resolved deps (commits uv.lock)
-npm run clip:setup
-
-# self-check — import + device + registry, downloads NO weights
-npm run clip:check
-
-# gradio UI on http://127.0.0.1:7860
-npm run clip:ui
-
-# real interrogation — image → prompt (best mode, ViT-L, example01.jpg)
-npm run clip:interrogate
-
-# regenerate data/clip/samples.json — the page's sample strip
-# renders this catalog live when present (falls back to the baked-in
-# sample on deploys, where the gitignored file doesn't exist)
-npm run clip:samples
-```
-
-Details, CLI verbs, exit codes and e2e: [`docs/CLIP-INTERROGATOR.md`](docs/CLIP-INTERROGATOR.md).
-
 ## Run the Refael MP4 Maker
 
 No setup — it's one static HTML file. Serve it or open it from disk:
@@ -316,7 +283,7 @@ npm run lvs:setup
 # self-check — imports + deps + ffmpeg presence, no model downloads
 npm run lvs:check
 
-# gradio UI on http://127.0.0.1:7861  (7860 is the CLIP Interrogator's port)
+# gradio UI on http://127.0.0.1:7861
 npm run lvs:ui
 
 # headless split — beat-aligned, mirror-loopable, ZIP out
@@ -1105,14 +1072,13 @@ The landing test:
 5. Asserts 0 console errors on each variant.
 6. Saves screenshots to `e2e/artifacts/`.
 
-The tool-page tests (clip, refael, how-to, marketplace, LVS, temple,
+The tool-page tests (refael, how-to, marketplace, LVS, temple,
 skin, mj-sheets) run against a repo-root server on port 5180 — the same
 root the deploy serves, so a `../assets/` or `../lib/` reference that works
 on the deploy also works locally:
 
 ```bash
 node lib/serve.js --port 5180 &
-npm run e2e:clip
 npm run e2e:refael
 npm run e2e:howto
 npm run e2e:lvs
@@ -1159,7 +1125,6 @@ digital_twin/
 ├── pages/
 │   ├── landing.html          # the public landing page
 │   ├── cognitive-twin.html   # the 4-layer architecture narrative
-│   ├── clip-interrogator.html # tool page for the CLIP Interrogator port
 │   ├── refael-mp4-maker.html  # offline MP3→MP4 maker (single-file app)
 │   ├── loopable-video-segmenter.html # tool page for the LVS port
 │   ├── agent-dashboard.html   # agent-loop live view (regenerated by the loop)
@@ -1186,25 +1151,23 @@ digital_twin/
 │   ├── mj-feed-reconcile.js  # re-derive every slot's task id from the live feed
 │   ├── mj-contact-sheet.js   # a rendered pack → a captioned comparison sheet
 │   ├── lvs-bench.js          # the mirror bench: the scope + the /api/render/clip client
-│   ├── clip-interrogator/    # Python package (uv-managed venv)
 │   ├── loopable-video-segmenter/ # Python package (uv-managed venv)
 │   └── agent-hub/            # the SWR harness: ops / twin / check, live
 ├── data/                     # generated catalogs (gitignored)
 │   └── songs/
 │       ├── catalog.json              # audio, from `npm run index-songs`
 │       └── catalog-jazz-solos.json   # MIDI corpus, from `npm run index-jazz-solos`
-├── e2e/                      # Puppeteer specs (landing, twin-os, ct-*, clip, refael, how-to, lvs, watchers)
+├── e2e/                      # Puppeteer specs (landing, twin-os, ct-*, refael, how-to, lvs, watchers)
 ├── agents/                   # twin agent definitions
 ├── docs/                     # design + engraving, watcher, export, and tool references
 │   ├── DESIGN-RATIONALE.md
 │   ├── COMPONENT-CATALOGUE.md
 │   ├── ARCHITECTURE.md
-│   ├── CLIP-INTERROGATOR.md
 │   ├── LOOPABLE-VIDEO-SEGMENTER.md
 │   ├── MJ-CONTACT-SHEET.md
 │   ├── REFAEL-MP4-MAKER.md
 │   └── SWR-HARNESS.md
-├── assets/                   # brand assets, mural prompts, clip example images
+├── assets/                   # brand assets, mural prompts
 │   ├── skins/                # the skins: house.css (kai-systems) + studio.css (Suno)
 │   ├── mural-prompts/        # MJ prompt packs (one top-level bullet per prompt)
 │   └── mj-sheets/            # rendered comparison sheets + tiles + manifests

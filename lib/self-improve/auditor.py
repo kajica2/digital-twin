@@ -5,7 +5,7 @@
 #
 # Usage:
 #   npm run self:audit                        # same as python3 lib/self-improve/auditor.py
-#   python3 lib/self-improve/auditor.py [--days 14] [--clip vit-l]
+#   python3 lib/self-improve/auditor.py [--days 14]
 #   python3 lib/self-improve/auditor.py --report-json
 #
 # Output: logs/self-improve/YYYY-MM-DD-report.{json,md}
@@ -30,8 +30,7 @@ from pathlib import Path
 
 REPO = Path(__file__).parent.parent.parent.resolve()
 LOG_DIR = REPO / "logs" / "self-improve"
-CLIP_VENV = REPO / "lib" / "clip-interrogator" / ".venv" / "bin" / "python"
-CLIP_MODULE = "clip_interrogator_app.cli"
+
 
 TODAY = datetime.now(timezone.utc).date()
 DAYS_DEFAULT = 14
@@ -39,19 +38,11 @@ DAYS_DEFAULT = 14
 
 # ─── 1. IMAGE QUALITY ───────────────────────────────────────────────────────────
 
-def analyze_images(clip_model=None):
-    """Audit rendered images: technical specs + optional CLIP interrogation.
-
-    CLIP is opt-in (--clip flag) because it loads the model fresh per call
-    (~60s overhead each time). Pass clip_model="vit-l" to enable.
-    """
+def analyze_images():
+    """Audit rendered images: technical specs from the files themselves."""
     flux2_dir = REPO / "assets" / "flux2"
     if not flux2_dir.exists():
         return {"error": f"assets/flux2/ not found at {flux2_dir}"}
-
-    clip_available = CLIP_VENV.exists() if clip_model else False
-    if clip_model and not clip_available:
-        print("[auditor] CLIP venv not found — skipping visual quality check", file=sys.stderr)
 
     results = []
     for pack_dir in sorted(flux2_dir.iterdir()):
@@ -61,18 +52,8 @@ def analyze_images(clip_model=None):
         if not pngs:
             continue
 
-        # Sample: 1 representative image per pack (first), unless CLIP is on
-        # in which case sample 3 so at least one is likely visually clean
-        if clip_model:
-            sample = pngs if len(pngs) <= 3 else [pngs[0], pngs[len(pngs)//2], pngs[-1]]
-        else:
-            sample = [pngs[0]] if pngs else []
-
         for png in pngs:
             sips = _sips_info(png)
-            clip_desc = None
-            if clip_available and png in sample:
-                clip_desc = _clip_interrogate(png, model=clip_model)
             results.append({
                 "path": str(png.relative_to(REPO)),
                 "size_bytes": sips["size_bytes"],
@@ -80,8 +61,6 @@ def analyze_images(clip_model=None):
                 "height": sips["height"],
                 "color_space": sips["color_space"],
                 "bit_depth": sips["bit_depth"],
-                "clip_description": clip_desc,
-                "_clip_sampled": png in sample,
             })
 
     return results
@@ -108,29 +87,6 @@ def _sips_info(png):
         }
     except Exception as e:
         return {"width": 0, "height": 0, "color_space": "unknown", "bit_depth": "unknown", "size_bytes": 0, "error": str(e)}
-
-
-def _clip_interrogate(png_path, model="vit-l", mode="best"):
-    """Run CLIP Interrogator on one image, return description text."""
-    if not CLIP_VENV.exists():
-        return None  # CLIP not set up; skip silently
-
-    try:
-        result = subprocess.run(
-            [str(CLIP_VENV), "-m", CLIP_MODULE, "interrogate",
-             str(png_path), "--model", model, "--mode", mode, "--json"],
-            capture_output=True, text=True, timeout=120, cwd=str(REPO)
-        )
-        if result.returncode == 0:
-            # Banner prints to stderr; parse the last JSON object from stdout
-            lines = [l for l in result.stdout.strip().splitlines() if l.startswith("{")]
-            if lines:
-                data = json.loads(lines[-1])
-                # The prompt is the description
-                return data.get("prompt", data.get("description", ""))[:500]
-        return None
-    except Exception:
-        return None
 
 
 # ─── 2. PROMPT STRUCTURAL AUDIT ────────────────────────────────────────────────
@@ -409,10 +365,6 @@ def exit_code(recommendations):
 def main():
     ap = argparse.ArgumentParser(description="Project quality auditor — on demand")
     ap.add_argument("--days", type=int, default=DAYS_DEFAULT, help="Days for freshness scan")
-    ap.add_argument("--clip", dest="clip_model", nargs="?", const="vit-l", default=None,
-                    choices=["vit-l", "vit-h"],
-                    help="Enable CLIP visual quality check (slow: loads model per call). "
-                         "Defaults to vit-l. Use --clip vit-h for the higher-capacity model.")
     ap.add_argument("--report-json", action="store_true", help="Output JSON report path and exit")
     ap.add_argument("--report-md", action="store_true", help="Output markdown report and exit")
     args = ap.parse_args()
@@ -422,7 +374,7 @@ def main():
     json_path = LOG_DIR / f"{report_date}-report.json"
 
     print(f"[auditor] scanning image quality …", file=sys.stderr)
-    images = analyze_images(clip_model=args.clip_model)
+    images = analyze_images()
 
     print(f"[auditor] auditing prompt structure …", file=sys.stderr)
     prompts = audit_prompts()

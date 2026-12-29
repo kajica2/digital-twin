@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """lib/subject/extract.py — cut the subject out of a picture.
 
-The twin had RECOGNITION (CLIP, in the clip-interrogator venv) but no
-EXTRACTION: nothing in the repo could take an object out of a frame and
-hand back a transparent PNG. This is that half.
+The twin had RECOGNITION (CLIP, in a Python with torch + open_clip) but
+no EXTRACTION: nothing in the repo could take an object out of a frame
+and hand back a transparent PNG. This is that half.
 
     python lib/subject/extract.py frame.jpg --out bunny.png
     python lib/subject/extract.py frame.jpg --out bunny.png \
@@ -19,10 +19,10 @@ What it does, in order:
      produced are computed from the pixels, not assumed.
   3. RECOGNIZE (only with --prompt). The EXTRACTED SUBJECT is scored
      against the prompt and against the contrast phrases by CLIP, over
-     the JSON seam into the clip-interrogator venv — the only venv on
-     this machine with torch + open_clip and the weights already
-     cached. CLIP RANKs; it does not measure, so the report is a
-     ranking and a margin, never a verdict. See docs/SUBJECT-EXTRACT.md.
+     the JSON seam to lib/story/clip_score.py. That needs a Python with
+     torch + open_clip (point DT_CLIP_PYTHON at one). CLIP RANKs; it
+     does not measure, so the report is a ranking and a margin, never
+     a verdict. See docs/SUBJECT-EXTRACT.md.
 
 The weights (176 MB for u2net) live in lib/subject/models/ — U2NET_HOME
 points there, so a fresh clone downloads them once and nothing lands
@@ -48,7 +48,14 @@ REPO = Path(__file__).resolve().parents[2]
 SUBJECT_DIR = Path(__file__).resolve().parent
 MODELS_DIR = SUBJECT_DIR / "models"
 CLIP_SCORE = REPO / "lib" / "story" / "clip_score.py"
-CLIP_VENV = REPO / "lib" / "clip-interrogator" / ".venv" / "bin" / "python"
+
+
+def clip_python():
+    """The Python that runs the CLIP scorer — one with torch + open_clip.
+
+    Point DT_CLIP_PYTHON at it; the repo ships no dedicated venv for this.
+    """
+    return os.environ.get("DT_CLIP_PYTHON")
 
 # A pixel is foreground at this alpha. rembg's matte is soft at the
 # edge (a real feather), so the threshold is the middle of the ramp,
@@ -176,18 +183,19 @@ def matte(image, model="u2net"):
 
 
 def score_with_clip(images, phrases, timeout=900):
-    """CLIP over the JSON seam into the clip-interrogator venv.
+    """CLIP over the JSON seam to lib/story/clip_score.py.
 
     Returns the matrix (images x phrases). Raises RuntimeError when the
     scorer is not there — the caller decides whether that is fatal.
     """
-    if not CLIP_VENV.exists():
+    python = clip_python()
+    if not python or not os.path.exists(python):
         raise RuntimeError(
-            "the CLIP scorer needs the clip-interrogator venv: "
-            "uv sync --project lib/clip-interrogator")
+            "the CLIP scorer needs a Python with torch + open_clip — "
+            "point DT_CLIP_PYTHON at one")
     job = json.dumps({"images": [str(p) for p in images], "lines": list(phrases)})
     proc = subprocess.run(
-        [str(CLIP_VENV), str(CLIP_SCORE)],
+        [python, str(CLIP_SCORE)],
         input=job, capture_output=True, text=True, timeout=timeout,
     )
     if proc.returncode != 0:

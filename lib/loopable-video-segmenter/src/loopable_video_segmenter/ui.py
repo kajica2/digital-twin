@@ -1,7 +1,7 @@
 """Gradio UI for the Loopable Video Segmenter (port of the author's app.py).
 
 Mirrors the upstream Blocks exactly (plain 5.x-safe APIs). Launches on
-127.0.0.1:7861 — deliberately NOT 7860, which the CLIP Interrogator owns.
+127.0.0.1:7861.
 """
 
 from __future__ import annotations

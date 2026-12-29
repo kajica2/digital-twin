@@ -66,7 +66,7 @@ or simply open `pages/refael-mp4-maker.html` directly from disk
 ## E2E
 
 `e2e/refael.spec.mjs` is a Puppeteer contract spec, Python-free,
-same URL convention as `clip-interrogator.spec.mjs`:
+same URL convention as `how-to.spec.mjs`:
 
 ```bash
 cd e2e

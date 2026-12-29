@@ -53,7 +53,7 @@ function argVal(name, fallback) {
 const PACK_DIR = ARGV.find(a => !a.startsWith('--'));
 const OUT = argVal('--out', null);
 const ALL = ARGV.includes('--all-cells');
-const PY = path.resolve(__dirname, '../lib/clip-interrogator/.venv/bin/python');
+const PY = path.resolve(__dirname, '../lib/story/.venv/bin/python');
 
 function log(m) { process.stdout.write(`[geometry-check] ${m}\n`); }
 function warn(m) { process.stderr.write(`[geometry-check] ${m}\n`); }

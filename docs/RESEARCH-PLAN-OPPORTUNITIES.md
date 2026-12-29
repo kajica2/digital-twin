@@ -25,7 +25,6 @@ Based on the profile analysis and existing codebase (Digital Twin, Suno Prompts,
 - **Action Steps:**
   1. Leverage Midjourney web automation (`lib/mj-config.json`) to generate batch series based on `mj-input/retro-women.md`.
   2. Expand `pages/marketplace.html` with direct purchase/download links.
-  3. Integrate CLIP Interrogator (`clip-interrogator.html`) to reverse-engineer style prompts from top-performing images.
 
 ---
 

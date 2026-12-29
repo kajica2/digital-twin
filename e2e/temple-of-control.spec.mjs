@@ -8,7 +8,7 @@
 // (loadMidi on a synthetic score is covered by the unit suite) and the automap
 // is exercised through its mode cycling, which needs no device.
 //
-// Mirrors the repo-root URL convention of the clip/refael/how-to/marketplace
+// Mirrors the repo-root URL convention of the refael/how-to/marketplace
 // specs:
 //   PORT=5180 node temple-of-control.spec.mjs   # after node lib/serve.js --port 5180
 

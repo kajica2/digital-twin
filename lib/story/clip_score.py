@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """lib/story/clip_score.py — a similarity matrix between images and lines.
 
-Runs inside the clip-interrogator venv (the only one on this machine with
-torch + open_clip and the ViT-H weights already cached). The director talks
-to it over stdin/stdout as JSON so the director itself stays stdlib-only.
+Runs in a Python that has torch + open_clip and the ViT-H weights cached —
+point DT_CLIP_PYTHON at one. The director talks to it over stdin/stdout as
+JSON so the director itself stays stdlib-only.
 
     echo '{"images": ["a.jpg"], "lines": ["a doorway"]}' | python clip_score.py
 
@@ -32,7 +32,7 @@ def load_model(name):
     # used to be a literal absolute path, which put one person's
     # username into a tracked file.
     cache_dir = os.environ.get(
-        'CLIP_CACHE_DIR', os.path.expanduser('~/.cache/clip-interrogator'))
+        'CLIP_CACHE_DIR', os.path.expanduser('~/.cache/clip-score'))
 
     model, _, preprocess = open_clip.create_model_and_transforms(
         name, pretrained='laion2b_s32b_b79k', cache_dir=cache_dir,

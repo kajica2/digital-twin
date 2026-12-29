@@ -862,17 +862,17 @@ def write_cutlist(path, plan, images=None):
 def clip_scores(images, lines, python=None, timeout=1800):
     """The similarity matrix and the image embeddings, or (None, None).
 
-    The scoring runs in the clip-interrogator venv — the only interpreter
-    on this machine with torch and the ViT-H weights — and is spoken to
-    over stdin/stdout as JSON. The embeddings are the normalised image
-    vectors: the evolution ordering walks through them.
+    The scoring needs a Python that has torch + open_clip (and the ViT-H
+    weights cached) — point DT_CLIP_PYTHON at one. It is spoken to over
+    stdin/stdout as JSON. The embeddings are the normalised image vectors:
+    the evolution ordering walks through them.
     """
     if not images or not lines:
         return None, None
     script = os.path.join(REPO, 'lib', 'story', 'clip_score.py')
     if python is None:
-        python = os.path.join(REPO, 'lib', 'clip-interrogator', '.venv', 'bin', 'python')
-    if not os.path.exists(python):
+        python = os.environ.get('DT_CLIP_PYTHON')
+    if not python or not os.path.exists(python):
         return None
     try:
         out = subprocess.run(

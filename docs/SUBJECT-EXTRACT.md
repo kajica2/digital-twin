@@ -106,10 +106,10 @@ the best match is 'a needle-felted wool rabbit toy', 0.2321 ahead of
 It does not say "this is a rabbit". A cosine similarity of 0.29 is not a
 probability, and a threshold on it would be a made-up number.
 
-The score is computed by `lib/story/clip_score.py`, over the JSON seam into
-the **clip-interrogator venv** — the only environment on this machine with
-torch + open_clip and the ViT-H weights already cached. The subject
-extractor's own venv does not duplicate 2 GB of torch to do the same job.
+The score is computed by `lib/story/clip_score.py`, over the JSON seam to a
+Python that has torch + open_clip and the ViT-H weights cached — point
+`DT_CLIP_PYTHON` at one. The subject extractor's own venv does not
+duplicate 2 GB of torch to do the same job.
 
 ## The weights live with the tool
 

@@ -9,7 +9,7 @@ The tools that turn a song and a pile of frames into a music video.
 | `media.py` | the media library: a shelf of the clips the twin owns, each one probed once and recorded by content hash; `extract` pulls frames out of a clip for the director, `audio` pulls the sound out of a file |
 | `wave_bands.py` | the track as seven frequency bands, per frame (numpy + scipy, in this project's venv) |
 | `waveform.py` | draws the seven 1px waveform lines, fading in, pulsing on the beat (stdlib; runs the band analysis through this venv when it is asked for) |
-| `clip_score.py` | the images × lines similarity matrix (torch + open_clip, in the clip-interrogator venv) |
+| `clip_score.py` | the images × lines similarity matrix (torch + open_clip, in the Python named by `DT_CLIP_PYTHON`) |
 
 Setup:
 

@@ -4,7 +4,7 @@
 //
 // Contract for the Midjourney comparison sheet page (pages/mj-sheets.html).
 // Runs WITHOUT the Midjourney stack — everything it asserts is a local file.
-// Follows the repo-root URL convention of the clip/refael/how-to specs:
+// Follows the repo-root URL convention of the refael/how-to specs:
 //   PORT=5180 node mj-sheets.spec.mjs   # after a server rooted at the repo root
 //
 // The point of this spec is PROVENANCE, not layout. A contact sheet can

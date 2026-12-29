@@ -165,9 +165,10 @@ camera move.
 
 ## Limits
 
-- **CLIP needs the clip-interrogator venv.** Without it the director
-  still measures, rejects and collapses duplicates, but the lyric match is
-  skipped and the frames are taken in file order.
+- **CLIP needs a Python with torch + open_clip.** Point `DT_CLIP_PYTHON`
+  at one. Without it the director still measures, rejects and collapses
+  duplicates, but the lyric match is skipped and the frames are taken in
+  file order.
 - **One image per line per cell.** The Midjourney 4-up gives four takes
   per beat; the director keeps the best-scoring of them (and the others
   are cut) unless `--per-line` says otherwise. With `--versions 3` each

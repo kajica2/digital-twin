@@ -186,7 +186,6 @@ parent/
 | Script | Purpose | Command |
 |--------|---------|---------|
 | `flux2-renderer/` | Local FLUX.2 image generation | `npm run flux2:render --prompt "..."` |
-| `clip-interrogator/` | Image-to-prompt | `npm run clip:ui` |
 | `sr-color-animator.js` | Color sequence animation | `node lib/sr-color-animator.js` |
 
 ---
@@ -359,7 +358,6 @@ npm run songs:watch          # Audio indexer
 npm run flux2:render -- --prompt "..."   # FLUX.2 images
 npm run lvs:ui              # Loopable Video Segmenter UI
 npm run lvs:segment -- <video>  # Segment video into loops
-npm run clip:ui             # CLIP Interrogator UI
 
 # YouTube
 node lib/youtube-batch.js                 # Batch upload

@@ -222,3 +222,7 @@ series together. Search on the date or the title.
 | 2026-12 | sprint 0.134 (the first Gumroad product - TYPE : LOUD, ready to publish) | 0.134 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.135 (the wip landing + the YouTube fleet quarantine - 18 mods, 3 deletions, gitignore my-video/ + yt fleet) | 0.135 | `docs/sprints/2026-12.md` |
 | 2026-12 | sprint 0.136 (the auditor that cried wolf - self-improvement sprint: auditor fixed, tech debt closed) | 0.136 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.137 (the operator's half — the WIP landed, and the two modules nothing was testing) | 0.137 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.138 (the dashboards — the backlog stops being written twice) | 0.138 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.139 (the stale copies, the phantom rows, and the first CI gate) | 0.139 | `docs/sprints/2026-12.md` |
+| 2026-12 | sprint 0.140 (the CLIP Interrogator comes out) | 0.140 | `docs/sprints/2026-12.md` |

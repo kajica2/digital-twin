@@ -194,6 +194,11 @@ try {
       const url = m.location().url || '';
       const text = m.text();
       if (/catalog[^/]*\.json/.test(url) && text.includes('404')) return;
+      // data/flux/* and data/twin/* are gitignored local state, so the
+      // deployed page legitimately 404s on them (the same filter
+      // twin-os.spec.mjs carries).
+      if (/data\/flux\//.test(url) && text.includes('404')) return;
+      if (/data\/twin\//.test(url) && text.includes('404')) return;
       twinErrors.push('console.error: ' + text + ' (' + url + ')');
     }
   });

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 // Refael MP4 Maker port — page contract spec.
 //
-// URL convention (same as clip-interrogator.spec.mjs):
+// URL convention (same as how-to.spec.mjs):
 //   deployed → ${BASE}/pages/refael-mp4-maker.html  (site root = repo root)
 //   local    → ${BASE}/pages/refael-mp4-maker.html  (server runs --directory .,
 //              matching production + the launchd dev server — CI's PR-mode
@@ -203,6 +203,11 @@ try {
       const url = m.location().url || '';
       const text = m.text();
       if (/catalog[^/]*\.json/.test(url) && text.includes('404')) return;
+      // data/flux/* and data/twin/* are gitignored local state, so the
+      // deployed page legitimately 404s on them (the same filter
+      // twin-os.spec.mjs carries).
+      if (/data\/flux\//.test(url) && text.includes('404')) return;
+      if (/data\/twin\//.test(url) && text.includes('404')) return;
       twinErrors.push('console.error: ' + text + ' (' + url + ')');
     }
   });
