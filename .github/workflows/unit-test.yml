@@ -45,7 +45,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       # ffmpeg: the reel / mp4 suites build a real source with it.
       # numpy + Pillow: the python suites import them.
