@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 //   deployed → ${BASE}/pages/tools.html
 //   local    → ${BASE}/pages/tools.html   (server runs --directory .)
 //
-//   E2E_URL=https://digitaltwin-ebon.vercel.app node tools-instagram.spec.mjs
+//   E2E_URL=https://kajica2.github.io/digital-twin node tools-instagram.spec.mjs
 //   PORT=5180 node tools-instagram.spec.mjs
 const DEPLOYED_URL = process.env.E2E_URL || null;
 const PORT = process.env.PORT || '5180';

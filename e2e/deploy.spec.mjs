@@ -17,8 +17,7 @@ import puppeteer from 'puppeteer';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULTS = [
-  'https://digitaltwin-ebon.vercel.app',
-  'https://digitaltwin-pto3egiow-kai-djurics-projects.vercel.app',
+  'https://kajica2.github.io/digital-twin/pages/landing.html',
 ];
 const URL = process.argv[2] || DEFAULTS[0];
 

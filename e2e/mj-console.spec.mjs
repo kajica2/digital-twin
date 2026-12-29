@@ -5,7 +5,7 @@
 // Contract for the Midjourney console (pages/mj-console.html).
 //
 //   PORT=5180 node mj-console.spec.mjs   # after node lib/serve.js --port 5180
-//   E2E_URL=https://digitaltwin-ebon.vercel.app node mj-console.spec.mjs
+//   E2E_URL=https://kajica2.github.io/digital-twin node mj-console.spec.mjs
 //
 // WHAT THIS SPEC GUARDS
 //

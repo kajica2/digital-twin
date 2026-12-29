@@ -182,7 +182,7 @@ e2e/floating-toolset.spec.mjs  25 browser checks
   the remembered position, the viewport clamp, the embed snippet, a copy
   click that throws nothing, the theme flip and its persistence across a
   reload, and **0 console errors**. The same spec passes 26/26 against
-  the live Vercel URL.
+  the live GitHub Pages URL.
 - `npm run skin:check` — the page loads a skin and defines none of the
   contract's tokens itself.
 

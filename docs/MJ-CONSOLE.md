@@ -163,7 +163,7 @@ The saved record:
 
 ### The deployed site has no API
 
-The Vercel deploy is a static site: `/api/...` 308s to the page. The console
+The GitHub Pages deploy is a static site: `/api/...` answers 404. The console
 **degrades gracefully** there — the composer and the linter still work (they
 run in the browser), and a banner explains that saving needs the local server:
 

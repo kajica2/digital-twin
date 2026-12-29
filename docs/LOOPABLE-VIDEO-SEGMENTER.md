@@ -159,8 +159,8 @@ Three things it deliberately does **not** do:
   window as a plain cut. The forward + reverse build is the CLI's
   job (`--no-loopable` drops it); the scope still shows it.
 - **It does not break on a static host.** The API is mounted on
-  `lib/serve.js`; a host that rewrites every path to the landing
-  page (Vercel) has no `/api/*` at all, so the badge reads *no api on
+  `lib/serve.js`; a static host (GitHub Pages) has no
+  `/api/*` at all, so the badge reads *no api on
   this host*, the render control explains why, and the scope keeps
   working.
 - **It calls `/api/*` only when the operator asks it to.** The badge
