@@ -302,6 +302,7 @@
     "test:kisna-soba-lyrics": "node lib/kisna-soba-lyrics.test.js",
     "test:agents-md-budget": "node lib/agents-md-budget.test.js",
     "twin:state": "python3 tools/twin-state.py",
+    "twin:swarm-key": "node lib/twin-swarm-key.js",
     "twin:handoff": "node lib/twin-handoff.js",
     "test:twin-state": "python3 lib/twin-state.test.py",
     "test:twin-handoff": "node lib/twin-handoff.test.js",
