@@ -5,6 +5,7 @@
     <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
     <script src="../lib/skin.js"></script>
     <script src="../lib/ui-sound.js"></script>
+    <script src="../lib/twin-mutation.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
     <meta name="theme-color" content="#14171e">
@@ -91,6 +92,15 @@
             letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); display: flex; flex-direction: column; gap: 3px; align-items: center; }
         nav.tabs button .ic { font-size: 17px; line-height: 1; }
         nav.tabs button[aria-selected="true"] { color: var(--accent-text); }
+        .chan { display: grid; grid-template-columns: 1fr 96px 34px; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11px; }
+        .chan:first-child { border-top: 0; }
+        .chan b { font-weight: 500; color: var(--text-primary); }
+        .chan em { font-style: normal; color: var(--accent-text); }
+        .chan .cbar { height: 8px; border-radius: 4px; background: var(--bg-secondary); overflow: hidden; }
+        .chan .cbar i { display: block; height: 100%; background: var(--accent); width: 0%; }
+        .chan .rm { font-family: var(--mono); font-size: 13px; padding: 6px 0; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--bg-card); color: var(--text-secondary); }
+        .chan.mut { background: color-mix(in srgb, var(--warn) 18%, transparent); border-radius: 8px; box-shadow: 0 0 0 1px var(--warn) inset; }
+        .chan.mut b, .chan.mut em { color: var(--warn); }
         .offline-note { display: none; margin-top: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--warn); }
         body.offline .offline-note { display: block; }
         .api-row { margin-top: 10px; }
@@ -101,6 +111,7 @@
 <header class="top">
     <span class="brand">Twin Mobile</span>
     <span class="row" style="gap:6px">
+        <span class="pill" id="pairPill" hidden></span>
         <span class="pill" id="glitchPill" hidden></span>
         <span class="pill" id="connPill">connecting…</span>
     </span>
@@ -172,24 +183,50 @@
         </div>
     </section>
 
-    <!-- ================= MOTION: gyroscope ================= -->
+    <!-- ================= MOTION: the weather field (3D + time + gust) ================= -->
     <section class="tab" id="tab-motion" data-tab="motion">
         <div class="card">
-            <h2>Gyroscope — move it with the phone</h2>
-            <p>Tilt left/right and forward/back to drive two evolver controls; shake to fire a random glitch. Everything is sent through the same smoothed sliders, so motion stays natural.</p>
+            <h2>Weather — three dimensions, four with time</h2>
+            <p>Not two axes: your phone sits in a wind field. Gravity gives the wind a direction in 3D, movement gusts the intensity <em>in and out</em>, waves roll through the field (a new dimension wakes up as the gust rises) and rain falls at the peaks. The five evolver controls are five points sampled from that same 3D field — so the whole video breathes as one.</p>
+            <p class="hint">Drag on the field to aim the wind by hand — the angle you set is the angle the whole feel takes.</p>
             <button class="btn primary wide" id="btnMotion" type="button">Enable motion sensors</button>
-            <p class="hint" id="motionState">sensors off</p>
+            <p class="hint" id="motionState">sensors off — drag the field to aim the wind by hand</p>
         </div>
         <div class="card">
-            <div class="switch"><label for="gyroOn">Tilt → evolver controls</label><input type="checkbox" id="gyroOn"></div>
-            <div class="switch"><label for="mapX">Tilt left / right drives</label>
-                <select id="mapX"><option value="complexity">complexity</option><option value="speed">speed</option><option value="depth">depth</option><option value="chaos">chaos</option><option value="glide">glide</option><option value="off">off</option></select></div>
-            <div class="switch"><label for="mapY">Tilt forward / back drives</label>
-                <select id="mapY"><option value="depth">depth</option><option value="complexity">complexity</option><option value="speed">speed</option><option value="chaos">chaos</option><option value="glide">glide</option><option value="off">off</option></select></div>
+            <canvas id="weatherCanvas" width="640" height="410" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:none;cursor:grab"></canvas>
+            <div class="row" style="margin-top:8px">
+                <span class="pill" id="gustPill">gust 0.00</span>
+                <span class="pill" id="windPill">wind 0°</span>
+                <span class="pill" id="dimPill">dim 1</span>
+            </div>
+            <p class="hint" id="motionLive">calm — drag the field or move the phone</p>
+        </div>
+        <div class="card">
+            <div class="switch"><label for="gyroOn">Weather field → evolver</label><input type="checkbox" id="gyroOn"></div>
             <div class="switch"><label for="shakeOn">Shake → random glitch</label><input type="checkbox" id="shakeOn" checked></div>
-            <div class="row" style="margin-top:8px"><button class="btn" id="btnCalibrate" type="button" style="flex:1">Calibrate — hold the phone comfortably</button></div>
-            <div class="bubble" id="bubble" aria-label="Tilt preview"><span class="dot" id="dot" style="left:50%;top:50%"></span></div>
-            <p class="hint" id="motionLive">γ 0° · β 0° — enable sensors to begin</p>
+            <div class="row" style="margin-top:8px">
+                <button class="btn primary" id="btnGust" type="button" style="flex:1">Gust</button>
+                <button class="btn" id="btnCalm" type="button">Calm</button>
+                <button class="btn" id="btnAutoWind" type="button">Auto wind</button>
+            </div>
+            <p class="hint">Gust pulses the intensity; Calm lets it settle; Auto wind returns the direction to gravity.</p>
+        </div>
+        <div class="card">
+            <h2>Media channels</h2>
+            <p>Add channels for Synesthesia's own CCs (beyond the five evolver sliders). Each channel samples the same 3D field and takes <em>refresh-proportionate mutations</em> (refresh rate ∝ gust², mutation step ∝ gust). The role shapes the look the channel drives in Synesthesia: <b>grow</b> (breathing ratchet: forward, little back, more forward, little back), <b>posterize</b> (stepped), <b>outline</b> (pulses when the breath turns), <b>transparency</b> (fades out as the breath rises), or free.</p>
+            <div class="row">
+                <select id="mediaTarget" aria-label="Media channel target"></select>
+                <select id="mediaRole" aria-label="Media channel look role">
+                    <option value="free">free</option>
+                    <option value="grow">grow</option>
+                    <option value="posterize">posterize</option>
+                    <option value="outline">outline</option>
+                    <option value="transparency">transparency</option>
+                </select>
+                <button class="btn primary" id="btnAddChannel" type="button">＋ Add channel</button>
+            </div>
+            <div id="chanList" style="margin-top:8px"></div>
+            <p class="hint" id="chanHint">No media channels yet.</p>
         </div>
     </section>
 
@@ -334,6 +371,7 @@
         $('btnBypass').setAttribute('aria-pressed', s.bypass ? 'true' : 'false');
         $('btnBypass').textContent = s.bypass ? 'Bypass ON' : 'Bypass';
         var sm = s.smoothed || {}, t = s.targets || {};
+        if (t.pairs && t.pairs.length) fillMediaTargets(t.pairs);
         $('deskStats').textContent = (sm.rate_hz != null ? sm.rate_hz.toFixed(2) + ' cyc/s · ' : '') +
             (t.count || 0) + ' targets · ' + (s.events_sent || 0) + ' CC events' +
             (s.preset_name ? ' · ' + s.preset_name : '');
@@ -423,50 +461,72 @@
     }
     document.querySelectorAll('nav.tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
 
-    // ------------------------------------------------------------ motion (gyroscope + shake)
-    var motion = { live: false, gamma: 0, beta: 0, g0: null, b0: null, lastG: 0, lastB: 0, lastShake: 0 };
-    function tiltValue(angle, base) { return 0.5 + 0.5 * Math.max(-1, Math.min(1, (angle - base) / 40)); }
+    // ------------------------------------------------------------ motion: the weather field (3D + time + gust)
+    var WPARAMS = ['complexity', 'speed', 'depth', 'chaos', 'glide'];
+    var TWO_PI = Math.PI * 2;
+    var TM = window.TwinMutation;        // lib/twin-mutation.js — the shared algorithm (breath, mutation, roles, field)
+    // the five evolver controls are five points on a sphere in the field's 3D space (golden spiral)
+    var FIELD = (function () {
+        var out = [], n = WPARAMS.length, ga = Math.PI * (3 - Math.sqrt(5));
+        for (var i = 0; i < n; i++) {
+            var y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), th = ga * i;
+            out.push([Math.cos(th) * r, y, Math.sin(th) * r]);
+        }
+        return out;
+    })();
+    var W = {
+        live: false, gravity: null, activity: 0, gust: 0, intensity: 0, phase: 0, rain: [0, 0, 0, 0, 0],
+        wind: [0, 0, 1], manual: null, dragUntil: 0, angle: 0, dim: 1, frame: 0,
+        out: { complexity: 0.5, speed: 0.2, depth: 0.3, chaos: 0.1, glide: 0.9 },
+        lastPost: 0, lastPosted: {}, lastShake: 0,
+    };
     function pref(key, def) { try { var v = localStorage.getItem('tm-' + key); return v === null ? def : v; } catch (e) { return def; } }
     function savePref(key, val) { try { localStorage.setItem('tm-' + key, val); } catch (e) {} }
+    function norm3(v) { var m = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return m > 1e-6 ? [v[0] / m, v[1] / m, v[2] / m] : [0, 0, 1]; }
+    function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function spherePoint() { return TM.spherePoint(Math.random); }   // a random point on the unit sphere
+    var breath = TM.breath;              // forward → a little back → even more forward → a little back → exhale
+    var ROLES = TM.ROLES;
+    // sample the shared 3D field: three breathing layers (wind · cross×I · elevation×I²), bipolar
+    function fieldAt(p, w, side, up2, I, phase) { return TM.fieldAt(p, { wind: w, side: side, up: up2 }, I, phase); }
+
     function onOrient(e) {
         if (e.gamma == null && e.beta == null) return;
-        motion.gamma = e.gamma || 0; motion.beta = e.beta || 0;
-        if (motion.g0 === null) { motion.g0 = motion.gamma; motion.b0 = motion.beta; }
-        // bubble: gamma → x (left/right), beta → y (forward/back)
-        var nx = Math.max(-1, Math.min(1, (motion.gamma - motion.g0) / 40));
-        var ny = Math.max(-1, Math.min(1, (motion.beta - motion.b0) / 40));
-        $('dot').style.left = (50 + nx * 42) + '%';
-        $('dot').style.top = (50 + ny * 42) + '%';
-        $('motionLive').textContent = 'γ ' + motion.gamma.toFixed(0) + '° · β ' + motion.beta.toFixed(0) + '° · base γ' + (motion.g0 || 0).toFixed(0) + ' β' + (motion.b0 || 0).toFixed(0);
+        if (!W.gravity && !W.manual) {
+            var g = (e.gamma || 0) * Math.PI / 180, b = (e.beta || 0) * Math.PI / 180;
+            W.wind = norm3([-Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)]);
+        }
     }
     function onMotion(e) {
-        if (!$('shakeOn').checked) return;
-        var a = e.accelerationIncludingGravity || e.acceleration;
-        if (!a || a.x == null) return;
-        var m = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
-        if (Math.abs(m - 9.81) > 11 && Date.now() - motion.lastShake > 1200) {
-            motion.lastShake = Date.now();
-            var kind = GLITCHES[Math.floor(Math.random() * GLITCHES.length)];
-            flashPad(kind); doAction('glitch', kind);
+        var a = e.accelerationIncludingGravity;
+        if (a && a.x != null) {
+            W.gravity = [a.x, a.y, a.z];
+            var gmag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z), dev = Math.abs(gmag - 9.81);
+            if (dev > 2.5) W.activity = Math.max(W.activity, Math.min(1, dev / 14));
+            if ($('shakeOn').checked && dev > 11 && Date.now() - W.lastShake > 1200) {
+                W.lastShake = Date.now();
+                var kind = GLITCHES[Math.floor(Math.random() * GLITCHES.length)];
+                flashPad(kind); doAction('glitch', kind); glitchSound(kind);
+            }
         }
-    }
-    function motionTick() {
-        if (motion.live && $('gyroOn').checked && motion.g0 !== null) {
-            var vx = tiltValue(motion.gamma, motion.g0), vy = tiltValue(motion.beta, motion.b0);
-            var tx = $('mapX').value, ty = $('mapY').value;
-            var upd = {};
-            if (tx !== 'off' && Math.abs(vx - motion.lastG) > 0.02) { motion.lastG = vx; upd[tx] = r3(vx); }
-            if (ty !== 'off' && ty !== tx && Math.abs(vy - motion.lastB) > 0.02) { motion.lastB = vy; upd[ty] = r3(vy); }
-            if (Object.keys(upd).length) post('/api/params', upd).then(function (r) { if (r && r.state) render(r.state); }, function () {});
+        var u = e.acceleration;
+        if (u && u.x != null) {
+            var um = Math.sqrt(u.x * u.x + u.y * u.y + u.z * u.z);
+            if (um > 0.5) W.activity = Math.max(W.activity, Math.min(1, um / 12));
         }
-        setTimeout(motionTick, 100);
+        var rr = e.rotationRate;
+        if (rr) {
+            var rm = Math.sqrt((rr.alpha || 0) * (rr.alpha || 0) + (rr.beta || 0) * (rr.beta || 0) + (rr.gamma || 0) * (rr.gamma || 0));
+            if (rm > 5) W.activity = Math.max(W.activity, Math.min(1, rm / 420));
+        }
     }
     $('btnMotion').addEventListener('click', function () {
         function attach() {
             window.addEventListener('deviceorientation', onOrient, true);
             window.addEventListener('devicemotion', onMotion, true);
-            motion.live = true;
-            $('motionState').textContent = 'sensors live — tilt the phone, or shake it for a glitch';
+            W.live = true;
+            $('motionState').textContent = 'sensors live — move the phone, or drag the field to aim the wind';
             $('btnMotion').textContent = 'Motion sensors on';
         }
         try {
@@ -479,17 +539,264 @@
             }, function (err) { $('motionState').textContent = 'motion unavailable: ' + (err && err.message ? err.message : err); });
         } catch (err) { $('motionState').textContent = 'motion unavailable: ' + err.message; }
     });
-    $('btnCalibrate').addEventListener('click', function () {
-        motion.g0 = motion.gamma; motion.b0 = motion.beta; motion.lastG = 0; motion.lastB = 0;
-        $('motionState').textContent = 'calibrated at γ ' + motion.gamma.toFixed(0) + '° β ' + motion.beta.toFixed(0) + '°';
+
+    // ---- the field canvas: drag to aim the wind angle by hand
+    var cv = $('weatherCanvas'), cctx = cv.getContext('2d');
+    var SPH = { cx: 185, cy: 205, R: 150 };
+    function canvasPoint(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height }; }
+    function aimWind(pt) {
+        var ux = Math.max(-1, Math.min(1, (pt.x - SPH.cx) / SPH.R)), uy = Math.max(-1, Math.min(1, (SPH.cy - pt.y) / SPH.R));
+        var r = Math.sqrt(ux * ux + uy * uy); if (r > 1) { ux /= r; uy /= r; r = 1; }
+        var az = Math.atan2(uy, ux), tilt = r * Math.PI / 2;
+        W.manual = norm3([Math.sin(tilt) * Math.cos(az), Math.sin(tilt) * Math.sin(az), Math.cos(tilt)]);
+        W.dragUntil = Date.now();
+        savePref('wind', JSON.stringify(W.manual.map(function (v) { return Math.round(v * 1000) / 1000; })));
+    }
+    var dragging = false;
+    cv.addEventListener('pointerdown', function (e) { dragging = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} aimWind(canvasPoint(e)); e.preventDefault(); });
+    cv.addEventListener('pointermove', function (e) { if (dragging) { aimWind(canvasPoint(e)); e.preventDefault(); } });
+    function endDrag() { dragging = false; }
+    cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+    try { var sw = JSON.parse(pref('wind', 'null')); if (sw && sw.length === 3) W.manual = norm3(sw); } catch (e) {}
+
+    // ---- media channels: extra Synesthesia CCs sampled from the field + mutation
+    var CH = { list: [], nextId: 1, lastPost: 0, mutations: 0 };
+    function mediaLabel(ch, cc) { return 'ch' + (ch + 1) + ' · cc' + cc; }
+    function renderChannels() {
+        var host = $('chanList');
+        host.innerHTML = '';
+        $('chanHint').style.display = CH.list.length ? 'none' : '';
+        CH.list.forEach(function (c) {
+            var row = document.createElement('div');
+            row.className = 'chan';
+            row.setAttribute('data-id', String(c.id));
+            var name = document.createElement('span');
+            name.innerHTML = '<b>' + mediaLabel(c.ch, c.cc) + (c.role && c.role !== 'free' ? ' · ' + c.role : '') + '</b> <em>' + Math.round(c.value * 127) + '</em>';
+            var bar = document.createElement('span'); bar.className = 'cbar'; bar.innerHTML = '<i style="width:' + Math.round(c.value * 100) + '%"></i>';
+            var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.setAttribute('data-remove', String(c.id)); rm.setAttribute('aria-label', 'Remove ' + mediaLabel(c.ch, c.cc)); rm.textContent = '×';
+            row.appendChild(name); row.appendChild(bar); row.appendChild(rm);
+            host.appendChild(row);
+        });
+    }
+    function addChannel(ch, cc, role) {
+        ch = ch | 0; cc = cc & 127;
+        role = ROLES.indexOf(role) >= 0 ? role : 'free';
+        if (CH.list.some(function (c) { return c.ch === ch && c.cc === cc; })) return null;
+        if (CH.list.length >= 12) return null;
+        var c = { id: CH.nextId++, ch: ch, cc: cc, role: role, pos: spherePoint(), phase0: Math.random(),
+                  pose: 0.5, flash: 0, value: 0.5, lastSent: -1 };
+        CH.list.push(c); renderChannels();
+        return c;
+    }
+    function removeChannel(id) { CH.list = CH.list.filter(function (c) { return c.id !== id; }); renderChannels(); }
+    function saveChannels() { savePref('channels', JSON.stringify(CH.list.map(function (c) { return [c.ch, c.cc, c.role]; }))); }
+    // the look roles: each shapes what the channel's CC does (grow / posterize / outline / transparency)
+    function roleValue(c, I) {
+        var u = 0.9 * dot3(c.pos, W.wind) + W.phase * 0.55 + (c.phase0 || 0);
+        return TM.roleValue(c.role, TM.breath(u), I, TM.breathEdge(u));   // grow · posterize (4 steps) · outline (fast swing) · transparency (inverse)
+    }
+    function fillMediaTargets(pairs) {
+        var sel = $('mediaTarget');
+        var sig = pairs.map(function (p) { return p[0] + ':' + p[1]; }).join(',');
+        if (sel.getAttribute('data-sig') === sig) return;
+        sel.innerHTML = '';
+        pairs.forEach(function (p) {
+            var o = document.createElement('option');
+            o.value = p[0] + ':' + p[1];
+            o.textContent = mediaLabel(p[0], p[1]) + ' · synesthesia';
+            sel.appendChild(o);
+        });
+        sel.setAttribute('data-sig', sig);
+    }
+    function weatherChannels(dt, I, side, up2) {
+        if (!CH.list.length) return;
+        var ccs = [], any = false;
+        CH.list.forEach(function (c) {
+            var wave = 0.5 + 0.5 * (0.30 + 0.70 * I) * fieldAt(c.pos, W.wind, side, up2, I, W.phase);
+            var base = (c.role && c.role !== 'free') ? roleValue(c, I) : wave;
+            // refresh-proportionate mutation: refresh rate ∝ gust², mutation step ∝ gust (lib/twin-mutation.js)
+            if (I > 0.02 && Math.random() < TM.refreshProbability(I, dt)) {
+                c.pose = TM.mutateStep(c.pose, I, Math.random);
+                c.flash = 1; CH.mutations += 1;
+            }
+            c.flash *= Math.exp(-dt * 6);
+            var k = Math.min(0.85, 0.15 + 0.60 * I);
+            c.value = clamp01(base * (1 - k) + c.pose * k);
+            var v7 = Math.round(c.value * 127);
+            if (v7 !== c.lastSent) { c.lastSent = v7; ccs.push({ channel: c.ch, cc: c.cc, value: v7 }); any = true; }
+        });
+        if (any && Date.now() - CH.lastPost > 80) {
+            CH.lastPost = Date.now();
+            post('/api/cc', { ccs: ccs }).then(function () {}, function () {});
+        }
+        if (W.frame % 3 === 0) {
+            var rows = document.querySelectorAll('#chanList .chan');
+            for (var ri = 0; ri < rows.length && ri < CH.list.length; ri++) {
+                var c2 = CH.list[ri];
+                rows[ri].querySelector('em').textContent = Math.round(c2.value * 127);
+                rows[ri].querySelector('.cbar i').style.width = Math.round(c2.value * 100) + '%';
+                rows[ri].querySelector('.cbar').style.opacity = String(0.55 + 0.45 * c2.flash);
+                if (c2.flash > 0.25) rows[ri].classList.add('mut'); else rows[ri].classList.remove('mut');
+            }
+        }
+    }
+    $('btnAddChannel').addEventListener('click', function () {
+        var v = ($('mediaTarget').value || '').split(':');
+        if (v.length !== 2) return;
+        var c = addChannel(parseInt(v[0], 10), parseInt(v[1], 10), $('mediaRole').value);
+        if (c) { saveChannels(); if (window.TwinSound) TwinSound.blip(0.6, { dur: 0.07 }); }
     });
+    $('chanList').addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('[data-remove]') : null;
+        if (!b) return;
+        removeChannel(parseInt(b.getAttribute('data-remove'), 10)); saveChannels();
+    });
+
+    // ---- canvas: the field drawn as a sphere with the five nodes, wave rings, wind arrow, rain, readouts
+    function drawWeather() {
+        var Wd = cv.width, Hd = cv.height, cx = SPH.cx, cy = SPH.cy, R = SPH.R, I = W.intensity;
+        cctx.clearRect(0, 0, Wd, Hd);
+        cctx.lineWidth = 1.2; cctx.strokeStyle = 'rgba(128,128,128,0.30)';
+        cctx.beginPath(); cctx.arc(cx, cy, R, 0, TWO_PI); cctx.stroke();
+        cctx.beginPath(); cctx.ellipse(cx, cy, R, R * 0.34, 0, 0, TWO_PI); cctx.stroke();
+        cctx.beginPath(); cctx.ellipse(cx, cy, R * 0.42, R, 0, 0, TWO_PI); cctx.stroke();
+        // wave rings: layer 1 always, layer 2 wakes at gust > 0.12, layer 3 at > 0.45
+        var layers = [
+            { col: '#2f6f5e', a: I >= 0 ? 1 : 0, r0: 0.52, am: 0.22, k: 2, ph: W.phase * 0.55 },
+            { col: '#c97b3f', a: I > 0.12 ? I : 0, r0: 0.34, am: 0.30, k: 4, ph: -W.phase * 1.05 },
+            { col: '#7c3aed', a: I > 0.45 ? I * I : 0, r0: 0.18, am: 0.36, k: 6, ph: W.phase * 1.70 }
+        ];
+        layers.forEach(function (ly) {
+            if (ly.a <= 0.01) return;
+            cctx.strokeStyle = ly.col; cctx.globalAlpha = 0.25 + 0.65 * ly.a; cctx.lineWidth = 1.4;
+            for (var ring = 0; ring < 2; ring++) {
+                cctx.beginPath();
+                for (var s = 0; s <= 54; s++) {
+                    var a = s / 54 * TWO_PI;
+                    var rr = R * ly.r0 * (1 + ly.am * ly.a * Math.sin(a * ly.k + ly.ph + ring * 2.1));
+                    var sx = cx + Math.cos(a) * rr, sy = cy + Math.sin(a) * rr * 0.86;
+                    if (s === 0) cctx.moveTo(sx, sy); else cctx.lineTo(sx, sy);
+                }
+                cctx.stroke();
+            }
+        });
+        cctx.globalAlpha = 1;
+        // the five nodes on the sphere, slowly spinning with the phase, projected obliquely
+        var ry = 0.5 + W.phase * 0.35, cs = Math.cos(ry), sn = Math.sin(ry);
+        for (var i = 0; i < FIELD.length; i++) {
+            var p = FIELD[i], px = p[0] * cs + p[2] * sn, pz = -p[0] * sn + p[2] * cs;
+            var nx = cx + px * R * 0.92, ny = cy + p[1] * R * 0.80 - pz * R * 0.30;
+            var val = W.out[WPARAMS[i]], rad = 5 + 8 * val;
+            cctx.beginPath(); cctx.arc(nx, ny, rad, 0, TWO_PI);
+            cctx.fillStyle = 'rgba(201,123,63,' + (0.30 + 0.70 * val).toFixed(2) + ')'; cctx.fill();
+            cctx.fillStyle = 'rgba(120,120,120,0.95)'; cctx.font = '11px ui-monospace,Menlo,monospace';
+            cctx.fillText(WPARAMS[i].slice(0, 4), nx + 10, ny + 4);
+        }
+        // wind arrow: the 3D wind vector in the same oblique projection
+        var w = W.wind, wx = w[0] * cs + w[2] * sn, wz = -w[0] * sn + w[2] * cs;
+        var len = 45 + 100 * I;
+        var ex = cx + wx * len, ey = cy + w[1] * len - wz * len * 0.30;
+        cctx.strokeStyle = '#c97b3f'; cctx.lineWidth = 3;
+        cctx.beginPath(); cctx.moveTo(cx, cy); cctx.lineTo(ex, ey); cctx.stroke();
+        cctx.beginPath(); cctx.arc(ex, ey, 4 + 5 * I, 0, TWO_PI); cctx.fillStyle = '#c97b3f'; cctx.fill();
+        // rain: density ∝ gust², falling streaks on the right
+        var drops = Math.floor(I * I * 110);
+        cctx.strokeStyle = 'rgba(90,140,200,0.55)'; cctx.lineWidth = 1;
+        for (var d0 = 0; d0 < drops; d0++) {
+            var rx = 392 + Math.random() * 235, r0 = 150 + Math.random() * 235;
+            cctx.beginPath(); cctx.moveTo(rx, r0); cctx.lineTo(rx - 3, r0 + 8 + 8 * I); cctx.stroke();
+        }
+        // readout panel (right)
+        cctx.fillStyle = 'rgba(120,120,120,0.9)'; cctx.font = '12px ui-monospace,Menlo,monospace';
+        cctx.fillText('GUST', 392, 34);
+        cctx.fillStyle = '#c97b3f'; cctx.font = 'bold 44px ui-monospace,Menlo,monospace';
+        cctx.fillText(I.toFixed(2), 390, 82);
+        cctx.fillStyle = 'rgba(120,120,120,0.9)'; cctx.font = '12px ui-monospace,Menlo,monospace';
+        cctx.fillText('wind ' + W.angle + '°' + (W.manual ? ' · dragged' : ' · gravity'), 392, 106);
+        cctx.fillText('dimension ' + W.dim + (I > 0.7 ? ' + rain' : ''), 392, 124);
+        for (var j = 0; j < 5; j++) {
+            var yy = 152 + j * 34, v2 = W.out[WPARAMS[j]];
+            cctx.fillStyle = 'rgba(120,120,120,0.95)';
+            cctx.fillText(WPARAMS[j].slice(0, 6), 392, yy + 11);
+            cctx.fillStyle = 'rgba(128,128,128,0.22)'; cctx.fillRect(466, yy, 152, 10);
+            cctx.fillStyle = '#2f6f5e'; cctx.fillRect(466, yy, 152 * v2, 10);
+        }
+        if (CH.list.length) {
+            cctx.fillStyle = 'rgba(120,120,120,0.9)';
+            cctx.fillText('media: ' + CH.list.length + ' · mutations ' + CH.mutations, 392, 330);
+        }
+    }
+
+    // ---- the 50 ms weather tick: gusts in/out, waves, rain, channels, posts, draw
+    function weatherTick() {
+        var dt = 0.05;
+        W.frame++;
+        W.activity *= 0.80;
+        var target = Math.min(1, W.activity + W.gust + (dragging ? 0.25 : 0));
+        W.gust *= 0.90; if (W.gust < 0.01) W.gust = 0;
+        W.intensity += (target - W.intensity) * (target > W.intensity ? 0.30 : 0.05);
+        var I = W.intensity;
+        var w = W.manual ? W.manual : (W.gravity ? norm3(W.gravity) : (W.wind || [0, 0, 1]));
+        W.wind = norm3(w);
+        W.angle = Math.round((90 - Math.atan2(W.wind[1], W.wind[0]) * 180 / Math.PI + 360) % 360);
+        W.phase += dt * (0.10 + 1.25 * I);
+        var side = cross3(W.wind, [0, 1, 0]);
+        if (Math.abs(side[0]) + Math.abs(side[1]) + Math.abs(side[2]) < 1e-3) side = [1, 0, 0];
+        side = norm3(side);
+        var up2 = norm3(cross3(side, W.wind));
+        var amp = 0.30 + 0.70 * I, vals = [];
+        for (var i = 0; i < FIELD.length; i++) {
+            var f = fieldAt(FIELD[i], W.wind, side, up2, I, W.phase);
+            if (Math.random() < (0.01 + 0.30 * I * I)) W.rain[i] = Math.min(1, W.rain[i] + 0.6 + 0.4 * Math.random());
+            W.rain[i] *= Math.exp(-dt * 10);
+            vals.push(clamp01(0.5 + 0.5 * amp * f + W.rain[i] * 0.22 * I));
+        }
+        var o = W.out;
+        o.complexity = clamp01(vals[0] * (0.45 + 0.55 * I) + 0.05);
+        o.speed = clamp01((0.10 + 0.82 * I) * (0.70 + 0.30 * vals[1]));
+        o.depth = clamp01(vals[2] * (0.35 + 0.65 * I));
+        o.chaos = clamp01(vals[3] * (0.20 + 0.80 * I) + 0.18 * I * I);
+        o.glide = clamp01(1.0 - 0.80 * I);
+        W.dim = 1 + (I > 0.12 ? 1 : 0) + (I > 0.45 ? 1 : 0) + (I > 0.70 ? 1 : 0);
+        weatherChannels(dt, I, side, up2);
+        var active = W.live || W.manual !== null || dragging || Date.now() - W.dragUntil < 800;
+        if ($('gyroOn').checked && active && Date.now() - W.lastPost > 90) {
+            var upd = {}, any = false;
+            WPARAMS.forEach(function (k) {
+                var prev = W.lastPosted[k];
+                if (prev === undefined || Math.abs(prev - o[k]) > 0.02) { upd[k] = r3(o[k]); W.lastPosted[k] = o[k]; any = true; }
+            });
+            if (any) post('/api/params', upd).then(function (r) { if (r && r.state) render(r.state); }, function () {});
+            W.lastPost = Date.now();
+        }
+        $('gustPill').textContent = 'gust ' + I.toFixed(2);
+        $('windPill').textContent = 'wind ' + W.angle + '°' + (W.manual ? ' ↺ dragged' : ' · gravity');
+        $('dimPill').textContent = 'dim ' + W.dim + (I > 0.7 ? ' + rain' : '');
+        $('motionLive').textContent = 'gust ' + I.toFixed(2) + ' · dimension ' + W.dim + '/4 · ' + (W.manual ? 'manual wind' : (W.gravity ? 'gravity wind' : 'orientation wind')) + (W.live ? ' · sensors live' : ' · sensors off');
+        if (W.frame % 2 === 0) drawWeather();
+    }
+    $('btnGust').addEventListener('click', function () { W.gust = Math.max(W.gust, 0.9); if (window.TwinSound) TwinSound.chirp(0.3, 0.85, 0.22); });
+    $('btnCalm').addEventListener('click', function () { W.gust = 0; W.activity = 0; W.intensity = Math.min(W.intensity, 0.04); W.rain = [0, 0, 0, 0, 0]; });
+    $('btnAutoWind').addEventListener('click', function () { W.manual = null; W.dragUntil = 0; try { localStorage.removeItem('tm-wind'); } catch (e) {} });
     $('gyroOn').checked = pref('gyroOn', '1') === '1';
     $('shakeOn').checked = pref('shakeOn', '1') === '1';
-    $('mapX').value = pref('mapX', 'complexity'); $('mapY').value = pref('mapY', 'depth');
-    [['gyroOn', 'gyroOn'], ['shakeOn', 'shakeOn'], ['mapX', 'mapX'], ['mapY', 'mapY']].forEach(function (p) {
+    [['gyroOn', 'gyroOn'], ['shakeOn', 'shakeOn']].forEach(function (p) {
         $(p[0]).addEventListener('change', function () { savePref(p[1], $(p[0]).type === 'checkbox' ? ($(p[0]).checked ? '1' : '0') : $(p[0]).value); });
     });
-    motionTick();
+    try { var savedCh = JSON.parse(pref('channels', '[]')); if (Array.isArray(savedCh)) savedCh.slice(0, 12).forEach(function (p) { addChannel(p[0], p[1], p[2]); }); } catch (e) {}
+    setInterval(weatherTick, 50);
+    window.__twinWeather = {
+        state: function () {
+            return { live: W.live, intensity: W.intensity, gust: W.gust, dim: W.dim, angle: W.angle,
+                wind: W.wind.slice(), manual: !!W.manual, phase: W.phase,
+                values: { complexity: W.out.complexity, speed: W.out.speed, depth: W.out.depth, chaos: W.out.chaos, glide: W.out.glide },
+                channels: CH.list.map(function (c) { return { id: c.id, ch: c.ch, cc: c.cc, role: c.role, value: c.value, pose: c.pose, flash: c.flash }; }),
+                mutations: CH.mutations };
+        },
+        aim: aimWind,
+        breath: breath,
+        roles: ROLES.slice(),
+    };
 
     // ------------------------------------------------------------ audio: microphone as a sensor
     var mic = { on: false, ctx: null, stream: null, analyser: null, data: null, level: 0, last: 0 };
@@ -545,6 +852,45 @@
     }
     wireUrl('hs', 'url-hs', 5173);
     wireUrl('solokit', 'url-solokit', 8000);
+
+    // ------------------------------------------------------------ pairing (?pair=<token> from the QR)
+    var pairToken = null;
+    try {
+        var qp = new URLSearchParams(location.search).get('pair');
+        if (qp) localStorage.setItem('twin-mobile-pair', qp);
+        pairToken = localStorage.getItem('twin-mobile-pair');
+    } catch (e) {}
+    if (pairToken) {
+        var pp = $('pairPill');
+        pp.hidden = false; pp.textContent = 'paired'; pp.title = 'pair token ' + pairToken;
+    }
+
+    // ------------------------------------------------------------ keyboard shortcuts
+    // 1-4 moods · 5 / M meditate · G gust · C calm · B bypass · X random glitch · A auto wind
+    document.addEventListener('keydown', function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        var k = (e.key || '').toLowerCase();
+        if (k >= '1' && k <= '4') {
+            doAction('preset', parseInt(k, 10));
+            if (T) [0.2, 0.35, 0.5].forEach(function (v, i) { setTimeout(function () { T.blip(v, { dur: 0.08 }); }, i * 70); });
+        } else if (k === '5' || k === 'm') {
+            doAction('preset', 5);
+            if (T) [0.12, 0.2, 0.3].forEach(function (v, i) { setTimeout(function () { T.blip(v, { dur: 0.16 }); }, i * 160); });
+        } else if (k === 'g') {
+            W.gust = Math.max(W.gust, 0.9); if (T) T.chirp(0.3, 0.85, 0.22);
+        } else if (k === 'c') {
+            W.gust = 0; W.activity = 0; W.intensity = Math.min(W.intensity, 0.04); W.rain = [0, 0, 0, 0, 0];
+        } else if (k === 'b') {
+            post('/api/params', { bypass: !(lastState && lastState.bypass) }).then(function (r) { if (r && r.state) render(r.state); }, setOffline);
+        } else if (k === 'x') {
+            var kind = GLITCHES[Math.floor(Math.random() * GLITCHES.length)];
+            flashPad(kind); doAction('glitch', kind); glitchSound(kind);
+        } else if (k === 'a') {
+            W.manual = null; W.dragUntil = 0; try { localStorage.removeItem('tm-wind'); } catch (err) {}
+        }
+    });
 
     // ------------------------------------------------------------ boot
     var startTab = pref('tab', 'desk');

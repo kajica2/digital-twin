@@ -6,13 +6,26 @@
 | tab | what it does |
 |---|---|
 | **Desk** | Synesthesia / MIDI Evolver: 4 mood chips (Calm · Flow · Restless · Storm), 5 sliders (complexity, speed, depth, chaos, glide), 8 glitch pads (Snap, Jump, Stutter, Chop, Flicker, Invert, Shuffle, Crush), Bypass, Reseed, Recenter, Randomize, sound card, evolver endpoint. Same HTTP API as `pages/midi-evolver.html`. |
-| **Motion** | Gyroscope. **Enable motion sensors** (asks `DeviceOrientationEvent.requestPermission()` on iOS) → tilt left/right and forward/back drive two evolver controls (selects, default complexity + depth; 40° from the calibrated baseline = full range), a bubble shows the tilt, **Calibrate** sets the baseline to how you're holding the phone, **shake** (`devicemotion`, impulse > 11 m/s²) fires a random glitch (throttled 1.2 s). Everything goes through the same smoothed followers + slew limiter. |
+| **Motion** | **The weather field** (3D + time + gust). Not two axes: gravity gives the wind a direction in 3D, movement gusts the intensity in and out, **breath waves** roll through the field — forward → a little back → even more forward → a little back → soft exhale (`TwinMutation.breath`) — a new dimension wakes as the gust rises (dim 1→4), rain falls at the peaks. The five evolver controls are five points sampled from the same 3D field (`complexity, depth, chaos` from the field; `speed` from the gust; `glide` falls as the gust rises). **Drag on the field canvas to aim the wind by hand** — the angle you drag to is the angle the whole feel takes (Auto wind returns to gravity). **Gust** pulses the intensity, **Calm** settles it, **shake** fires a random glitch. **Media channels**: add extra Synesthesia CCs (the 19 mapped targets) with a look role — `grow` (breathing ratchet), `posterize` (4 steps), `outline` (pulses on the fast swings of the breath), `transparency` (fades out as the breath rises) or `free` — each taking **refresh-proportionate mutations** (refresh rate 0.4 + 9·gust² Hz, mutation step ∝ gust; flashing rows show the mutation). |
 | **Audio** | Microphone as an audio-reactive sensor: `getUserMedia` → AnalyserNode RMS (smoothed) → drives the selected evolver control (depth / chaos / speed / complexity). Plus the links to the **auditory tools**: Audio Tagger, Loopable Video Segmenter, GarageBand Mixer, Audio Splitter, HeartMuLa, Audio Toolkit. |
 | **Learn** | **Harmonic Study Engine** (`http://<mac>:5173` — its FastAPI backend also defaults to :8765, the evolver's port: run it with `BACKEND_PORT=8766` or stop the evolver), **SoloKit** (`solokit serve --port 8000`), and the twin guides (Playbook, How-to, MIDI Evolver desk). The URL fields are editable and remembered. |
 
 API base: over `http://` the page calls `http://<same-host>:8765`; over `https://` it calls
 `location.origin + '/evolver-api'`, which the HTTPS server below proxies to the evolver
 (mixed content would be blocked otherwise). `?api=` or the Desk endpoint field overrides.
+
+### Keyboard shortcuts (page open on a computer too)
+
+`1`–`4` moods (Calm · Flow · Restless · Storm) · `5` / `M` **Meditate** (preset 5: c .22, s .07, d .55, k .05, g .95 — also CC 87 / `/evolver/preset 5`) · `G` gust · `C` calm · `B` bypass · `X` random glitch · `A` auto wind.
+
+### QR pairing
+
+`npm run mobile:serve` prints the pair URL and serves **`/pair`** on the computer: a page with a
+pure-SVG QR code (vendored `scripts/qrcodegen.py`, MIT — Python ≥3.9) encoding
+`…/pages/mobile.html?pair=<token>` (the token is kept in `~/.kai/certs/twin-mobile-pair.json`, 0600;
+the URL follows whatever Host you opened `/pair` with, so localhost, the LAN IP or a tunnel domain all work).
+Scan it with the phone camera → Twin Mobile opens with the **paired** pill and remembers the token in
+`localStorage`; `/pair` polls `/api/pair/status` and flips to “Paired ✓”.
 
 ## Running it on the phone
 
@@ -29,6 +42,27 @@ then **Share → Add to Home Screen**.
 
 On a plain static server (`npm run serve`, `http://<lan-ip>:5173/pages/mobile.html`) the
 Desk still works over the evolver API; motion/mic buttons will report the browser refusal.
+
+## The algorithm — `lib/twin-mutation.js` (programmatic, browser + Node)
+
+The breathing field and refresh-proportionate mutation live in one module (`window.TwinMutation`
+in the page, `require('./lib/twin-mutation.js')` in Node):
+
+- `breath(u)` — forward 0→0.62, a little back to 0.50, even more forward to 1.0, a little back to
+  0.88, settle to 1.0, soft exhale to 0 (smoothstep, period 1)
+- `refreshPerSecond(I) = 0.4 + 9·I²`, `refreshProbability(I, dt)`, `mutateStep(pose, I, rnd)`
+  (step ±(0.15..0.70)·I), `applyMutations(channels, I, dt, rnd)`
+- `roleValue(role, breath, I, edge)` for grow / posterize / outline / transparency,
+  `breathEdge(u)`
+- `frameFor(wind)`, `fieldAt(point, frame, I, phase)`, `spherePoint(rnd)`, `fieldPoints(n)`
+- `paramsFromField(vals, I)`, `dimOf(I)`
+- `createMediator({rnd})` — stateful: `.addChannel(ch, cc, role)`, `.step(dt, {intensity, wind, phase, rain})`
+  → `{params:{complexity,speed,depth,chaos,glide}, cc:[{channel,cc,value}], mutations, dim}`
+
+The page uses the module (`TM.*`) for every breath sample, role and mutation; the evolver takes the
+media channels as raw CCs via **`POST /api/cc`** (`{"channel":0,"cc":21,"value":64}` or
+`{"ccs":[…]}` → mididings out; `raw_cc_sent` in `/api/state`; pre-flight check 16). Tests:
+`npm run test:twin-mutation` (36 checks, Node).
 
 ## Sound — `lib/ui-sound.js` (shared by every tool that can use it)
 
@@ -57,6 +91,8 @@ Opt a page out with `<html data-twin-sound="off">`; mount it yourself with `Twin
 ## Tests
 
 ```bash
-cd e2e && node mobile.spec.mjs      # 35 checks — tabs, desk, tilt/shake (synthetic events), mic, learn, sound
+cd e2e && node mobile.spec.mjs      # 50 checks — tabs, desk, weather field (synthetic motion + drag), channels, shortcuts, sound
 cd e2e && node ui-sound.spec.mjs    # 37 checks — the shared sound module on all 6 wired pages
+cd e2e && node mobile-pair.spec.mjs # 13 checks — QR pairing (/pair, token, paired pill, proxy)
+npm run test:twin-mutation          # 36 checks — the mutation algorithm, Node
 ```

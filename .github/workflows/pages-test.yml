@@ -321,6 +321,10 @@ jobs:
           # logs blips and computes the tone frequency, which is what the spec asserts).
           cd "$GITHUB_WORKSPACE/e2e" && node ui-sound.spec.mjs
 
+          # QR pairing for Twin Mobile: scripts/mobile-serve.py --no-tls on a random port,
+          # /pair renders an inline SVG QR, opening ?pair=<token> marks the phone paired.
+          cd "$GITHUB_WORKSPACE/e2e" && node mobile-pair.spec.mjs
+
           echo "(watcher specs are filesystem-only and require a live chart-watcher LaunchAgent + mscore, neither of which exists on Linux CI runners. Run locally via npm run test:watcher && npm run test:songs-watcher. The watcher.spec.mjs + songs-watcher.spec.mjs files exist in e2e/ for that purpose.)"
 
       - name: Upload screenshots on failure

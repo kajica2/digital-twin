@@ -44,6 +44,7 @@ Buttons / actions (OSC value, or MIDI CC ≥64):
 | center | `/evolver/center` | 85 | park everything at 64 for a beat, then resume |
 | randomize | `/evolver/randomize` | 86 | jump to a random point in parameter space |
 | reset | `/evolver/reset` | — | back to defaults |
+| preset 5 Meditate | `/evolver/preset 5` | 87 | c .22 s .07 d .55 k .05 g .95 |
 | glitch: snap | `/evolver/glitch/snap` | 90 | random pose for all targets, eased in/out (0.40 s) |
 | glitch: jump | `/evolver/glitch/jump` | 91 | ±0.4 random offset on every target (0.40 s) |
 | glitch: stutter | `/evolver/glitch/stutter` | 92 | hold the current values ~0.35 s, then resume (0.55 s) |
@@ -71,6 +72,7 @@ preset LEDs follow whichever control moved.
 - `POST /api/params` — `{"complexity":0..1,"speed":0..1,"depth":0..1,"chaos":0..1,"glide":0..1,"bypass":bool}` (any subset)
   or `{"action":"preset","value":2}` / `{"action":"reseed"}` / `{"action":"center"}` / `{"action":"randomize"}`
 - `GET /api/preflight` — runs the pre-flight checks, returns `{ok, passed, failed, warned, checks:[…]}`
+- `POST /api/cc` — raw CC out ("media channels"): `{"channel":0,"cc":21,"value":64}` or `{"ccs":[…]}` → mididings; `raw_cc_sent` in `/api/state`
 - `POST /api/reset`, `GET /api/health`
 
 ## Commands
@@ -79,7 +81,7 @@ preset LEDs follow whichever control moved.
 lib/midi-evolver/scripts/install.sh             # brew deps, runtime venv in ~/.kai/midi-evolver/venv,
                                                 # midi-evolver + mididings, launchd agent, pre-flight
 ~/.kai/scripts/midi-evolver-service.sh status|start|stop|restart
-~/.kai/scripts/midi-evolver preflight           # 15-check end-to-end pre-flight test
+~/.kai/scripts/midi-evolver preflight           # 16-check end-to-end pre-flight test
 ~/.kai/scripts/midi-evolver status
 ~/.kai/scripts/midi-evolver send complexity 0.7   # or: send preset 2 · send bypass on · send reseed
 ~/.kai/scripts/midi-evolver simulate --seconds 5  # headless maths (no MIDI)
@@ -122,7 +124,7 @@ change feedback targets), `run/midi-evolver.state.json` (persisted controls).
 | `src/midi_evolver/http_api.py` | JSON HTTP API for the twin page |
 | `src/midi_evolver/midi_out.py` | mididings/JACK output stage |
 | `src/midi_evolver/service.py` | wiring, ticker, feedback, actions, state |
-| `src/midi_evolver/preflight.py` | the 15 end-to-end checks |
+| `src/midi_evolver/preflight.py` | the 16 end-to-end checks |
 | `src/midi_evolver/__main__.py` | CLI (serve / preflight / status / send / simulate) |
 | `tools/make-touchosc-template.py` | generates `touchosc/synesthesia_evolver.tosc` (16 buttons + 5 faders, OSC) |
 | `touchosc/synesthesia_evolver.tosc` | the TouchOSC pad (generated — edit the generator) |

@@ -21,21 +21,131 @@ usage:
                                   [--evolver http://127.0.0.1:8765]
                                   [--cert-dir ~/.kai/certs] [--no-tls]
 
+Pairing: open  https://<lan-ip>:8443/pair  on the computer → a QR code appears.
+Scan it with the phone camera → the phone opens the paired Twin Mobile
+(…/pages/mobile.html?pair=<token>) and remembers the pairing.
+
 Then on the phone (same Wi-Fi):  https://<lan-ip>:8443/pages/mobile.html
 """
 from __future__ import annotations
 
 import argparse
 import http.server
+import json
 import os
+import secrets
 import socket
 import ssl
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
 PROXY_PREFIX = "/evolver-api"
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import qrcodegen  # vendored, MIT (scripts/qrcodegen.py)
+except Exception:  # pragma: no cover
+    qrcodegen = None
+
+
+def qr_svg(text: str, border: int = 4, scale: int = 7) -> str:
+    """A self-contained SVG QR code (pure python, no deps)."""
+    if qrcodegen is None:
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="5" font-size="1">qrcodegen missing</text></svg>'
+    qr = qrcodegen.QrCode.encode_text(text, qrcodegen.QrCode.Ecc.MEDIUM)
+    n = qr.get_size()
+    size = (n + 2 * border) * scale
+    rects = []
+    for y in range(n):
+        for x in range(n):
+            if qr.get_module(x, y):
+                rects.append(f'<rect x="{(x + border) * scale}" y="{(y + border) * scale}" width="{scale}" height="{scale}"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" width="{size}" height="{size}" role="img" aria-label="Pairing QR code">'
+            f'<rect width="{size}" height="{size}" fill="#ffffff"/><g fill="#111111">{"".join(rects)}</g></svg>')
+
+
+class Pair:
+    """Persistent pairing token + 'has the phone opened the paired page' state."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.token = ""
+        self.paired_at = 0.0
+        self.paired_ua = ""
+        self.load()
+
+    def load(self) -> None:
+        try:
+            with open(self.path, "r", encoding="utf-8") as fh:
+                d = json.load(fh)
+            self.token = str(d.get("token") or "")
+            self.paired_at = float(d.get("paired_at") or 0)
+            self.paired_ua = str(d.get("paired_ua") or "")
+        except Exception:
+            pass
+        if len(self.token) < 8:
+            self.token = secrets.token_hex(4)          # 8 hex chars
+            self.save()
+
+    def save(self) -> None:
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            with open(self.path, "w", encoding="utf-8") as fh:
+                json.dump({"token": self.token, "paired_at": self.paired_at, "paired_ua": self.paired_ua}, fh)
+            os.chmod(self.path, 0o600)
+        except Exception:
+            pass
+
+    def mark_paired(self, ua: str = "") -> None:
+        self.paired_at = time.time()
+        if ua:
+            self.paired_ua = ua[:200]
+        self.save()
+
+
+PAIR_PAGE = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pair Twin Mobile</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       background:#14171e;color:#eef0f4;font-family:Inter,system-ui,sans-serif;text-align:center;padding:24px}
+  h1{font-size:22px;margin:0 0 6px;font-weight:650}
+  p{color:#9aa3b2;max-width:56ch;margin:6px 0;font-size:14px;line-height:1.5}
+  .qr{background:#fff;padding:14px;border-radius:16px;margin:18px 0;box-shadow:0 6px 30px rgba(0,0,0,.4)}
+  .qr svg{display:block;width:min(70vw,320px);height:auto}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#c97b3f;word-break:break-all}
+  .state{font-family:ui-monospace,Menlo,monospace;font-size:13px;padding:8px 14px;border-radius:999px;border:1px solid #3a4256;color:#9aa3b2}
+  .state.ok{border-color:#2f6f5e;color:#8cc8b0}
+  .state.off{border-color:#b45309;color:#fbbf24}
+</style></head><body>
+<h1>Pair Twin Mobile</h1>
+<p>Open the <b>Camera</b> app on the phone and scan this code. The phone opens Twin Mobile already paired —
+it remembers the computer and the token.</p>
+<div class="qr">__QR__</div>
+<p><code>__URL__</code></p>
+<div id="state" class="state">waiting for the phone…</div>
+<p>Same Wi-Fi network needed (the phone talks straight to this computer).</p>
+<script>
+  var t0 = Date.now();
+  function poll() {
+    fetch('/api/pair/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      var el = document.getElementById('state');
+      if (s.paired) {
+        el.className = 'state ok';
+        el.textContent = 'Paired ✓ — ' + (s.paired_ago != null ? Math.round(s.paired_ago) + 's ago' : 'just now') + ' · ' + (s.paired_ua || 'phone');
+      } else {
+        el.className = 'state';
+        el.textContent = 'waiting for the phone… (' + Math.round((Date.now() - t0) / 1000) + 's)';
+      }
+    }).catch(function () {});
+  }
+  setInterval(poll, 900); poll();
+</script>
+</body></html>
+"""
 
 
 def lan_ip() -> str:
@@ -67,6 +177,16 @@ def ensure_cert(cert_dir: str, ip: str):
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     evolver = "http://127.0.0.1:8765"
+    pair = None
+    pair_url = ""
+    scheme = "https"
+    default_host = "127.0.0.1:8443"
+
+    def pair_url_for_request(self):
+        """The pair URL uses the Host the browser used to reach /pair — so it works for
+        localhost, the LAN IP, or a tunnel domain in front of this server."""
+        host = self.headers.get("Host") or self.default_host
+        return f"{self.scheme}://{host}/pages/mobile.html?pair={self.pair.token}"
 
     def log_message(self, fmt, *args):  # quieter: only proxy errors + page loads
         first = args[0] if args else ""
@@ -118,7 +238,35 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def _send(self, code, body, ctype="application/json"):
+        data = body.encode("utf-8") if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self._cors()
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _pair_status(self):
+        p = self.pair
+        return {"ok": True, "paired": p.paired_at > 0, "paired_at": p.paired_at or None,
+                "paired_ago": (time.time() - p.paired_at) if p.paired_at else None,
+                "paired_ua": p.paired_ua or None, "url": self.pair_url}
+
     def do_GET(self):  # noqa: N802
+        path, _, query = self.path.partition("?")
+        if path == "/pair" or path == "/pair/":
+            url = self.pair_url_for_request()
+            self.pair_url = url
+            html = PAIR_PAGE.replace("__QR__", qr_svg(url)).replace("__URL__", url)
+            return self._send(200, html, "text/html; charset=utf-8")
+        if path == "/api/pair/status":
+            return self._send(200, json.dumps(self._pair_status()))
+        if path.endswith("/pages/mobile.html") and "pair=" in query and self.pair is not None:
+            tok = query.split("pair=", 1)[1].split("&", 1)[0]
+            if tok == self.pair.token:
+                self.pair.mark_paired(self.headers.get("User-Agent", ""))
         if self.path.startswith(PROXY_PREFIX):
             return self._proxy("GET")
         return super().do_GET()
@@ -141,10 +289,13 @@ def main() -> int:
     ap.add_argument("--evolver", default="http://127.0.0.1:8765")
     ap.add_argument("--cert-dir", default=os.path.expanduser("~/.kai/certs"))
     ap.add_argument("--no-tls", action="store_true", help="plain http (no gyroscope/mic on the phone, useful for testing)")
+    ap.add_argument("--pair-file", default=None, help="pairing token/state json (default: <cert-dir>/twin-mobile-pair.json)")
     args = ap.parse_args()
 
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     Handler.evolver = args.evolver
+    pair_file = os.path.expanduser(args.pair_file) if args.pair_file else os.path.join(os.path.expanduser(args.cert_dir), "twin-mobile-pair.json")
+    Handler.pair = Pair(pair_file)
 
     def handler(*a, **kw):
         return Handler(*a, directory=repo, **kw)
@@ -159,7 +310,12 @@ def main() -> int:
         ctx.load_cert_chain(crt, key)
         httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
         scheme = "https"
+    Handler.scheme = scheme
+    Handler.default_host = f"{ip}:{args.port}"
+    Handler.pair_url = f"{scheme}://{ip}:{args.port}/pages/mobile.html?pair={Handler.pair.token}"
     print(f"twin mobile:  {scheme}://{ip}:{args.port}/pages/mobile.html", flush=True)
+    print(f"pair (QR):    {scheme}://{ip}:{args.port}/pair   ← open on the computer, scan with the phone camera", flush=True)
+    print(f"              → {Handler.pair_url}", flush=True)
     print(f"              (evolver proxy: {scheme}://{ip}:{args.port}/evolver-api  ->  {args.evolver})", flush=True)
     print("              the phone must be on the same Wi-Fi; accept the self-signed certificate once.", flush=True)
     try:

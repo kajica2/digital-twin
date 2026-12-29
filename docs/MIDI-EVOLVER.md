@@ -21,7 +21,7 @@ page), **OSC** (the TouchOSC pad) and **MIDI CC** (any controller on the cable).
 | glide | `/evolver/glide` 0..1 | 75 | output smoothing, 0.03 s (snappy) → 1.43 s (soft) |
 | bypass | `/evolver/bypass` 0/1 | 72 (≥64) | freeze: no messages; release resumes exactly where it stopped |
 
-Mood presets (`/evolver/preset/1..4`, CC 80–83 — also `/evolver/preset 2`):
+Mood presets (`/evolver/preset/1..5`, CC 80–83 + 87 = Meditate — also `/evolver/preset 2`):
 
 | # | name | c | s | depth | chaos | glide |
 |---|---|---|---|---|---|---|
@@ -29,6 +29,7 @@ Mood presets (`/evolver/preset/1..4`, CC 80–83 — also `/evolver/preset 2`):
 | 2 | Flow | 0.50 | 0.40 | 0.45 | 0.30 | 0.50 |
 | 3 | Restless | 0.75 | 0.75 | 0.60 | 0.65 | 0.35 |
 | 4 | Storm | 0.95 | 0.90 | 0.90 | 0.90 | 0.10 |
+| 5 | Meditate | 0.22 | 0.07 | 0.55 | 0.05 | 0.95 |
 
 Actions: `/evolver/reseed` (CC 84) new random personalities, `/evolver/center` (CC 85)
 park everything at 64 for a beat then resume, `/evolver/randomize` (CC 86) random point in
@@ -137,16 +138,19 @@ The runtime venv and the launcher live in `~/.kai/` (`~/.kai/midi-evolver/venv`,
 The launchd agent `com.kai.midi-evolver` (KeepAlive) runs the wrapper: it starts
 `jackd -n kai-midi -X coremidi -d dummy -r 48000 -p 256` if needed and then the evolver.
 
-## Pre-flight (15 checks)
+## Pre-flight (16 checks)
 
 mididings importable with jack · jackd process · JACK server reachable · JACK CoreMIDI
 port for IAC Bus 1 matches the out pattern · CoreMIDI has IAC Bus 1 · Synesthesia running
 (warn) · Synesthesia maps CCs for IAC (warn) · HTTP API answers · mididings engine active ·
 evolver ticking · HTTP param round-trip · OSC round-trip · MIDI CC round-trip
-(ch 16 CC 70/72 via CoreMIDI) · glitch action accepted (`snap`) · IAC loopback sniff sees CC
-traffic for 1 s. Pre-flight restores the controls it touches (including the preset).
+(ch 16 CC 70/72 via CoreMIDI) · glitch action accepted (`snap`) · raw CC endpoint (`POST /api/cc`) ·
+IAC loopback sniff sees CC traffic for 1 s. Pre-flight restores the controls it touches (including the preset).
 
 The same checks run from the twin page (GET `/api/preflight`).
+
+Raw CC "media channels": `POST /api/cc` `{"channel":0,"cc":21,"value":64}` or `{"ccs":[…]}` sends
+CCs straight through mididings (bypassing the 5 parameters); `raw_cc_sent` in `/api/state`.
 
 ## TouchOSC template
 

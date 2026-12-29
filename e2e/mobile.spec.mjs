@@ -49,6 +49,11 @@ function check(name, ok, detail = '') {
     console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// click after centring the element (the fixed bottom tab bar can sit over buttons near the fold)
+async function clickSel(page, sel) {
+    await page.evaluate((s) => { const el = document.querySelector(s); if (el) { el.scrollIntoView({ block: 'center' }); el.click(); } }, sel);
+    await sleep(45);
+}
 
 function findChrome() {
     if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
@@ -60,6 +65,8 @@ function findChrome() {
 // ---- the stubbed evolver API -------------------------------------------------
 const stub = { complexity: 0.5, speed: 0.4, depth: 0.45, chaos: 0.3, glide: 0.5, bypass: false, preset: null, preset_name: null, glitch: null };
 const posted = [];
+const ccPosts = [];
+const PAIRS = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 8], [0, 21], [0, 22], [0, 23], [0, 24], [0, 25], [0, 26], [0, 27], [0, 28], [0, 29], [0, 30], [0, 31], [0, 32], [1, 11], [1, 23]];
 
 function stateJSON() {
     return {
@@ -68,7 +75,7 @@ function stateJSON() {
         bypass: stub.bypass, preset: stub.preset, preset_name: stub.preset_name, glitch: stub.glitch,
         params: { complexity: stub.complexity, speed: stub.speed, depth: stub.depth, chaos: stub.chaos, glide: stub.glide, bypass: stub.bypass },
         smoothed: { rate_hz: 0.25, active_fraction: 0.7, amplitude: 0.35, output_tau_s: 0.4, seed: 1 },
-        targets: { count: 19, source: 'stub', pairs: [[0, 21]], values: [[0, 21, 64]], detail: [] },
+        targets: { count: 19, source: 'stub', pairs: PAIRS, values: PAIRS.map((p) => [p[0], p[1], 64]), detail: [] },
         output: { backend: 'mididings/jack', client: 'midi-evolver', connected: true, events_sent: 1234, ticks: 60 },
         events_sent: 1234, ticks: 60, uptime_s: 10,
         sources: { http: 1, osc: 0, midi: 0, state: 0 }, last_input: null,
@@ -88,6 +95,12 @@ async function handleStub(req) {
     if (url.endsWith('/api/state') && method === 'GET') {
         return req.respond({ status: 200, headers: { ...cors(), 'Content-Type': 'application/json' }, body: JSON.stringify(stateJSON()) });
     }
+    if (url.endsWith('/api/cc') && method === 'POST') {
+        let body = {};
+        try { body = JSON.parse(req.postData() || '{}'); } catch { /* ignore */ }
+        ccPosts.push(body);
+        return req.respond({ status: 200, headers: { ...cors(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true, sent: (body.ccs || []).length }) });
+    }
     if (url.endsWith('/api/params') && method === 'POST') {
         let body = {};
         try { body = JSON.parse(req.postData() || '{}'); } catch { /* ignore */ }
@@ -95,8 +108,8 @@ async function handleStub(req) {
         if (body.action === 'glitch') {
             stub.glitch = { kind: body.value, t: 0.1, duration: 0.4, progress: 0.25 };
         } else if (body.action === 'preset') {
-            const presets = { 1: 'Calm', 2: 'Flow', 3: 'Restless', 4: 'Storm' };
-            const vals = { 1: [0.2, 0.15, 0.25, 0, 0.9], 2: [0.5, 0.4, 0.45, 0.3, 0.5], 3: [0.75, 0.75, 0.6, 0.65, 0.35], 4: [0.95, 0.9, 0.9, 0.9, 0.1] };
+            const presets = { 1: 'Calm', 2: 'Flow', 3: 'Restless', 4: 'Storm', 5: 'Meditate' };
+            const vals = { 1: [0.2, 0.15, 0.25, 0, 0.9], 2: [0.5, 0.4, 0.45, 0.3, 0.5], 3: [0.75, 0.75, 0.6, 0.65, 0.35], 4: [0.95, 0.9, 0.9, 0.9, 0.1], 5: [0.22, 0.07, 0.55, 0.05, 0.95] };
             const v = vals[body.value];
             if (v) { [stub.complexity, stub.speed, stub.depth, stub.chaos, stub.glide] = v; stub.preset = body.value; stub.preset_name = presets[body.value]; }
         } else if (typeof body.bypass === 'boolean') {
@@ -216,39 +229,105 @@ try {
     await sleep(120);
     check('choosing square works too', (await page.evaluate(() => window.TwinSound.state().wave)) === 'square');
 
-    // ---- 6. motion: tilt + shake ------------------------------------------------------------
-    await page.click('nav.tabs button[data-tab="motion"]');
-    await page.click('#btnMotion');
-    await sleep(150);
+    // ---- 6. motion: the weather field (3D breathing field · drag-aimed wind · gust · media channels)
+    await clickSel(page, 'nav.tabs button[data-tab="motion"]');
+    await clickSel(page, '#btnMotion');
+    await sleep(200);
     const live = await page.$eval('#motionState', (el) => el.textContent);
-    check('Enable motion sensors attaches the listeners (no native permission API in test Chrome)', /sensors live/.test(live), live);
-    await page.click('#btnCalibrate').catch(() => {});
-    await page.evaluate(() => {
-        const ev = new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 0, gamma: 0 });
-        window.dispatchEvent(ev);
-    });
-    await sleep(180);
-    await page.evaluate(() => { document.getElementById('btnCalibrate').click(); });          // baseline at 0/0
-    await sleep(120);
+    check('Enable motion sensors attaches the listeners', /sensors live/.test(live), live);
+    const w0 = await page.evaluate(() => window.__twinWeather.state());
+    check('the weather starts calm (gust ≈ 0, dimension 1)', w0.intensity < 0.05 && w0.dim === 1, `gust ${w0.intensity.toFixed(2)} dim ${w0.dim}`);
+
+    const br = await page.evaluate(() => [0.22, 0.36, 0.6, 0.74, 0.9].map((u) => +window.__twinWeather.breath(u).toFixed(3)));
+    check('breath waveform: forward 0.62 → little back 0.50 → more forward 1.0 → little back 0.88 → 1.0',
+        br[0] > br[1] && br[2] > br[0] && br[2] > br[3] && br[4] >= br[3], br.join(' → '));
+    check('TwinMutation (the shared algorithm) is loaded with its roles', await page.evaluate(() => !!window.TwinMutation && window.TwinMutation.ROLES.join(',') === 'free,grow,posterize,outline,transparency'));
+
+    // simulated phone motion → gust rises, dimension grows, evolver params are POSTed
     posted.length = 0;
     await page.evaluate(() => {
-        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 20, gamma: 20 }));
+        for (let i = 0; i < 6; i++) {
+            window.dispatchEvent(new DeviceMotionEvent('devicemotion', {
+                accelerationIncludingGravity: { x: 1, y: 2, z: 10.5 }, acceleration: { x: 2, y: 3, z: 4 },
+                rotationRate: { alpha: 40, beta: 160, gamma: 60 }, interval: 16,
+            }));
+        }
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 40, gamma: 15 }));
     });
     await sleep(450);
-    const tiltPost = posted.find((p) => typeof p.complexity === 'number');
-    check('tilt γ +20° → POSTs complexity 0.75 (baseline + 40° = full range)', !!tiltPost && Math.abs(tiltPost.complexity - 0.75) < 0.02, JSON.stringify(tiltPost || null));
-    const depthPost = posted.find((p) => typeof p.depth === 'number');
-    check('tilt β +20° → POSTs depth 0.75', !!depthPost && Math.abs(depthPost.depth - 0.75) < 0.02, JSON.stringify(depthPost || null));
-    const bubbleMoved = await page.evaluate(() => document.getElementById('dot').style.left);
-    check('the tilt bubble follows the phone', bubbleMoved && bubbleMoved !== '50%', bubbleMoved);
+    const w1 = await page.evaluate(() => window.__twinWeather.state());
+    check('moving the phone raises the gust and wakes a new dimension', w1.intensity > 0.15 && w1.dim >= 2, `gust ${w1.intensity.toFixed(2)} dim ${w1.dim}`);
+    const paramPost = posted.find((p) => typeof p.complexity === 'number' || typeof p.speed === 'number' || typeof p.depth === 'number' || typeof p.chaos === 'number');
+    check('the weather field POSTs evolver params (0..1)', !!paramPost && Object.keys(paramPost).every((k) => ['complexity', 'speed', 'depth', 'chaos', 'glide'].includes(k) && paramPost[k] >= 0 && paramPost[k] <= 1), JSON.stringify(paramPost || null));
 
+    // Gust / Calm
+    await clickSel(page, '#btnGust'); await clickSel(page, '#btnGust'); await sleep(300);
+    const wGust = await page.evaluate(() => window.__twinWeather.state());
+    check('Gust raises the gust and the dimension', wGust.intensity > w1.intensity && wGust.dim >= 3, `gust ${wGust.intensity.toFixed(2)} dim ${wGust.dim}`);
+    await clickSel(page, '#btnCalm'); await sleep(800);
+    const wCalm = await page.evaluate(() => window.__twinWeather.state());
+    check('Calm lets the gust settle back down', wCalm.intensity < wGust.intensity * 0.5, `${wCalm.intensity.toFixed(2)} vs ${wGust.intensity.toFixed(2)}`);
+
+    // drag on the field → aim the wind by hand (the angle the whole feel takes)
+    await page.evaluate(() => document.getElementById('weatherCanvas').scrollIntoView({ block: 'center' }));
+    await sleep(150);
+    const rect = await page.evaluate(() => { const r = document.getElementById('weatherCanvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    const beforeDrag = await page.evaluate(() => window.__twinWeather.state());
+    const px = rect.x + rect.w * ((185 + 120) / 640), py = rect.y + rect.h * (205 / 410);
+    await page.mouse.move(px, py); await page.mouse.down(); await page.mouse.move(px + 3, py - 2); await page.mouse.up();
+    await sleep(250);
+    const aimed = await page.evaluate(() => window.__twinWeather.state());
+    check('dragging the field aims the wind by hand (manual, new angle)', aimed.manual === true && (aimed.angle !== beforeDrag.angle || !beforeDrag.manual), `angle ${beforeDrag.angle}° → ${aimed.angle}° · wind ${aimed.wind.join(',')}`);
+    await clickSel(page, '#btnAutoWind'); await sleep(120);
+    check('Auto wind returns the direction to gravity/orientation', (await page.evaluate(() => window.__twinWeather.state().manual)) === false);
+
+    // shake → random glitch
     posted.length = 0;
-    await page.evaluate(() => {
-        window.dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x: 0, y: 0, z: 28 } }));
-    });
+    await page.evaluate(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x: 0, y: 0, z: 28 } })));
     await sleep(300);
     const shakePost = posted.find((p) => p.action === 'glitch');
     check('a shake fires a random glitch POST', !!shakePost && ['snap', 'jump', 'stutter', 'chop', 'flicker', 'invert', 'shuffle', 'crush'].includes(shakePost.value), JSON.stringify(shakePost || null));
+
+    // media channels: add with look roles → raw CCs via /api/cc + refresh-proportionate mutations
+    ccPosts.length = 0;
+    const targetOpts = await page.evaluate(() => [...document.querySelectorAll('#mediaTarget option')].map((o) => o.value));
+    check('the media channel target list is the 19 Synesthesia CCs', targetOpts.length === 19 && targetOpts.includes('0:21'), `${targetOpts.length} options`);
+    for (const [tgt, role, cc] of [['0:21', 'grow', 21], ['0:22', 'posterize', 22], ['0:23', 'outline', 23], ['0:24', 'transparency', 24]]) {
+        await page.select('#mediaTarget', tgt); await page.select('#mediaRole', role); await clickSel(page, '#btnAddChannel'); await sleep(90);
+    }
+    const chState = await page.evaluate(() => window.__twinWeather.state().channels);
+    check('4 media channels added with roles grow/posterize/outline/transparency', chState.length === 4 && chState.map((c) => c.role).join(',') === 'grow,posterize,outline,transparency', chState.map((c) => `${c.cc}:${c.role}`).join(' '));
+    await sleep(500);
+    check('the channels stream raw CCs to POST /api/cc (0..127)', ccPosts.length > 0 && ccPosts.some((b) => Array.isArray(b.ccs) && b.ccs.length > 0 && b.ccs.every((c) => c.channel === 0 && c.cc >= 21 && c.cc <= 24 && c.value >= 0 && c.value <= 127)), JSON.stringify(ccPosts[0] || null).slice(0, 100));
+    const mut0 = await page.evaluate(() => window.__twinWeather.state().mutations);
+    for (let i = 0; i < 3; i++) { await clickSel(page, '#btnGust'); await sleep(240); }
+    await sleep(500);
+    const wMut = await page.evaluate(() => window.__twinWeather.state());
+    check('refresh-proportionate mutations fire at high gust (poses move)', wMut.mutations > mut0 && wMut.channels.some((c) => Math.abs(c.pose - 0.5) > 0.02), `mutations ${mut0} → ${wMut.mutations}`);
+    const rows = await page.evaluate(() => document.querySelectorAll('#chanList .chan').length);
+    check('channel rows are listed (value bars + mutation flash class)', rows === 4);
+
+    // keyboard shortcuts: 5 / M = Meditate preset, 1-4 moods, G gust, B bypass
+    posted.length = 0;
+    await clickSel(page, 'nav.tabs button[data-tab="desk"]');
+    await page.keyboard.press('5');
+    await sleep(300);
+    check('keyboard 5 triggers preset 5 (Meditate)', posted.some((p) => p.action === 'preset' && p.value === 5), JSON.stringify(posted[0] || null));
+    posted.length = 0;
+    await page.keyboard.press('3');
+    await sleep(300);
+    check('keyboard 3 triggers preset 3 (Restless)', posted.some((p) => p.action === 'preset' && p.value === 3));
+    posted.length = 0;
+    await page.keyboard.press('b');
+    await sleep(300);
+    check('keyboard B toggles bypass', posted.some((p) => typeof p.bypass === 'boolean'));
+    const g0 = await page.evaluate(() => window.__twinWeather.state().gust);
+    await page.keyboard.press('g');
+    await sleep(120);
+    const g1 = await page.evaluate(() => window.__twinWeather.state().gust);
+    check('keyboard G pulses a gust', g1 > g0, `${g0.toFixed(2)} → ${g1.toFixed(2)}`);
+    await clickSel(page, '#btnCalm'); await sleep(50);
+    await clickSel(page, 'nav.tabs button[data-tab="motion"]');
 
     // ---- 7. audio tab ------------------------------------------------------------------------
     await page.click('nav.tabs button[data-tab="audio"]');

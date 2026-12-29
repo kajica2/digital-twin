@@ -36,6 +36,7 @@ from . import (
     DEFAULT_CC_PRESET_2,
     DEFAULT_CC_PRESET_3,
     DEFAULT_CC_PRESET_4,
+    DEFAULT_CC_PRESET_5,
     DEFAULT_CC_RANDOMIZE,
     DEFAULT_CC_RESEED,
     DEFAULT_CC_SPEED,
@@ -59,6 +60,7 @@ PRESET_CCS = {
     DEFAULT_CC_PRESET_2: 2,
     DEFAULT_CC_PRESET_3: 3,
     DEFAULT_CC_PRESET_4: 4,
+    DEFAULT_CC_PRESET_5: 5,
 }
 
 
@@ -123,7 +125,7 @@ class EvolverService:
             chaos=raw["chaos"],
             glide=raw["glide"],
         )
-        self.counters = {"events_sent": 0, "ticks": 0, "midi_cc_in": 0, "midi_messages": 0}
+        self.counters = {"events_sent": 0, "ticks": 0, "midi_cc_in": 0, "midi_messages": 0, "raw_cc_sent": 0}
         self.started_at = time.time()
         self.midi_sources: List[str] = []
         self.midi_in = None
@@ -157,6 +159,30 @@ class EvolverService:
         if changed.get("bypass") is False:
             self.core.force_emit()      # re-send everything when leaving bypass
         return changed
+
+    def send_raw_cc(self, channel: int, cc: int, value) -> bool:
+        """Send one raw CC through the mididings output — the "media channels" path.
+
+        Bypasses the 5 evolver parameters (used by the phone's media channels that drive
+        Synesthesia's own mapped CCs directly). Integer 0..127, or a float in 0..1
+        (normalised) scaled to 0..127.
+        """
+        try:
+            ch = int(channel) & 0x0F
+            c = int(cc) & 0x7F
+            if isinstance(value, float) and 0.0 <= value <= 1.0:
+                v = int(round(value * 127.0))
+            else:
+                v = int(round(float(value)))
+            v = max(0, min(127, v))
+            if self.out is not None and self.out.active():
+                ok = self.out.send_cc(ch, c, v)
+                if ok:
+                    self.counters["raw_cc_sent"] += 1
+                return bool(ok)
+            return False
+        except Exception:
+            return False
 
     def reset_state(self, source: str = "http") -> None:
         self.state.reset(source=source)
@@ -341,6 +367,7 @@ class EvolverService:
                 "ticks": self.counters["ticks"],
             },
             "events_sent": self.counters["events_sent"],
+            "raw_cc_sent": self.counters["raw_cc_sent"],
             "ticks": self.counters["ticks"],
             "uptime_s": round(time.time() - self.started_at, 1),
             "sources": snap["sources"],

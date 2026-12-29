@@ -18,6 +18,7 @@ not fail the run (e.g. Synesthesia not open), everything else does.
    12. param_osc          OSC /evolver/speed round-trips
    13. param_midi         MIDI CC (ch 16) complexity + bypass round-trip via CoreMIDI
    13b. param_glitch      glitch action (snap) is accepted and recorded
+   13c. raw_cc            POST /api/cc sends a raw CC (media channels path)
    14. output_loopback    CoreMIDI listener on IAC Bus 1 actually sees CC traffic
 """
 
@@ -407,6 +408,19 @@ def run_checks(
                              "is the service running the current midi-evolver? see ~/.kai/run/midi-evolver.log"))
     except Exception as exc:
         checks.append(_check("param_glitch", "glitch button (snap) accepted", False, str(exc)))
+
+    # 13c. raw CC ("media channels") endpoint -----------------------------------------------
+    try:
+        s0 = _http_json(base_url + "/api/state")
+        r = _http_json(base_url + "/api/cc", "POST", {"channel": 0, "cc": 21, "value": 64})
+        time.sleep(0.12)
+        s1 = _http_json(base_url + "/api/state")
+        okraw = bool(r.get("ok")) and int(s1.get("raw_cc_sent", 0)) > int(s0.get("raw_cc_sent", 0))
+        checks.append(_check("raw_cc", "raw CC endpoint (media channels) POST /api/cc", okraw,
+                             f"raw_cc_sent {s0.get('raw_cc_sent')} → {s1.get('raw_cc_sent')}",
+                             "is the service running the current midi-evolver? see ~/.kai/run/midi-evolver.log"))
+    except Exception as exc:
+        checks.append(_check("raw_cc", "raw CC endpoint (media channels) POST /api/cc", False, str(exc)))
 
     # 14. IAC loopback sniff -----------------------------------------------------------
     if do_loopback:

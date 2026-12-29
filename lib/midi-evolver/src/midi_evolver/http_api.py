@@ -5,6 +5,7 @@
     GET  /api/preflight   → runs the pre-flight checks and returns {ok, checks:[…]}
     POST /api/params      → {"complexity":0..1,"speed":0..1,"bypass":bool}  (any subset)
     POST /api/reset       → back to the defaults (0.5 / 0.4 / bypass off)
+    POST /api/cc          → {"channel":0,"cc":21,"value":64} or {"ccs":[…]} — raw CC out ("media channels")
 
 CORS is wide open (``*``) because the page may be served from GitHub Pages,
 the local static server, or the Twin OS shell.
@@ -94,6 +95,16 @@ class _Handler(BaseHTTPRequestHandler):
                 else:
                     changed = app.set_params(body, source="http")
                     self._json(200, {"ok": True, "changed": changed, "state": app.state_json()})
+            elif path == "/api/cc":
+                body = self._read_json()
+                items = body.get("ccs") if isinstance(body.get("ccs"), list) else [body]
+                sent = 0
+                for it in items[:64]:
+                    if not isinstance(it, dict) or "cc" not in it:
+                        continue
+                    if app.send_raw_cc(it.get("channel", 0), it["cc"], it.get("value", 0)):
+                        sent += 1
+                self._json(200, {"ok": True, "sent": sent})
             elif path == "/api/reset":
                 app.reset_state(source="http")
                 self._json(200, {"ok": True, "state": app.state_json()})

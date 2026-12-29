@@ -43,6 +43,7 @@ PRESETS = {
     2: {"name": "Flow", "complexity": 0.50, "speed": 0.40, "depth": 0.45, "chaos": 0.30, "glide": 0.50},
     3: {"name": "Restless", "complexity": 0.75, "speed": 0.75, "depth": 0.60, "chaos": 0.65, "glide": 0.35},
     4: {"name": "Storm", "complexity": 0.95, "speed": 0.90, "depth": 0.90, "chaos": 0.90, "glide": 0.10},
+    5: {"name": "Meditate", "complexity": 0.22, "speed": 0.07, "depth": 0.55, "chaos": 0.05, "glide": 0.95},
 }
 
 # MIDI CC contract for the controls (channel 15 = 16th channel, so the evolver's
@@ -60,6 +61,7 @@ DEFAULT_CC_PRESET_2 = 81
 DEFAULT_CC_PRESET_3 = 82
 DEFAULT_CC_PRESET_4 = 83
 DEFAULT_CC_RESEED = 84
+DEFAULT_CC_PRESET_5 = 87   # Meditate (after the 84-86 actions, before the 90-97 glitches)
 DEFAULT_CC_CENTER = 85
 DEFAULT_CC_RANDOMIZE = 86
 # Glitch / snap buttons — CC = DEFAULT_CC_GLITCH_BASE + index in GLITCH_KINDS:
