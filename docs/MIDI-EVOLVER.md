@@ -149,6 +149,10 @@ IAC loopback sniff sees CC traffic for 1 s. Pre-flight restores the controls it 
 
 The same checks run from the twin page (GET `/api/preflight`).
 
+Quick-action URL: `GET /api/do?preset=3` · `?glitch=snap` · `?bypass=toggle` · `?reseed` · `?center` ·
+`?randomize` · `?reset` · `?complexity=0.6&speed=0.5` — one URL per button for iOS/macOS Shortcuts,
+bookmarks and the global hotkeys (`scripts/twin-hotkeys.swift`, ⌃⌥1-5/M/B/X/G/R/C/E).
+
 Raw CC "media channels": `POST /api/cc` `{"channel":0,"cc":21,"value":64}` or `{"ccs":[…]}` sends
 CCs straight through mididings (bypassing the 5 parameters); `raw_cc_sent` in `/api/state`.
 

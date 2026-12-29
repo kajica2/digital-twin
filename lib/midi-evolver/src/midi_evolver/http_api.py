@@ -3,6 +3,9 @@
     GET  /api/health      → {"ok": true}
     GET  /api/state       → full state (params, smoothed values, targets, counters…)
     GET  /api/preflight   → runs the pre-flight checks and returns {ok, checks:[…]}
+    GET  /api/do?...      → one-line quick action (iOS/macOS Shortcuts, global hotkeys, browser bookmarks):
+                            ?preset=1..5 · ?glitch=snap|jump|… · ?bypass=toggle|on|off ·
+                            ?reseed · ?center · ?randomize · ?reset · ?complexity=0..1&speed=… (params too)
     POST /api/params      → {"complexity":0..1,"speed":0..1,"bypass":bool}  (any subset)
     POST /api/reset       → back to the defaults (0.5 / 0.4 / bypass off)
     POST /api/cc          → {"channel":0,"cc":21,"value":64} or {"ccs":[…]} — raw CC out ("media channels")
@@ -17,6 +20,7 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Optional
+from urllib.parse import parse_qs, urlsplit
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -78,10 +82,45 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, app.preflight())
             except Exception as exc:                   # pragma: no cover
                 self._json(500, {"ok": False, "error": str(exc)})
+        elif path == "/api/do":
+            try:
+                self._json(200, self._quick_action(app, urlsplit(self.path).query))
+            except Exception as exc:
+                self._json(400, {"ok": False, "error": str(exc)})
         elif path == "/":
             self._json(200, {"service": "midi-evolver", "endpoints": ["/api/state", "/api/params", "/api/preflight"]})
         else:
             self._json(404, {"ok": False, "error": "not found"})
+
+    def _quick_action(self, app: Any, query: str) -> Dict[str, Any]:
+        """GET /api/do?preset=2 — one URL per button for Shortcuts / hotkeys."""
+        flat = {k: v[-1] for k, v in parse_qs(query).items() if v}
+        result: Dict[str, Any] = {}
+        if "preset" in flat:
+            result = app.do_action("preset", flat["preset"], source="http")
+        elif "glitch" in flat:
+            result = app.do_action("glitch", flat["glitch"], source="http")
+        elif "reseed" in flat:
+            result = app.do_action("reseed", None, source="http")
+        elif "center" in flat:
+            result = app.do_action("center", None, source="http")
+        elif "randomize" in flat:
+            result = app.do_action("randomize", None, source="http")
+        elif "reset" in flat:
+            result = app.do_action("reset", None, source="http")
+        elif "bypass" in flat:
+            b = str(flat["bypass"]).strip().lower()
+            if b in ("toggle", "press", ""):
+                val = not bool(app.state.raw()["bypass"])
+            else:
+                val = b in ("1", "on", "true", "yes")
+            result = {"changed": app.set_params({"bypass": val}, source="http")}
+        updates = {k: flat[k] for k in ("complexity", "speed", "depth", "chaos", "glide") if k in flat}
+        changed = app.set_params(updates, source="http") if updates else {}
+        state = app.state_json()
+        return {"ok": "error" not in result, "result": result or None, "changed": changed,
+                "preset": state.get("preset"), "preset_name": state.get("preset_name"),
+                "bypass": state.get("bypass")}
 
     def do_POST(self) -> None:                          # noqa: N802
         app = self.server.app

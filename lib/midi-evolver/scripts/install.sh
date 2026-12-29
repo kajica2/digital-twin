@@ -101,6 +101,40 @@ if [ "$NO_LAUNCHD" = "0" ]; then
   sleep 1
   launchctl bootstrap "gui/$(id -u)" "$PLIST_DST" 2>&1 | sed 's/^/   /'
   launchctl kickstart -k "gui/$(id -u)/$LABEL" >/dev/null 2>&1
+
+  # ---- global hotkeys agent (Carbon RegisterEventHotKey → works in any app, Synesthesia in front or hidden)
+  mkdir -p "$HOME/.kai/bin"
+  HOTKEYS_SRC="$LIB/../../scripts/twin-hotkeys.swift"
+  if command -v swiftc >/dev/null 2>&1 && [ -f "$HOTKEYS_SRC" ]; then
+    swiftc -O "$HOTKEYS_SRC" -o "$HOME/.kai/bin/twin-hotkeys" 2>/dev/null && say "compiled ~/.kai/bin/twin-hotkeys" || warn "twin-hotkeys compile failed"
+    if [ -x "$HOME/.kai/bin/twin-hotkeys" ]; then
+      sed -e "s|__HOTKEYS_BIN__|$HOME/.kai/bin/twin-hotkeys|g" -e "s|__HOME__|$HOME|g" \
+          "$LIB/launchd/com.kai.twin-hotkeys.plist" > "$HOME/Library/LaunchAgents/com.kai.twin-hotkeys.plist"
+      launchctl bootout "gui/$(id -u)/com.kai.twin-hotkeys" >/dev/null 2>&1
+      launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.kai.twin-hotkeys.plist" 2>&1 | sed 's/^/   /'
+      launchctl kickstart -k "gui/$(id -u)/com.kai.twin-hotkeys" >/dev/null 2>&1
+      say "global hotkeys: ⌃⌥1-5 / ⌃⌥M moods · ⌃⌥B bypass · ⌃⌥X random glitch · ⌃⌥G snap · ⌃⌥R randomize · ⌃⌥C recenter · ⌃⌥E reseed"
+    fi
+  else
+    warn "swiftc not found — skipping the global hotkeys agent"
+  fi
+
+  # ---- twin-tools: enable/disable the twin's persistent workers (launchd agents) over HTTP :8766
+  TOOLS_SRC="$LIB/../../scripts/twin-tools.py"
+  if [ -f "$TOOLS_SRC" ]; then
+    cp "$TOOLS_SRC" "$HOME/.kai/bin/twin-tools.py"
+    sed -e "s|__HOME__|$HOME|g" "$LIB/launchd/com.kai.twin-tools.plist" > "$HOME/Library/LaunchAgents/com.kai.twin-tools.plist"
+    launchctl bootout "gui/$(id -u)/com.kai.twin-tools" >/dev/null 2>&1
+    launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.kai.twin-tools.plist" 2>&1 | sed 's/^/   /'
+    launchctl kickstart -k "gui/$(id -u)/com.kai.twin-tools" >/dev/null 2>&1
+    # restart the hotkeys agent so it picks up the fresh binary + the worker list (⌃⌥⇧1..9 toggles)
+    for i in {1..24}; do
+      curl -s --max-time 1 http://127.0.0.1:8766/api/health 2>/dev/null | grep -q '"ok":true' && break
+      sleep 0.25
+    done
+    launchctl kickstart -k "gui/$(id -u)/com.kai.twin-hotkeys" >/dev/null 2>&1
+    say "twin-tools on http://127.0.0.1:8766 — toggle a worker: /api/do?toggle=<id>  (⌃⌥⇧1..9 in twin-hotkeys)"
+  fi
 else
   say "skipping launchd (--no-launchd); start manually: ~/.kai/scripts/midi-evolver-service.sh start"
 fi

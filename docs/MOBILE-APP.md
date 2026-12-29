@@ -18,6 +18,38 @@ API base: over `http://` the page calls `http://<same-host>:8765`; over `https:/
 
 `1`–`4` moods (Calm · Flow · Restless · Storm) · `5` / `M` **Meditate** (preset 5: c .22, s .07, d .55, k .05, g .95 — also CC 87 / `/evolver/preset 5`) · `G` gust · `C` calm · `B` bypass · `X` random glitch · `A` auto wind.
 
+### Global hotkeys & Shortcuts — including the twin's persistent workers
+
+Three launchd agents (installed by `lib/midi-evolver/scripts/install.sh`):
+
+| agent | what | where |
+|---|---|---|
+| `com.kai.midi-evolver` | the MIDI Evolver (Synesthesia) | http://127.0.0.1:8765 |
+| `com.kai.twin-hotkeys` | **global hotkeys** (Carbon `RegisterEventHotKey`, compiled from `scripts/twin-hotkeys.swift` → `~/.kai/bin/twin-hotkeys`) — caught in any app, no Accessibility permission, Synesthesia may be frontmost, behind, minimised or closed | calls the two APIs below |
+| `com.kai.twin-tools` | **twin-tools** (`scripts/twin-tools.py` → `~/.kai/bin/twin-tools.py`): enable/disable the twin's persistent workers — the launchd agents `~/Library/LaunchAgents/com.kaidjuric.digital-twin.*` + `com.kai.midi-evolver` (chart-watcher, songs-watcher, reel-watcher, mj-watcher, social-worker, marketplace-hourly, daily-pipeline, daily-content, dashboard-tasks, gumroad-sync, auto-check-updates, log-rotate, boot, server, midi-evolver, …) | http://127.0.0.1:8766 |
+
+**Hotkeys** (`twin-hotkeys`):
+
+| keys | action |
+|---|---|
+| `⌃⌥1` … `⌃⌥4` | moods Calm · Flow · Restless · Storm (`/api/do?preset=N`) |
+| `⌃⌥5` / `⌃⌥M` | Meditate (preset 5) |
+| `⌃⌥B` | bypass toggle · `⌃⌥X` random glitch · `⌃⌥G` glitch snap |
+| `⌃⌥R` | randomize · `⌃⌥C` recenter · `⌃⌥E` reseed |
+| `⌃⌥⇧1` … `⌃⌥⇧9` | **toggle enable/disable of the twin's workers** (the first 9 from `/api/tools`, by name: auto-check-updates · chart-watcher · daily-content · daily-pipeline · dashboard-tasks · gumroad-sync · log-rotate · marketplace-hourly · mj-watcher) → `/api/do?toggle=<id>` |
+
+**Twin-tools API** (`http://127.0.0.1:8766`, CORS `*`):
+- `GET /api/tools` → `[{id,label,name,description,enabled,disabled,loaded,running,pid,plist}]`
+- `GET /api/do?toggle=<id>` · `?enable=<id>` · `?disable=<id>` · `?kick=<id>` (run now / restart, state unchanged)
+- `POST /api/tools/<id>/<toggle|enable|disable|kick>`
+- toggle = `launchctl disable` + `bootout` (off) / `launchctl enable` + `bootstrap` (on). `twin-hotkeys`, `twin-tools` and foreign agents are never listed.
+
+**Evolver quick-action URL** (`/api/do`, what the hotkeys call): `GET http://<mac>:8765/api/do?preset=3` · `?glitch=snap` · `?bypass=toggle` · `?reseed` · `?center` · `?randomize` · `?reset` · `?complexity=0.6&speed=0.5` — one URL per button, no body, no JSON.
+
+**iPhone Shortcuts app** (and macOS Shortcuts): new Shortcut → action **Get Contents of URL** (GET) → e.g.
+`http://192.168.1.37:8765/api/do?preset=4` (Storm) · `…?glitch=snap` · `…?bypass=toggle` · `http://192.168.1.37:8766/api/do?toggle=chart-watcher`
+→ name it, add to the Home Screen / Back Tap / Action Button / Siri ("Hey Siri, Storm"). No body, no headers.
+
 ### QR pairing
 
 `npm run mobile:serve` prints the pair URL and serves **`/pair`** on the computer: a page with a
@@ -94,5 +126,6 @@ Opt a page out with `<html data-twin-sound="off">`; mount it yourself with `Twin
 cd e2e && node mobile.spec.mjs      # 50 checks — tabs, desk, weather field (synthetic motion + drag), channels, shortcuts, sound
 cd e2e && node ui-sound.spec.mjs    # 37 checks — the shared sound module on all 6 wired pages
 cd e2e && node mobile-pair.spec.mjs # 13 checks — QR pairing (/pair, token, paired pill, proxy)
+cd e2e && node twin-tools.spec.mjs  # 16 checks — worker toggles (discovery, toggle/enable/disable/kick, errors)
 npm run test:twin-mutation          # 36 checks — the mutation algorithm, Node
 ```

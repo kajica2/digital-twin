@@ -19,6 +19,7 @@ not fail the run (e.g. Synesthesia not open), everything else does.
    13. param_midi         MIDI CC (ch 16) complexity + bypass round-trip via CoreMIDI
    13b. param_glitch      glitch action (snap) is accepted and recorded
    13c. raw_cc            POST /api/cc sends a raw CC (media channels path)
+   13d. quick_action      GET /api/do?preset=2 (one-URL buttons for Shortcuts / hotkeys)
    14. output_loopback    CoreMIDI listener on IAC Bus 1 actually sees CC traffic
 """
 
@@ -422,6 +423,18 @@ def run_checks(
     except Exception as exc:
         checks.append(_check("raw_cc", "raw CC endpoint (media channels) POST /api/cc", False, str(exc)))
 
+    # 13d. quick action endpoint (/api/do — iOS/macOS Shortcuts, global hotkeys) ---------------
+    try:
+        r = _http_json(base_url + "/api/do?preset=2")
+        time.sleep(0.12)
+        s7 = _http_json(base_url + "/api/state")
+        okq = bool(r.get("ok")) and s7.get("preset") == 2
+        checks.append(_check("quick_action", "GET /api/do quick action (preset=2 — Shortcuts / hotkeys)", okq,
+                             f"preset → {s7.get('preset')} ({s7.get('preset_name')})",
+                             "is the service running the current midi-evolver? see ~/.kai/run/midi-evolver.log"))
+    except Exception as exc:
+        checks.append(_check("quick_action", "GET /api/do quick action (preset=2 — Shortcuts / hotkeys)", False, str(exc)))
+
     # 14. IAC loopback sniff -----------------------------------------------------------
     if do_loopback:
         try:
@@ -457,11 +470,13 @@ def run_checks(
 
     # leave the engine exactly as we found it (the round-trips above restore the
     # three values they touch; the preset tag has to be re-applied last)
-    if saved.get("preset"):
-        try:
+    try:
+        if saved.get("preset"):
             _http_json(base_url + "/api/params", "POST", {"action": "preset", "value": saved["preset"]})
-        except Exception:
-            pass
+        else:
+            _http_json(base_url + "/api/params", "POST", {"complexity": saved["complexity"], "speed": saved["speed"]})
+    except Exception:
+        pass
 
     return _summarise(checks)
 
