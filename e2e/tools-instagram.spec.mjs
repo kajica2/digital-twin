@@ -36,6 +36,12 @@ const BASE = DEPLOYED_URL || `http://127.0.0.1:${PORT}`;
 const TOOLS_URL = `${BASE}/pages/tools.html`;
 const IG_URL = `${BASE}/pages/instagram-autopilot.html`;
 
+// GitHub Pages serves this repo as a project site under /digital-twin/, so
+// a link's pathname carries that prefix. The LINK_MARKERS keys are repo-
+// relative — strip the base path before the lookup, or every internal link
+// reads as "no known marker" on the deployed URL (and passes locally).
+const BASE_PATH = new URL(BASE).pathname.replace(/\/$/, ''); // '' local, '/digital-twin' deployed
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ARTIFACTS = path.join(__dirname, 'artifacts');
 fs.mkdirSync(ARTIFACTS, { recursive: true });
@@ -198,7 +204,10 @@ async function assertInternalLinks(page, label) {
     for (const h of new Set(hrefs)) {
         const url = new URL(h, page.url());
         if (url.origin !== new URL(BASE).origin) continue;
-        const key = decodeURIComponent(url.pathname.replace(/^\//, ''));
+        let key = decodeURIComponent(url.pathname.replace(/^\//, ''));
+        if (BASE_PATH && key.startsWith(BASE_PATH.slice(1) + '/')) {
+            key = key.slice(BASE_PATH.length);
+        }
         const marker = LINK_MARKERS[key];
         let body = '';
         try {
