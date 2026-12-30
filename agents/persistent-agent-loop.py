@@ -685,6 +685,12 @@ def cmd_run(args) -> int:
             return 0
         if st.status in ("paused", "blocked", "failed"):
             st.status = "running"
+            # A resumed run gets a fresh turn budget for the current step.
+            # Without this, a state that was blocked on the stuck check
+            # (turns_on_step > MAX_TURNS_PER_STEP) and has no active step
+            # trips the check again on the very first iteration and blocks
+            # without ever asking the model — the resume could never work.
+            st.turns_on_step = 0
             st.log_event("note", "resumed by user")
             st.save(path)
     else:
