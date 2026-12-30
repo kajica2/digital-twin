@@ -13,6 +13,9 @@ This tiny local service exposes them over HTTP so keyboard shortcuts (twin-hotke
     GET  /api/do?toggle=<id>               → flip enabled/disabled (loads/stops the agent now)
     GET  /api/do?enable=<id>  ?disable=<id>  ?kick=<id>  (kick = run now / restart, state unchanged)
     POST /api/tools/<id>/<toggle|enable|disable|kick>
+    GET  /api/cues                          → live performance cues (id, name, hotkey, scene, preset, favslot, evolver, glitch)
+    GET  /api/do?cue=<id>                   → apply a cue: POST the evolver look, schedule its glitch cues,
+                                              and send Synesthesia OSC /scenes/<scene> "<preset>" (UDP 6000)
 
 usage:
     python3 scripts/twin-tools.py [--port 8766] [--bind 127.0.0.1]
@@ -28,11 +31,14 @@ import http.server
 import json
 import os
 import plistlib
+import socket
+import struct
 import subprocess
 import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 
 PREFIXES = ("com.kaidjuric.digital-twin.", "com.kai.")
 HIDDEN = {"twin-hotkeys", "twin-tools"}       # never offer to disable the toggles themselves
@@ -58,11 +64,126 @@ def uid() -> int:
 
 
 class Tools:
-    def __init__(self, agents_dir: str, dry_run: bool = False, state_file: str | None = None) -> None:
+    def __init__(self, agents_dir: str, dry_run: bool = False, state_file: str | None = None,
+                 cues_file: str | None = None, evolver: str = "http://127.0.0.1:8765",
+                 osc: str = "127.0.0.1:6000") -> None:
         self.agents_dir = os.path.expanduser(agents_dir)
         self.dry_run = dry_run
         self.state_file = os.path.expanduser(state_file) if state_file else None
+        self.cues_file = os.path.expanduser(cues_file) if cues_file else os.path.expanduser("~/.kai/presets/live-cues.json")
+        self.evolver = evolver.rstrip("/")
+        # Synesthesia Pro OSC input (Settings → OSC → Input on, port 6000 by default)
+        host, _, port = osc.rpartition(":")
+        self.osc = (host or "127.0.0.1", int(port))
         self._over = self._load()
+        self.last_cue = None
+
+    # ---- live performance cues -----------------------------------------------------------------
+    def cues(self) -> list:
+        try:
+            with open(self.cues_file, "r", encoding="utf-8") as fh:
+                d = json.load(fh)
+            return list(d.get("cues") or [])
+        except Exception:
+            return []
+
+    def cue_list(self) -> list:
+        return [{k: c.get(k) for k in ("id", "name", "hotkey", "scene", "preset", "favslot", "note")} for c in self.cues()]
+
+    def _post(self, path: str, payload) -> bool:
+        try:
+            req = urllib.request.Request(self.evolver + path, data=json.dumps(payload).encode(),
+                                         headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=3) as r:
+                return r.status == 200
+        except Exception:
+            return False
+
+    def _get(self, path: str) -> bool:
+        try:
+            with urllib.request.urlopen(self.evolver + path, timeout=3) as r:
+                return r.status == 200
+        except Exception:
+            return False
+
+    # ---- Synesthesia OSC (scene + preset recall) ----------------------------------------------
+    @staticmethod
+    def _osc_str(s: str) -> bytes:
+        b = str(s).encode("utf-8") + b"\x00"
+        return b + b"\x00" * ((4 - len(b) % 4) % 4)
+
+    @classmethod
+    def osc_message(cls, address: str, *args) -> bytes:
+        types = "," + "".join("s" if isinstance(a, str) else "i" for a in args)
+        out = cls._osc_str(address) + cls._osc_str(types)
+        for a in args:
+            out += cls._osc_str(a) if isinstance(a, str) else struct.pack(">i", a)
+        return out
+
+    @staticmethod
+    def scene_address(scene: str) -> str:
+        """OSC scene route: lowercase, no spaces/hyphens (underscores are kept — PRIMITIV_logik works)."""
+        name = scene.strip().lower().replace(" ", "").replace("-", "")
+        return "/scenes/" + name
+
+    def send_osc(self, messages: list) -> bool:
+        if not messages:
+            return True
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            for m in messages:
+                sock.sendto(m, self.osc)
+            sock.close()
+            return True
+        except Exception:
+            return False
+
+    def cue_osc_messages(self, c: dict) -> list:
+        scene, preset, slot = c.get("scene"), c.get("preset"), c.get("favslot")
+        msgs = []
+        if scene and preset:
+            msgs.append(self.osc_message(self.scene_address(c.get("scene_osc") or scene), str(preset)))
+        elif preset:
+            msgs.append(self.osc_message("/presets", str(preset)))
+        elif scene:
+            msgs.append(self.osc_message(self.scene_address(c.get("scene_osc") or scene)))
+        if not preset and slot is not None:
+            # favslots.json index i is OSC position i+1 (position 1 is the gold default slot)
+            msgs.append(self.osc_message("/favslots/%d" % (int(slot) + 1)))
+        return msgs
+
+    def apply_cue(self, cue_id: str) -> dict:
+        c = next((x for x in self.cues() if x.get("id") == cue_id), None)
+        if not c:
+            return {"ok": False, "error": "unknown cue '%s'" % cue_id, "cues": [x.get("id") for x in self.cues()]}
+        with _LOCK:
+            ev = c.get("evolver") or {}
+            sent = False
+            if ev:
+                sent = self._post("/api/params", ev)
+            glitches = c.get("glitch") or []
+            for g in glitches:
+                kind = g.get("kind", "snap")
+                after = float(g.get("after", 0) or 0)
+                if after <= 0:
+                    self._get("/api/do?glitch=" + urllib.parse.quote(kind))
+                else:
+                    threading.Timer(after, lambda k=kind: self._get("/api/do?glitch=" + urllib.parse.quote(k))).start()
+            raw = c.get("raw_cc") or []
+            if raw:
+                self._post("/api/cc", {"ccs": raw})
+            osc_msgs = self.cue_osc_messages(c)
+            osc_sent = self.send_osc(osc_msgs)
+            self.last_cue = {"id": cue_id, "at": time.time()}
+            syn = {"scene": c.get("scene"), "preset": c.get("preset"), "favslot": c.get("favslot"),
+                   "osc_sent": osc_sent, "osc_target": "%s:%d" % self.osc,
+                   "osc_messages": [self.scene_address(c.get("scene_osc") or c.get("scene") or "") if (c.get("scene")) else "/presets",
+                                    c.get("preset")] if c.get("preset") else [m.split(b"\x00")[0].decode("utf-8", "replace") for m in osc_msgs]}
+            print("cue %s → evolver %s · glitches %d · Synesthesia OSC %s: scene %s → preset '%s' (favslot %s)" % (
+                cue_id, "ok" if sent else "NOT REACHED", len(glitches), "ok" if osc_sent else "FAILED",
+                syn["scene"], syn["preset"], syn["favslot"]), flush=True)
+            return {"ok": (bool(sent) or not ev) and osc_sent, "cue": cue_id, "name": c.get("name"),
+                    "evolver_sent": bool(sent), "glitches": glitches, "synesthesia": syn, "note": c.get("note")}
 
     # ---- dry-run persistence (used by tests) -------------------------------------------
     def _load(self) -> dict:
@@ -241,7 +362,12 @@ def make_handler(tools: Tools):
                 return self._send(200, {"ok": True, "service": "twin-tools"})
             if path == "/api/tools":
                 return self._send(200, {"ok": True, "tools": tools.list()})
+            if path == "/api/cues":
+                return self._send(200, {"ok": True, "cues": tools.cue_list()})
             if path == "/api/do":
+                if "cue" in q:
+                    r = tools.apply_cue(q["cue"])
+                    return self._send(200 if r.get("ok") else 404, r)
                 for action in ("toggle", "enable", "disable", "kick"):
                     if action in q:
                         r = tools.act(q[action], action)
@@ -272,8 +398,11 @@ def main() -> int:
     ap.add_argument("--agents-dir", default="~/Library/LaunchAgents")
     ap.add_argument("--dry-run", action="store_true", help="no launchctl calls; state kept in --state-file")
     ap.add_argument("--state-file", default=None)
+    ap.add_argument("--cues", default=None, help="live performance cues JSON (default ~/.kai/presets/live-cues.json)")
+    ap.add_argument("--evolver", default="http://127.0.0.1:8765")
+    ap.add_argument("--osc", default="127.0.0.1:6000", help="Synesthesia OSC input host:port (Settings → OSC → Input)")
     a = ap.parse_args()
-    tools = Tools(a.agents_dir, dry_run=a.dry_run, state_file=a.state_file)
+    tools = Tools(a.agents_dir, dry_run=a.dry_run, state_file=a.state_file, cues_file=a.cues, evolver=a.evolver, osc=a.osc)
     srv = http.server.ThreadingHTTPServer((a.bind, a.port), make_handler(tools))
     srv.daemon_threads = True
     print(f"twin-tools on http://{a.bind}:{a.port}  agents={os.path.expanduser(a.agents_dir)}  tools={len(tools.list())}  dry_run={a.dry_run}", flush=True)
