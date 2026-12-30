@@ -6,9 +6,10 @@ them on exit):
     ~/Library/Application Support/com.gravitycurrent.synesthesia/Data/presets.json
     ~/Library/Application Support/com.gravitycurrent.synesthesia/Data/favslots.json
 A preset is a per-scene snapshot: sceneControlPreset = [{ID: <control NAME>, VALUES:[v]}]
-(the scene's own knobs/sliders/toggles, units MIN..MAX), metaControlPreset (global colour /
-media look), mediaFile / hasMedia, and a name. favslots.json gives each scene 10 recall
-slots: slot 0 = "default", slots 1..9 = a preset name (or "uninitialized").
+(the scene's own knobs/sliders/toggles — Synesthesia stores VALUES NORMALISED 0..1 across
+each control's MIN..MAX range), metaControlPreset (global colour / media look), mediaFile /
+hasMedia, and a name. favslots.json gives each scene 10 recall slots: slot 0 = "default",
+slots 1..9 = a preset name (or "uninitialized").
 
     synesthesia-presets.py list                       scenes · #controls · #presets · favslots
     synesthesia-presets.py show <scene>               controls (type, default, min..max, description) + presets
@@ -18,8 +19,9 @@ slots: slot 0 = "default", slots 1..9 = a preset name (or "uninitialized").
     synesthesia-presets.py remove <scene> <preset>
     synesthesia-presets.py live                       create/refresh the starter LIVE pack
 
-VALUES are in the control's own units (see `show`), or a percentage of its range (`radius=75%`).
-The tool quits Synesthesia, backs up presets.json + favslots.json to
+VALUES are given in the control's own units (see `show`), or a percentage of its range
+(`radius=75%`); the tool converts them to the normalised 0..1 form Synesthesia stores in
+presets.json. The tool quits Synesthesia, backs up presets.json + favslots.json to
 ~/.kai/backups/synesthesia/, edits, and relaunches the app.
 """
 from __future__ import annotations
@@ -138,15 +140,27 @@ def find_preset(entry, name):
     return None
 
 
+def to_norm(ctrl, value):
+    """Control units → the normalised 0..1 value Synesthesia stores in presets.json."""
+    lo, hi = float(ctrl["min"]), float(ctrl["max"])
+    if hi == lo:
+        return 0.0
+    return max(0.0, min(1.0, (float(value) - lo) / (hi - lo)))
+
+
+def to_units(ctrl, stored):
+    """Normalised stored value → the control's own units (what Synesthesia displays)."""
+    lo, hi = float(ctrl["min"]), float(ctrl["max"])
+    return lo + float(stored) * (hi - lo)
+
+
 def parse_value(ctrl, raw):
-    """Float in the control's units, or a percentage of its range (e.g. 75%)."""
+    """Normalised 0..1 from a value in the control's units or a percentage of its range."""
     s = str(raw).strip()
     lo, hi = float(ctrl["min"]), float(ctrl["max"])
     if s.endswith("%"):
-        frac = max(0.0, min(1.0, float(s[:-1]) / 100.0))
-        return lo + frac * (hi - lo)
-    v = float(s)
-    return max(lo, min(hi, v))
+        return max(0.0, min(1.0, float(s[:-1]) / 100.0))
+    return to_norm(ctrl, float(s))
 
 
 def apply_overrides(preset, controls, overrides, quiet=False):
@@ -165,10 +179,10 @@ def apply_overrides(preset, controls, overrides, quiet=False):
             e = {"ID": name, "VALUES": [v]}
             slist.append(e)
             index[name] = e
-    # make sure every scene control has an entry (fill from defaults)
+    # make sure every scene control has an entry (fill from defaults, normalised)
     for c in controls:
         if c["name"] not in index:
-            slist.append({"ID": c["name"], "VALUES": [c["default"]]})
+            slist.append({"ID": c["name"], "VALUES": [to_norm(c, c["default"])]})
     return preset
 
 
@@ -192,11 +206,20 @@ def make_preset(pre, sid, name, controls, base=None):
         if c["name"] in by_id:
             full.append(by_id[c["name"]])
         else:
-            full.append({"ID": c["name"], "VALUES": [c["default"]]})
+            full.append({"ID": c["name"], "VALUES": [to_norm(c, c["default"])]})
     for e in p.get("sceneControlPreset", []):
         if e.get("ID") not in {c["name"] for c in controls}:
             full.append(e)
     p["sceneControlPreset"] = full
+    return p
+
+
+def mute_meta(p):
+    """LIVE presets must not impose a meta look (colour correction/saturation) — leave meta
+    controls as the user has them (a cloned gray meta look made every preset desaturate)."""
+    p["hasMetaC"] = False
+    p["metaCIsMuted"] = True
+    p["metaControlPreset"] = []
     return p
 
 
@@ -254,7 +277,7 @@ def cmd_show(args):
         d = c["description"]
         if len(d) > 66:
             d = d[:63] + "…"
-        print("  %-24s %-13s def %-7.3g  [%.3g .. %.3g]  %s" % (c["name"], c["type"], c["default"], c["min"], c["max"], d))
+        print("  %-24s %-13s def %-8.4g [%.3g .. %.3g]  %s" % (c["name"], c["type"], c["default"], c["min"], c["max"], d))
     e = find_entry(pre, args.scene)
     slots = fav.get("ALL_FAVSLOTS", {}).get(args.scene, [])
     print("\npresets: %s" % ([p.get("name") for p in (e or {}).get("PRESETS", [])] or "none"))
@@ -264,7 +287,11 @@ def cmd_show(args):
             vals = {x["ID"]: x["VALUES"][0] if x.get("VALUES") else None for x in p.get("sceneControlPreset", [])}
             print("\n  preset '%s':" % p.get("name"))
             for c in ctrls:
-                print("    %-24s %.4g" % (c["name"], vals.get(c["name"], float("nan"))))
+                stored = vals.get(c["name"])
+                if stored is None:
+                    print("    %-24s  —" % c["name"])
+                else:
+                    print("    %-24s %-9.4g (stored %.3f)" % (c["name"], to_units(c, stored), stored))
 
 
 def _with_edit(fn):
@@ -295,6 +322,8 @@ def cmd_add(args):
         elif existing:
             base_preset = existing[-1]
         p = make_preset(pre, args.scene, args.name, ctrls, base=base_preset)
+        if not args.meta:
+            mute_meta(p)
         apply_overrides(p, ctrls, args.overrides)
         if e is None:
             e = {"PRESETS": [p], "SCENE_ID": args.scene, "STARTUP_PRESET": "default"}
@@ -365,20 +394,20 @@ def cmd_remove(args):
 
 # ------------------------------------------------------------------ starter live pack
 LIVE_PACK = [
-    # (scene, name, favslot, {control: value})
+    # (scene, name, favslot, {control: value IN CONTROL UNITS — normalised on write})
     ("PRIMITIV_logik", "LIVE — Ink Bloom", 1, {
-        "TOGGLE_ON_BEAT": 0, "bass_rotate": 1, "extra_noise": 1, "dispersion_amount": 0.72, "dispersion_contrast": 0.72,
-        "extra_brightness": 0.16, "bass_twitcher": 0.35, "stroke_thickness": 0.56, "radius": 1.58, "fuzz_shape": 0.36,
+        "TOGGLE_ON_BEAT": 0, "bass_rotate": 1, "extra_noise": 1, "dispersion_amount": 0.34, "dispersion_contrast": 0.72,
+        "extra_brightness": 0.32, "bass_twitcher": 0.35, "stroke_thickness": 0.56, "radius": 1.58, "fuzz_shape": 0.36,
         "fuzz_high_hits": 0.56, "media_on": 1, "mask_shape": 0.64, "shape_affect_media": 1, "media_affect_dispersion": 1,
     }),
     ("PRIMITIV_logik", "LIVE — Ghost Lines", 2, {
-        "TOGGLE_ON_BEAT": 0, "bass_rotate": 1, "extra_noise": 0.2, "dispersion_amount": 0.1, "dispersion_contrast": 0.35,
-        "extra_brightness": 0.9, "bass_twitcher": 0.0, "stroke_thickness": 0.14, "radius": 0.92, "fuzz_shape": 0.05,
+        "TOGGLE_ON_BEAT": 0, "bass_rotate": 1, "extra_noise": 0.2, "dispersion_amount": 0.08, "dispersion_contrast": 0.35,
+        "extra_brightness": 1.1, "bass_twitcher": 0.0, "stroke_thickness": 0.14, "radius": 0.92, "fuzz_shape": 0.05,
         "fuzz_high_hits": 0.15, "media_on": 1, "mask_shape": 0.25, "shape_affect_media": 0, "media_affect_dispersion": 1,
     }),
     ("PRIMITIV_logik", "LIVE — Bass Tunnel", 3, {
-        "TOGGLE_ON_BEAT": 0, "bass_rotate": 1, "extra_noise": 1, "dispersion_amount": 0.78, "dispersion_contrast": 0.6,
-        "extra_brightness": 0.42, "bass_twitcher": 0.9, "stroke_thickness": 0.78, "radius": 1.92, "fuzz_shape": 0.52,
+        "TOGGLE_ON_BEAT": 0, "bass_rotate": 1, "extra_noise": 1, "dispersion_amount": 0.38, "dispersion_contrast": 0.6,
+        "extra_brightness": 0.84, "bass_twitcher": 0.9, "stroke_thickness": 0.78, "radius": 1.92, "fuzz_shape": 0.52,
         "fuzz_high_hits": 0.82, "media_on": 0, "mask_shape": 0.5, "shape_affect_media": 1, "media_affect_dispersion": 1,
     }),
 ]
@@ -396,6 +425,7 @@ def cmd_live(args):
             existing = (e or {}).get("PRESETS", [])
             base = find_preset(e, name) or (existing[0] if existing else None)
             p = make_preset(pre, scene, name, ctrls, base=base)
+            mute_meta(p)
             apply_overrides(p, ctrls, vals)
             if e is None:
                 e = {"PRESETS": [p], "SCENE_ID": scene, "STARTUP_PRESET": "default"}
@@ -435,6 +465,7 @@ def main(argv=None):
     p.add_argument("--fav", type=int, default=None, help="favslot 1..9 (0 = next free)")
     p.add_argument("--from", dest="base", default=None, help="existing preset to clone")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--meta", action="store_true", help="also store the cloned meta look (default: meta muted, left as-is)")
     p.set_defaults(fn=cmd_add)
 
     p = sub.add_parser("set"); p.add_argument("scene"); p.add_argument("preset"); p.add_argument("overrides", nargs="+"); p.set_defaults(fn=cmd_set)

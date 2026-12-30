@@ -5,8 +5,10 @@ Synesthesia stores presets per **scene**:
 - `~/Library/Application Support/com.gravitycurrent.synesthesia/Data/presets.json`
   `ALL_PRESETS[] = {SCENE_ID, STARTUP_PRESET, PRESETS: [{name, parentScene, hasMedia, hasMetaC, hasSceneC, mediaFile,
   mediaIsMuted, metaCIsMuted, sceneCIsMuted, metaControlPreset: [{ID, VALUES}], sceneControlPreset: [{ID, VALUES}]}]}`
-  — `sceneControlPreset` holds the scene's own controls (knob/slider/toggle names from `vs.json` → `CONTROLS`), values in the
-  control's `MIN..MAX`; `metaControlPreset` is the global colour/media look (29 entries).
+  — `sceneControlPreset` holds the scene's own controls (knob/slider/toggle names from `vs.json` → `CONTROLS`). **Synesthesia
+  stores VALUES normalised 0..1 across each control's `MIN..MAX`** (e.g. `dispersion_amount` min −0.4 max 0.4, stored 0.925 =
+  0.34); the tool accepts control units or `%` and converts. `metaControlPreset` is the global colour/media look (29 entries);
+  `hasMetaC` / `metaCIsMuted` decide whether a preset touches it.
 - `…/Data/favslots.json` — `ALL_FAVSLOTS[scene] = ["default", slot1 … slot9]` (10 recall slots; `"uninitialized"` = empty)
 
 **Synesthesia must be quit while these files are edited** (it rewrites them on exit) — the tool does that, backs both files up to
@@ -25,19 +27,24 @@ python3 scripts/synesthesia-presets.py live                 # (re)create the sta
 ```
 
 - values are in the control's units (see `show`) or a percentage of its range (`radius=75%`); out-of-range values clamp
-- `add` clones the scene's last preset (or `--from PRESET`) so the meta look/media stay consistent; a scene without presets is
-  synthesised from its control defaults
+- `add` clones the scene's last preset (or `--from PRESET`) for media, but **mutes meta** (`hasMetaC:false`, `metaCIsMuted:true`,
+  empty `metaControlPreset`) so the preset only sets scene controls and never drags the colour look with it; pass `--meta` to
+  store the cloned meta look too. A scene without presets is synthesised from its control defaults (normalised)
 - `--fav N` writes the preset into favslot `N` (1–9; `--fav 0` = next free)
+- `show` prints each preset's values in the control's own units (plus the raw stored 0..1 value)
 
 ## Starter LIVE pack (`live`) — scene `PRIMITIV_logik`
 
-| favslot | preset | idea | key values (from → to) |
+| favslot | preset | idea | key values (control units) |
 |---|---|---|---|
-| 1 | **LIVE — Ink Bloom** | thick dispersing ink bloom | stroke .56 · radius 1.58 · dispersion amount .4 (max) · contrast .72 · brightness .16 · twitch .35 · fuzz .36 · high-hit fuzz .56 · mask .64 |
-| 2 | **LIVE — Ghost Lines** | thin, bright, barely-there lines | stroke .14 · radius .92 · dispersion .1 · contrast .35 · brightness .9 · twitch 0 · fuzz .05 · high-hit fuzz .15 · mask .25 · shape doesn't affect media |
-| 3 | **LIVE — Bass Tunnel** | huge tunnel that twitches on bass (no media overlay) | radius 1.92 · stroke .78 · twitch .9 · fuzz .52 · high-hit fuzz .82 · brightness .42 · media off |
+| 1 | **LIVE — Ink Bloom** | thick dispersing ink bloom | stroke .56 · radius 1.58 · dispersion .34 (strong) · contrast .72 · brightness .32 · twitch .35 · fuzz .36 · high-hit fuzz .56 · mask .64 |
+| 2 | **LIVE — Ghost Lines** | thin, bright, specular lines | stroke .14 · radius .92 · dispersion .06 · contrast .35 · brightness .75 · twitch 0 · fuzz .03 · high-hit fuzz .10 · mask .25 · extra noise .1 · shape doesn't affect media |
+| 3 | **LIVE — Bass Tunnel** | huge tunnel that twitches on bass (no media overlay) | radius 1.92 · stroke .78 · twitch .9 · dispersion .38 · contrast .5 · brightness .28 · fuzz .52 · high-hit fuzz .38 · media off |
 
-All three keep the meta look + camera media of the existing PRIMITIV_logik preset (`metaControlPreset` 29 entries, `mediaFile` camera).
+All three keep the camera media (`mediaFile` camera) and **mute the meta channel** (`hasMetaC:false`, `metaCIsMuted:true`) so they
+don't touch the global colour look. (The original auto-saved preset `12.29.26 06:30:17` carried a meta look with saturation 0 /
+contrast ~0.08 — cloning that meta made every preset render grey; LIVE presets no longer include it. If a scene looks washed
+out or grey, check the meta controls: saturation 1, brightness ~0.55, contrast ~0.55.)
 
 Verified: written while Synesthesia was quit → Synesthesia relaunched, read them, and on its next exit the presets + favslots were
 still intact (4 presets: the original auto-saved one + the three LIVE looks; favslots `[default, Ink Bloom, Ghost Lines, Bass Tunnel, …]`).
