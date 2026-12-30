@@ -323,6 +323,7 @@
     "test:midi-automap": "node lib/midi-automap.test.js",
     "test:midi-evolver": "python3 lib/midi-evolver/tests/test_core.py",
     "test:twin-mutation": "node lib/twin-mutation.test.js",
+    "syn:presets": "python3 scripts/synesthesia-presets.py",
     "midi:evolver": "lib/midi-evolver/scripts/midi-evolver-service.sh start",
     "midi:evolver:stop": "lib/midi-evolver/scripts/midi-evolver-service.sh stop",
     "midi:evolver:status": "lib/midi-evolver/scripts/midi-evolver-service.sh status",
