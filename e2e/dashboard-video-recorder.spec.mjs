@@ -139,6 +139,15 @@ try {
 
     await page.goto(PAGE, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
+    // The sliders are built after the page's async module imports resolve
+    // (video-plan.mjs + audio-plan.mjs -> buildSliders()). Evaluate runs at
+    // domcontentloaded, which can win that race on a slow CI runner — wait
+    // for the slider container to fill (a timeout still fails the check).
+    await page.waitForFunction(
+        () => document.querySelectorAll('#vidSliders input[type=range]').length > 0,
+        { timeout: 15000 },
+    ).catch(() => {});
+
     // ---- 1. the controls exist and there are FIVE sliders ---------------
     const ui = await page.evaluate(() => {
         const inputs = [...document.querySelectorAll('#vidSliders input[type=range]')];
