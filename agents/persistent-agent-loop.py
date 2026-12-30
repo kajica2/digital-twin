@@ -567,6 +567,11 @@ def apply_decision(st: State, d: dict) -> None:
             steps = [steps]
         nid = max((s.id for s in st.plan), default=0)
         for t in steps:
+            # The model sometimes sends a step as an object
+            # ({'id': ..., 'description': ...}) — str(t) would store a
+            # Python repr as the step's text. Keep the description.
+            if isinstance(t, dict):
+                t = t.get("description") or t.get("text") or t.get("title") or t.get("id") or t
             nid += 1
             st.plan.append(Step(id=nid, text=str(t)[:400]))
         st.log_event("plan", f"added {len(steps)} step(s): " + "; ".join(map(str, steps))[:300])
@@ -705,9 +710,15 @@ def cmd_run(args) -> int:
     model = make_model(args)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
 
+    # The cap is per INVOCATION: st.iteration is cumulative across resumes.
+    # Comparing it directly to --max-iterations means a state that ever
+    # hit the cap is dead forever — each resume pauses on its first check,
+    # the runner releases the handoff, re-claims it, and pauses again.
+    iteration_floor = st.iteration
+
     try:
         while st.status == "running":
-            if st.iteration >= args.max_iterations:
+            if st.iteration - iteration_floor >= args.max_iterations:
                 st.status = "paused"
                 st.log_event("note", f"hit --max-iterations ({args.max_iterations})")
                 break
