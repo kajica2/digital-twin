@@ -290,9 +290,11 @@ def main() -> int:
     ap.add_argument("--cert-dir", default=os.path.expanduser("~/.kai/certs"))
     ap.add_argument("--no-tls", action="store_true", help="plain http (no gyroscope/mic on the phone, useful for testing)")
     ap.add_argument("--pair-file", default=None, help="pairing token/state json (default: <cert-dir>/twin-mobile-pair.json)")
+    ap.add_argument("--repo", default=None, help="directory to serve (default: the repo this script lives in; "
+                                                  "the launchd agent serves ~/.kai/mobile-web — a copy, since launchd cannot read ~/Documents)")
     args = ap.parse_args()
 
-    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    repo = os.path.expanduser(args.repo) if args.repo else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     Handler.evolver = args.evolver
     pair_file = os.path.expanduser(args.pair_file) if args.pair_file else os.path.join(os.path.expanduser(args.cert_dir), "twin-mobile-pair.json")
     Handler.pair = Pair(pair_file)

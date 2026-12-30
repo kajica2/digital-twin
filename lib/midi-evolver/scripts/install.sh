@@ -135,6 +135,34 @@ if [ "$NO_LAUNCHD" = "0" ]; then
     launchctl kickstart -k "gui/$(id -u)/com.kai.twin-hotkeys" >/dev/null 2>&1
     say "twin-tools on http://127.0.0.1:8766 — toggle a worker: /api/do?toggle=<id>  (⌃⌥⇧1..9 in twin-hotkeys)"
   fi
+
+  # ---- twin-mobile: HTTPS server for the phone (Twin Mobile PWA + /pair QR + /evolver-api proxy)
+  REPO="$LIB/../.."
+  if [ -f "$REPO/scripts/mobile-serve.py" ] && [ -f "$REPO/scripts/qrcodegen.py" ]; then
+    cp "$REPO/scripts/mobile-serve.py" "$HOME/.kai/bin/mobile-serve.py"
+    cp "$REPO/scripts/qrcodegen.py" "$HOME/.kai/bin/qrcodegen.py"
+    # launchd cannot read ~/Documents (TCC) → serve a copy of the pages the phone needs from ~/.kai/mobile-web
+    WEB="$HOME/.kai/mobile-web"
+    rm -rf "$WEB"; mkdir -p "$WEB/assets" "$WEB/lib"
+    cp -R "$REPO/pages" "$WEB/pages"
+    cp -R "$REPO/assets/skins" "$WEB/assets/skins"
+    cp -R "$REPO/docs" "$WEB/docs"
+    cp "$REPO"/lib/*.js "$WEB/lib/" 2>/dev/null
+    say "mobile web copy → $WEB ($(du -sh "$WEB" | awk '{print $1}'))"
+    sed -e "s|__HOME__|$HOME|g" "$LIB/launchd/com.kai.twin-mobile.plist" > "$HOME/Library/LaunchAgents/com.kai.twin-mobile.plist"
+    launchctl bootout "gui/$(id -u)/com.kai.twin-mobile" >/dev/null 2>&1
+    launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.kai.twin-mobile.plist" 2>&1 | sed 's/^/   /'
+    launchctl kickstart -k "gui/$(id -u)/com.kai.twin-mobile" >/dev/null 2>&1
+    for i in {1..48}; do
+      curl -sk --max-time 2 https://127.0.0.1:8443/api/pair/status 2>/dev/null | grep -q '"ok":true' && break
+      sleep 0.25
+    done
+    if curl -sk --max-time 2 https://127.0.0.1:8443/api/pair/status 2>/dev/null | grep -q '"ok":true'; then
+      say "twin-mobile on https://<lan-ip>:8443 — open /pair on the computer and scan the QR with the phone"
+    else
+      warn "twin-mobile did not answer on https://127.0.0.1:8443 — see $RUN_DIR/twin-mobile.log"
+    fi
+  fi
 else
   say "skipping launchd (--no-launchd); start manually: ~/.kai/scripts/midi-evolver-service.sh start"
 fi

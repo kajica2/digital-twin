@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.kai.twin-mobile</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/python3</string>
+		<string>__HOME__/.kai/bin/mobile-serve.py</string>
+		<string>--port</string>
+		<string>8443</string>
+		<string>--cert-dir</string>
+		<string>__HOME__/.kai/certs</string>
+		<string>--pair-file</string>
+		<string>__HOME__/.kai/certs/twin-mobile-pair.json</string>
+		<string>--evolver</string>
+		<string>http://127.0.0.1:8765</string>
+		<string>--repo</string>
+		<string>__HOME__/.kai/mobile-web</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<key>StandardOutPath</key>
+	<string>__HOME__/.kai/run/twin-mobile.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/.kai/run/twin-mobile.log</string>
+</dict>
+</plist>
