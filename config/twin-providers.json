@@ -1,0 +1,6 @@
+{
+  "_note": "Provider plugins for the twin's agent loop. Built-ins live in lib/twin-provider.js; entries here override them. minimax-gateway's local-runtime token is stale (auth failed on probe 2026-12-30), so the twin uses minimax-oauth (the ~/.hermes/auth.json token) instead — same vendor, its own token plan.",
+  "providers": [
+    { "id": "minimax-oauth", "enabled": true }
+  ]
+}
