@@ -221,6 +221,7 @@ jobs:
             cd "$GITHUB_WORKSPACE/e2e" && E2E_URL=https://kajica2.github.io/digital-twin node refael.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && E2E_URL=https://kajica2.github.io/digital-twin node how-to.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && E2E_URL=https://kajica2.github.io/digital-twin node operator-guide.spec.mjs
+            cd "$GITHUB_WORKSPACE/e2e" && E2E_URL=https://kajica2.github.io/digital-twin node kpac-archive.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && E2E_URL=https://kajica2.github.io/digital-twin node loopable-video-segmenter.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && E2E_URL=https://kajica2.github.io/digital-twin node marketplace.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && E2E_URL=https://kajica2.github.io/digital-twin node temple-of-control.spec.mjs
@@ -251,6 +252,7 @@ jobs:
             cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node refael.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node how-to.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node operator-guide.spec.mjs
+            cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node kpac-archive.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node loopable-video-segmenter.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node marketplace.spec.mjs
             cd "$GITHUB_WORKSPACE/e2e" && PORT=5180 node temple-of-control.spec.mjs
@@ -285,6 +287,7 @@ jobs:
           # serve it.
           cd "$GITHUB_WORKSPACE/e2e" && node twin-network.spec.mjs
           cd "$GITHUB_WORKSPACE/e2e" && node twin-playbook.spec.mjs
+          cd "$GITHUB_WORKSPACE/e2e" && node twin-wiki.spec.mjs
 
           # The sound recorder on the dashboard spawns its own server (the
           # page imports /lib/render/audio-plan.mjs and the vendored

@@ -1,0 +1,61 @@
+{
+  "_note": "The gaps the twin scans GitHub for. Each entry comes from an `**Open:**` block in the sprint log — the `need` names where it was said. `topics` become `--topic` flags (never free-text `topic:...` — a hyphen in a topic is read as an exclusion) and `keywords` become quoted phrase queries; `language` is optional and narrows to the twin's own stack. `minStars` / `updatedSince` bound every query: a dead repo is not a resource to grow with. The sweep is sized to GitHub's 30-search-requests-a-minute budget: 1 topic + at most 2 keywords per gap = 23 queries. Change this file, not the code, to change what the scan looks for.",
+  "minStars": 200,
+  "updatedSince": "2026-06-01",
+  "perQuery": 8,
+  "enrichTop": 8,
+  "gaps": [
+    {
+      "id": "promptable-segmentation",
+      "need": "Sprint 0.104: u2net answers 'what stands out', not 'what you named' — a promptable segmenter (SAM 2) is the next step",
+      "topics": ["segment-anything"],
+      "keywords": ["sam 2", "promptable segmentation"],
+      "language": "python"
+    },
+    {
+      "id": "forced-alignment",
+      "need": "Sprint 0.101: no word-by-word lyric timing — karaoke timing needs a forced aligner",
+      "topics": ["forced-alignment"],
+      "keywords": ["forced alignment", "word-level timestamps"],
+      "language": "python"
+    },
+    {
+      "id": "inpainting",
+      "need": "Sprint 0.104: no inpainting — the removed background is transparent, not filled",
+      "topics": ["inpainting"],
+      "keywords": ["inpainting", "object removal"],
+      "language": "python"
+    },
+    {
+      "id": "subtitle-layer",
+      "need": "Sprint 0.100: no text layer — ffmpeg's drawtext is not in this build; a subtitle renderer that draws without it",
+      "topics": ["subtitles"],
+      "keywords": ["ass subtitles", "burn-in subtitles"]
+    },
+    {
+      "id": "video-blending",
+      "need": "Sprint 0.101: no second picture layer — the visualiser's curtain is composited with overlay, not blended",
+      "topics": ["compositing"],
+      "keywords": ["blend modes", "video compositor"]
+    },
+    {
+      "id": "transcription",
+      "need": "Sprint 0.100: the library holds no transcript — a clip on the shelf says nothing about what happens in it",
+      "topics": ["whisper"],
+      "keywords": ["speech recognition", "transcription"],
+      "language": "python"
+    },
+    {
+      "id": "audio-normalisation",
+      "need": "Sprint 0.108: no normalisation — the level is measured and reported, nothing is gained up or limited down",
+      "topics": ["loudness"],
+      "keywords": ["loudness normalization", "loudnorm"]
+    },
+    {
+      "id": "silence-trimming",
+      "need": "Sprint 0.108: no silence trimming — a long quiet passage stays",
+      "topics": [],
+      "keywords": ["silence removal", "silence detection"]
+    }
+  ]
+}

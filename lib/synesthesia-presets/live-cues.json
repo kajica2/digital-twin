@@ -1,0 +1,91 @@
+{
+  "_readme": "Live performance cues for the Synesthesia + MIDI Evolver rig. Installed to ~/.kai/presets/live-cues.json. Apply: GET http://127.0.0.1:8766/api/do?cue=<id> · hotkey ⌃⌥⌘1..4 · or curl. Each cue sets the evolver look (params) over HTTP :8765, schedules its glitch cues after 'after' seconds, and recalls Synesthesia's scene+preset over OSC (UDP 127.0.0.1:6000, Settings → OSC → Input): /scenes/<scene-lowercase> \"<preset>\". favslot is the favslots.json recall slot (1-9, gold default is 0).",
+  "cues": [
+    {
+      "id": "ink-bloom",
+      "name": "LIVE — Ink Bloom",
+      "hotkey": "⌃⌥⌘1",
+      "scene": "PRIMITIV_logik",
+      "preset": "LIVE — Ink Bloom",
+      "favslot": 1,
+      "note": "thick dispersing ink bloom — medium energy, one soft snap to open it",
+      "evolver": {
+        "complexity": 0.55,
+        "speed": 0.35,
+        "depth": 0.55,
+        "chaos": 0.35,
+        "glide": 0.55,
+        "bypass": false
+      },
+      "glitch": [
+        {
+          "kind": "snap",
+          "after": 0.6
+        }
+      ]
+    },
+    {
+      "id": "ghost-lines",
+      "name": "LIVE — Ghost Lines",
+      "hotkey": "⌃⌥⌘2",
+      "scene": "PRIMITIV_logik",
+      "preset": "LIVE — Ghost Lines",
+      "favslot": 2,
+      "note": "thin bright lines — calm, slow, laggy glide, no glitches",
+      "evolver": {
+        "complexity": 0.3,
+        "speed": 0.2,
+        "depth": 0.35,
+        "chaos": 0.15,
+        "glide": 0.85,
+        "bypass": false
+      },
+      "glitch": []
+    },
+    {
+      "id": "bass-tunnel",
+      "name": "LIVE — Bass Tunnel",
+      "hotkey": "⌃⌥⌘3",
+      "scene": "PRIMITIV_logik",
+      "preset": "LIVE — Bass Tunnel",
+      "favslot": 3,
+      "note": "huge tunnel twitching on bass — high energy, snap in then chop at 2.2 s",
+      "evolver": {
+        "complexity": 0.85,
+        "speed": 0.6,
+        "depth": 0.75,
+        "chaos": 0.6,
+        "glide": 0.3,
+        "bypass": false
+      },
+      "glitch": [
+        {
+          "kind": "snap",
+          "after": 0.5
+        },
+        {
+          "kind": "chop",
+          "after": 2.2
+        }
+      ]
+    },
+    {
+      "id": "meditate",
+      "name": "Meditate (evolver preset 5)",
+      "hotkey": "⌃⌥⌘4",
+      "scene": "PRIMITIV_logik",
+      "preset": "LIVE — Ghost Lines",
+      "favslot": 2,
+      "note": "breathing room — evolver Meditate preset, calmest look",
+      "evolver": {
+        "complexity": 0.22,
+        "speed": 0.07,
+        "depth": 0.5,
+        "chaos": 0.05,
+        "glide": 0.95,
+        "bypass": false
+      },
+      "glitch": []
+    }
+  ]
+}

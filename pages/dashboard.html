@@ -68,7 +68,7 @@
         footer{text-align:center;padding:2rem;color:var(--fg-muted);font-size:0.8rem;border-top:1px solid var(--border);margin-top:2rem}
         /* Sound recorder — live waveform + MP3 320 kbps auto-download on stop */
         .rec-card{padding:1rem}
-        .rec-wave{width:100%;height:120px;display:block;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
+        .rec-wave{width:100%;height:240px;display:block;border-radius:8px;background:var(--bg);border:1px solid var(--border)}
         .rec-bar{display:flex;align-items:center;gap:1rem;margin-top:0.75rem;flex-wrap:wrap}
         .rec-time{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600;font-size:1.05rem;min-width:5.5ch}
         .rec-status{font-size:0.85rem;color:var(--fg-muted)}
@@ -78,6 +78,25 @@
         .btn-rec:hover{filter:brightness(1.08)}
         .btn-rec.recording{background:var(--surface);color:var(--error);border:1px solid var(--error)}
         .btn-rec:disabled{opacity:0.6;cursor:progress}
+        /* Which microphone the take comes from (any audio input the OS offers) */
+        .rec-source{display:inline-flex;align-items:center;gap:0.45rem;font-size:0.82rem;color:var(--fg-muted)}
+        .rec-source select{font:inherit;font-size:0.85rem;color:var(--fg);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.45rem 0.6rem;max-width:min(26rem,70vw);cursor:pointer}
+        .rec-source select:disabled{opacity:0.6;cursor:default}
+        /* Saved takes — kept in this browser (IndexedDB), playable, renameable, deletable */
+        .rec-takes-head{display:flex;align-items:baseline;justify-content:space-between;gap:0.75rem;margin:1rem 0 0.4rem;font-size:0.85rem;font-weight:600;color:var(--fg-muted)}
+        .rec-takes-head small{font-weight:400;font-size:0.78rem}
+        .rec-takes-actions{display:inline-flex;align-items:center;gap:0.5rem}
+        .rec-takes-actions button:disabled{opacity:0.45;cursor:default}
+        .rec-takes{list-style:none;display:flex;flex-direction:column;gap:0.4rem}
+        .rec-take{display:flex;align-items:center;gap:0.6rem;padding:0.45rem 0.6rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);flex-wrap:wrap}
+        .rec-take.current{border-color:var(--accent)}
+        .rec-take-name{font-family:'JetBrains Mono',monospace;font-size:0.78rem;flex:1 1 14rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .rec-take-meta{font-size:0.75rem;color:var(--fg-muted);white-space:nowrap}
+        .rec-take-btn{font:inherit;font-size:0.78rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0.25rem 0.5rem;cursor:pointer;color:var(--fg)}
+        .rec-take-btn:hover{border-color:var(--accent);color:var(--accent)}
+        .rec-take-btn.danger:hover{border-color:var(--error);color:var(--error)}
+        .rec-takes-empty{font-size:0.8rem;color:var(--fg-muted);padding:0.4rem 0}
+        .rec-player{width:100%;margin-top:0.6rem}
         .rec-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--error);animation:recpulse 1s ease-in-out infinite}
         @keyframes recpulse{0%,100%{opacity:1}50%{opacity:.25}}
         /* Camera recorder — filtered preview, 5 look sliders, audio wave, MP4 on stop */
@@ -205,10 +224,24 @@
         <div class="card rec-card">
             <canvas id="recWave" class="rec-wave" role="img" aria-label="Live recording waveform"></canvas>
             <div class="rec-bar">
+                <span class="rec-source">
+                    <label for="recSource">Source</label>
+                    <select id="recSource" aria-label="Recording source"></select>
+                </span>
                 <button id="recBtn" class="btn btn-rec" type="button">● Record</button>
                 <div class="rec-time" id="recTime" aria-hidden="true">0:00.0</div>
-                <div class="rec-status" id="recStatus" role="status" aria-live="polite">Press Record to start. Stops as MP3 · 320 kbps and downloads automatically.</div>
+                <div class="rec-status" id="recStatus" role="status" aria-live="polite">Press Record to start. Stops as MP3 · 320 kbps and is kept in this browser — download a take from the list below.</div>
             </div>
+            <div class="rec-takes-head">
+                <span>Saved takes</span>
+                <span class="rec-takes-actions">
+                    <small id="recTakesCount"></small>
+                    <button id="recTakesDownloadAll" class="rec-take-btn" type="button" disabled>⬇ Download all</button>
+                </span>
+            </div>
+            <div class="rec-takes-empty" id="recTakesEmpty">Takes you record are kept in this browser. None yet.</div>
+            <ul id="recTakes" class="rec-takes" aria-live="polite"></ul>
+            <audio id="recPlayer" class="rec-player" controls preload="metadata" hidden></audio>
         </div>
     </section>
 
@@ -419,17 +452,348 @@ const rec = {
     startedAt: 0,
     peaks: [],           // one peak per animation frame — the waveform history
     plan: null,          // /lib/render/audio-plan.mjs, imported once
+    sourceId: '',        // deviceId chosen in #recSource — '' = the system default
 };
+const REC_SOURCE_KEY = 'dt-rec-source';   // localStorage: the chosen audio input
 const recEls = {
     btn: document.getElementById('recBtn'),
     wave: document.getElementById('recWave'),
     time: document.getElementById('recTime'),
     status: document.getElementById('recStatus'),
+    source: document.getElementById('recSource'),
 };
 function setRecStatus(kind, text) {
     recEls.status.textContent = text;
     recEls.status.classList.toggle('rec-ok', kind === 'ok');
     recEls.status.classList.toggle('rec-error', kind === 'error');
+}
+function recRememberSource() {
+    try {
+        if (rec.sourceId) localStorage.setItem(REC_SOURCE_KEY, rec.sourceId);
+        else localStorage.removeItem(REC_SOURCE_KEY);
+    } catch { /* storage blocked — the pick still works for this page load */ }
+}
+// Say it in the picker, never a stale name: a label is empty until the
+// browser has granted microphone permission once.
+function renderRecSources(inputs) {
+    const sel = recEls.source;
+    if (!sel) return;
+    // Dedupe by deviceId. An empty id is "the default", and Chrome's literal
+    // "default" is the same thing again — our own Default option covers both.
+    const seen = new Set();
+    const options = inputs.filter((d) => {
+        if (!d.deviceId || d.deviceId === 'default' || seen.has(d.deviceId)) return false;
+        seen.add(d.deviceId);
+        return true;
+    });
+    sel.innerHTML = '';
+    sel.add(new Option('Default microphone', ''));
+    options.forEach((d, i) => {
+        sel.add(new Option(d.label || `Microphone ${i + 1}`, d.deviceId));
+    });
+    const stillThere = options.some((d) => d.deviceId === rec.sourceId);
+    if (!stillThere) { rec.sourceId = ''; recRememberSource(); }
+    sel.value = rec.sourceId;
+    // No labelled inputs yet (no permission yet) — the picker waits for the
+    // default, and the first grant re-renders it with real names.
+    sel.disabled = options.length === 0;
+}
+async function refreshRecSources() {
+    if (!recEls.source || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        renderRecSources(devices.filter((d) => d.kind === 'audioinput'));
+    } catch { renderRecSources([]); }
+}
+try { rec.sourceId = localStorage.getItem(REC_SOURCE_KEY) || ''; } catch { /* ignore */ }
+if (recEls.source) {
+    recEls.source.addEventListener('change', () => {
+        rec.sourceId = recEls.source.value;
+        recRememberSource();
+    });
+    refreshRecSources();
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+        navigator.mediaDevices.addEventListener('devicechange', () => { refreshRecSources(); });
+    }
+}
+
+// ---- Saved takes — this browser's own library (IndexedDB) ----------------
+// Every finished take is kept locally: IndexedDB, not localStorage (which is
+// ~5 MB and an MP3 blob is 320 kbps). The list survives a reload. Each row
+// has ▶ Play (loads the blob into #recPlayer), ⬇ Download, ✎ Rename, × Delete —
+// and the header's "⬇ Download all" hands back every saved take at once.
+const REC_DB_NAME = 'dt-recordings';
+const REC_DB_STORE = 'takes';
+const recTakeEls = {
+    list: document.getElementById('recTakes'),
+    empty: document.getElementById('recTakesEmpty'),
+    count: document.getElementById('recTakesCount'),
+    all: document.getElementById('recTakesDownloadAll'),
+    player: document.getElementById('recPlayer'),
+};
+let recPlayingId = '';      // the take loaded into the player
+let recPlayerUrl = '';      // its object URL — revoked when switched
+
+function recOpenDb() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('IndexedDB is not available')); return; }
+        const req = indexedDB.open(REC_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(REC_DB_STORE)) {
+                db.createObjectStore(REC_DB_STORE, { keyPath: 'id' });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('could not open the takes store'));
+    });
+}
+function recDbPut(take) {
+    return recOpenDb().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(REC_DB_STORE, 'readwrite');
+        tx.objectStore(REC_DB_STORE).put(take);
+        tx.oncomplete = () => { db.close(); resolve(take); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+    }));
+}
+function recDbGet(id) {
+    return recOpenDb().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(REC_DB_STORE, 'readonly');
+        const req = tx.objectStore(REC_DB_STORE).get(id);
+        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        req.onerror = () => { db.close(); reject(req.error); };
+    }));
+}
+function recDbAll() {
+    return recOpenDb().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(REC_DB_STORE, 'readonly');
+        const req = tx.objectStore(REC_DB_STORE).getAll();
+        req.onsuccess = () => { db.close(); resolve(req.result || []); };
+        req.onerror = () => { db.close(); reject(req.error); };
+    }));
+}
+function recDbDelete(id) {
+    return recOpenDb().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(REC_DB_STORE, 'readwrite');
+        tx.objectStore(REC_DB_STORE).delete(id);
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+    }));
+}
+function recDownloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function recStamp(ms) {
+    const d = new Date(ms || Date.now());
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function recTakeButton(act, glyph, label) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rec-take-btn' + (act === 'delete' ? ' danger' : '');
+    b.dataset.act = act;
+    b.textContent = glyph;
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    return b;
+}
+async function recRenderTakes() {
+    if (!recTakeEls.list) return;
+    let takes = [];
+    try { takes = await recDbAll(); } catch { takes = []; }
+    takes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    recTakeEls.list.innerHTML = '';
+    if (recTakeEls.empty) recTakeEls.empty.style.display = takes.length ? 'none' : '';
+    if (recTakeEls.count) recTakeEls.count.textContent = takes.length
+        ? `${takes.length} take${takes.length === 1 ? '' : 's'} in this browser` : '';
+    if (recTakeEls.all) recTakeEls.all.disabled = !takes.length;
+    const player = recTakeEls.player;
+    for (const t of takes) {
+        const li = document.createElement('li');
+        const isCurrent = t.id === recPlayingId;
+        const isPlaying = isCurrent && player && !player.paused;
+        li.className = 'rec-take' + (isCurrent ? ' current' : '');
+        li.dataset.id = t.id;
+        const name = document.createElement('span');
+        name.className = 'rec-take-name';
+        name.textContent = t.name;
+        name.title = t.name;
+        const meta = document.createElement('span');
+        meta.className = 'rec-take-meta';
+        meta.textContent = `${Number(t.durationSec || 0).toFixed(1)} s · ${Math.max(1, Math.round((t.size || 0) / 1024))} KB · ${recStamp(t.createdAt)}`;
+        li.append(
+            recTakeButton('play', isPlaying ? '⏸' : '▶', `${isPlaying ? 'Pause' : 'Play'} ${t.name}`),
+            name,
+            meta,
+            recTakeButton('download', '⬇', `Download ${t.name}`),
+            recTakeButton('rename', '✎', `Rename ${t.name}`),
+            recTakeButton('delete', '×', `Delete ${t.name}`),
+        );
+        recTakeEls.list.append(li);
+    }
+}
+function recStopPlayback() {
+    const player = recTakeEls.player;
+    if (player) {
+        try { player.pause(); } catch { /* not loaded */ }
+        player.removeAttribute('src');
+        if (player.load) player.load();
+        player.hidden = true;
+    }
+    if (recPlayerUrl) { URL.revokeObjectURL(recPlayerUrl); recPlayerUrl = ''; }
+    recPlayingId = '';
+    recSyncPlayButtons();
+}
+// Update the play glyphs IN PLACE — rebuilding the list on every play/pause
+// would detach the row a click is aimed at.
+function recSyncPlayButtons() {
+    if (!recTakeEls.list) return;
+    const player = recTakeEls.player;
+    const playing = !!(recPlayingId && player && !player.paused);
+    for (const li of recTakeEls.list.querySelectorAll('.rec-take')) {
+        const on = li.dataset.id === recPlayingId;
+        li.classList.toggle('current', on);
+        const b = li.querySelector('[data-act="play"]');
+        if (b) b.textContent = (on && playing) ? '⏸' : '▶';
+    }
+}
+async function recPlayTake(id) {
+    const player = recTakeEls.player;
+    if (!player) return;
+    if (recPlayingId === id) {
+        if (player.paused) { try { await player.play(); } catch { /* controls shown */ } }
+        else player.pause();
+        return;
+    }
+    let take = null;
+    try { take = await recDbGet(id); } catch { /* store unreadable */ }
+    if (!take) { await recRenderTakes(); return; }
+    recStopPlayback();
+    recPlayerUrl = URL.createObjectURL(take.blob);
+    player.src = recPlayerUrl;
+    player.hidden = false;
+    recPlayingId = id;
+    recSyncPlayButtons();
+    try { await player.play(); } catch { /* the controls are visible — press play */ }
+}
+// A dependency-free ZIP writer (STORED — the takes are already compressed
+// audio). "Download all" is ONE file: browsers block or prompt on several
+// automatic downloads, and a re-download of the same name is silently
+// dropped in headless Chrome. One zip sidesteps both.
+const REC_CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+    }
+    return t;
+})();
+function recCrc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = REC_CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function recZipTakes(files) {
+    const enc = new TextEncoder();
+    const u16 = (v) => new Uint8Array([v & 255, (v >>> 8) & 255]);
+    const u32 = (v) => new Uint8Array([v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]);
+    const join = (arrs) => {
+        const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0));
+        let o = 0;
+        for (const a of arrs) { out.set(a, o); o += a.length; }
+        return out;
+    };
+    const local = [];
+    const central = [];
+    let offset = 0;
+    for (const f of files) {
+        const name = enc.encode(f.name);
+        const crc = recCrc32(f.data);
+        const d = new Date(f.mtime || Date.now());
+        const time = (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2);
+        const date = ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+        const head = join([
+            u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(time), u16(date),
+            u32(crc), u32(f.data.length), u32(f.data.length), u16(name.length), u16(0), name,
+        ]);
+        local.push(head, f.data);
+        central.push(join([
+            u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(time), u16(date),
+            u32(crc), u32(f.data.length), u32(f.data.length), u16(name.length), u16(0), u16(0),
+            u16(0), u16(0), u32(0), u32(offset), name,
+        ]));
+        offset += head.length + f.data.length;
+    }
+    const cd = join(central);
+    const eocd = join([
+        u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+        u32(cd.length), u32(offset), u16(0),
+    ]);
+    return new Blob([...local, cd, eocd], { type: 'application/zip' });
+}
+async function recDownloadAllTakes() {
+    let takes = [];
+    try { takes = await recDbAll(); } catch { takes = []; }
+    if (!takes.length) return;
+    takes.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    try {
+        const files = [];
+        for (const t of takes) files.push({ name: t.name, mtime: t.createdAt, data: new Uint8Array(await t.blob.arrayBuffer()) });
+        const d = new Date();
+        const p = (n) => String(n).padStart(2, '0');
+        recDownloadBlob(recZipTakes(files),
+            `recording-takes-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.zip`);
+    } catch (e) {
+        console.warn('[recorder] could not zip the takes:', e);
+    }
+}
+async function recRenameTake(id) {
+    let take = null;
+    try { take = await recDbGet(id); } catch { /* store unreadable */ }
+    if (!take) return;
+    const next = (window.prompt('Name this take', take.name) || '').trim().slice(0, 120);
+    if (!next) return;
+    take.name = /\.mp3$/i.test(next) ? next : `${next}.mp3`;
+    try { await recDbPut(take); } catch (e) { console.warn('[recorder] rename failed:', e); }
+    await recRenderTakes();
+}
+async function recDeleteTake(id) {
+    if (recPlayingId === id) recStopPlayback();
+    try { await recDbDelete(id); } catch (e) { console.warn('[recorder] delete failed:', e); }
+    await recRenderTakes();
+}
+if (recTakeEls.list) {
+    recTakeEls.list.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
+        const li = btn && btn.closest('.rec-take');
+        if (!li || !li.dataset.id) return;
+        const id = li.dataset.id;
+        const act = btn.dataset.act;
+        if (act === 'play') recPlayTake(id);
+        else if (act === 'download') recDbGet(id).then((t) => { if (t) recDownloadBlob(t.blob, t.name); });
+        else if (act === 'rename') recRenameTake(id);
+        else if (act === 'delete') recDeleteTake(id);
+    });
+    if (recTakeEls.all) recTakeEls.all.addEventListener('click', () => { recDownloadAllTakes(); });
+    if (recTakeEls.player) {
+        for (const ev of ['play', 'pause', 'ended']) {
+            recTakeEls.player.addEventListener(ev, () => {
+                if (ev === 'ended') recPlayingId = '';
+                recSyncPlayButtons();
+            });
+        }
+    }
+    recRenderTakes();
 }
 function recTokens() {
     const cs = getComputedStyle(document.documentElement);
@@ -444,7 +808,7 @@ function drawWave() {
 function drawPeakWave(c, peaks) {
     const dpr = window.devicePixelRatio || 1;
     const w = c.clientWidth || 600;
-    const h = c.clientHeight || 120;
+    const h = c.clientHeight || 240;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
         c.width = Math.round(w * dpr);
         c.height = Math.round(h * dpr);
@@ -520,9 +884,10 @@ async function recStart() {
     recEls.btn.disabled = true;
     try {
         rec.plan = rec.plan || await import('/lib/render/audio-plan.mjs');
-        const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        });
+        const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+        if (rec.sourceId) audio.deviceId = { exact: rec.sourceId };
+        const stream = await navigator.mediaDevices.getUserMedia({ audio });
+        refreshRecSources();   // the first grant reveals the device labels
         const Ctx = window.AudioContext || window.webkitAudioContext;
         const audioCtx = new Ctx();
         const source = audioCtx.createMediaStreamSource(stream);
@@ -567,9 +932,19 @@ async function recStart() {
         rec.state = 'idle';
         recEls.btn.disabled = false;
         recEls.btn.textContent = '● Record';
+        const unavailable = e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError');
+        if (unavailable && rec.sourceId) {
+            // The chosen input was unplugged (or its id changed) — forget it
+            // so the next Record uses the default instead of failing again.
+            rec.sourceId = '';
+            recRememberSource();
+            refreshRecSources();
+        }
         const msg = e && e.name === 'NotAllowedError'
             ? 'Microphone permission was denied — allow it in the site settings.'
-            : ((e && e.message) || String(e));
+            : unavailable
+                ? 'That audio source is not available any more — the next Record uses the default microphone.'
+                : ((e && e.message) || String(e));
         setRecStatus('error', '✗ ' + msg);
     }
 }
@@ -610,18 +985,28 @@ async function recStopAndEncode() {
         });
         const mp3 = new Blob([bytes], { type: 'audio/mpeg' });
         const name = rec.plan.recordingName(new Date(rec.startedAt));
-        const url = URL.createObjectURL(mp3);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        // NO automatic download on Stop. The take is kept in this browser and
+        // the list below has ⬇ Download / ⬇ Download all when you want a file.
+        let kept = false;
+        try {
+            await recDbPut({
+                id: `${rec.startedAt}-${Math.random().toString(36).slice(2, 8)}`,
+                name,
+                createdAt: rec.startedAt,
+                durationSec: seconds,
+                size: mp3.size,
+                mime: 'audio/mpeg',
+                blob: mp3,
+            });
+            await recRenderTakes();
+            kept = true;
+        } catch (e) {
+            console.warn('[recorder] could not save the take in this browser:', e);
+        }
         recEls.time.textContent = rec.plan.formatClock(seconds * 1000);
-        setRecStatus('ok',
-            `✓ MP3 · 320 kbps · ${seconds.toFixed(1)} s · ${(mp3.size / 1024).toFixed(0)} KB — downloaded ${name}`);
+        setRecStatus('ok', kept
+            ? `✓ MP3 · 320 kbps · ${seconds.toFixed(1)} s · ${(mp3.size / 1024).toFixed(0)} KB — saved in this browser as ${name}`
+            : `✓ MP3 · 320 kbps · ${seconds.toFixed(1)} s · ${(mp3.size / 1024).toFixed(0)} KB — NOT saved: this browser's storage refused it`);
     } catch (e) {
         setRecStatus('error', '✗ MP3 encode failed: ' + ((e && e.message) || e));
     } finally {

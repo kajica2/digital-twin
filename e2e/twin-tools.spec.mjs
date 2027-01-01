@@ -13,6 +13,8 @@
 // Run:  cd e2e && node twin-tools.spec.mjs
 
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { createSocket } from 'node:dgram';
 import { join, dirname } from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,6 +35,8 @@ function check(name, ok, detail = '') {
 }
 
 let server = null;
+let evolverSrv = null;
+let udp = null;
 try {
     console.log(`[twin-tools] ${BASE}`);
     const dir = mkdtempSync(join(tmpdir(), 'twin-tools-'));
@@ -49,8 +53,35 @@ try {
     for (const [label] of labels) writeFileSync(join(agents, `${label}.plist`), `<plist><dict><key>Label</key><string>${label}</string></dict></plist>`);
     const stateFile = join(dir, 'state.json');
 
+    // mock evolver (HTTP) + Synesthesia OSC listener (UDP) so the cue path is proven end to end, hermetically
+    const evolverHits = [];
+    evolverSrv = createServer((req, res) => {
+        let body = '';
+        req.on('data', (c) => { body += c; });
+        req.on('end', () => {
+            evolverHits.push({ method: req.method, url: req.url, body: body ? JSON.parse(body) : null });
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true }));
+        });
+    });
+    await new Promise((r) => evolverSrv.listen(0, '127.0.0.1', r));
+    const evolverPort = evolverSrv.address().port;
+    const oscMsgs = [];
+    udp = createSocket('udp4');
+    await new Promise((r) => udp.bind(0, '127.0.0.1', r));
+    udp.on('message', (buf) => oscMsgs.push(buf));
+    const oscPort = udp.address().port;
+    const cuesFile = join(dir, 'live-cues.json');
+    writeFileSync(cuesFile, JSON.stringify({ cues: [
+        { id: 'test-cue', name: 'LIVE — Test', hotkey: '⌃⌥⌘9', scene: 'PRIMITIV_logik', preset: 'LIVE — Test',
+          favslot: 2, note: 'hermetic cue', evolver: { complexity: 0.6, speed: 0.3 },
+          glitch: [{ kind: 'snap', after: 0 }] },
+        { id: 'fav-only', name: 'Fav only', scene: 'PRIMITIV_logik', favslot: 3, evolver: {} },
+    ] }));
+
     server = spawn(process.env.PYTHON || 'python3', [join(ROOT, 'scripts', 'twin-tools.py'), '--port', String(PORT), '--dry-run',
-        '--agents-dir', agents, '--state-file', stateFile], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+        '--agents-dir', agents, '--state-file', stateFile, '--cues', cuesFile,
+        '--evolver', `http://127.0.0.1:${evolverPort}`, '--osc', `127.0.0.1:${oscPort}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     server.stdout.on('data', (d) => { out += d.toString(); });
     server.stderr.on('data', (d) => { out += d.toString(); });
@@ -98,6 +129,25 @@ try {
     const st = JSON.parse(readFileSync(stateFile, 'utf8'));
     check('dry-run state is persisted to the state file', typeof st === 'object' && Object.keys(st).length >= 1, JSON.stringify(st));
 
+    // ---- 6. live performance cues: evolver + glitches + Synesthesia OSC scene/preset recall
+    const cl = await (await fetch(`${BASE}/api/cues`)).json();
+    const tc = (cl.cues || []).find((c) => c.id === 'test-cue');
+    check('GET /api/cues lists the live cues', cl.ok === true && !!tc && tc.name === 'LIVE — Test' && tc.scene === 'PRIMITIV_logik' && tc.preset === 'LIVE — Test' && tc.favslot === 2, JSON.stringify(cl).slice(0, 120));
+    const cue = await (await fetch(`${BASE}/api/do?cue=test-cue`)).json();
+    check('?cue applies: evolver params + Synesthesia OSC sent', cue.ok === true && cue.evolver_sent === true && cue.synesthesia && cue.synesthesia.osc_sent === true && cue.synesthesia.osc_messages[0] === '/scenes/primitiv_logik', JSON.stringify(cue.synesthesia));
+    check('cue POSTs the evolver params', evolverHits.some((h) => h.method === 'POST' && h.url === '/api/params' && h.body.complexity === 0.6 && h.body.speed === 0.3), JSON.stringify(evolverHits));
+    check('cue fires its immediate glitch', evolverHits.some((h) => h.url === '/api/do?glitch=snap'), JSON.stringify(evolverHits.map((h) => h.url)));
+    await sleep(250);
+    const oscText = (buf) => buf.toString('utf8').replace(/\0/g, '');
+    check('cue sends OSC /scenes/primitiv_logik "LIVE — Test" to the Synesthesia port', oscMsgs.length === 1 && oscText(oscMsgs[0]).includes('/scenes/primitiv_logik') && oscText(oscMsgs[0]).includes('LIVE — Test'), oscMsgs.map(oscText).join(' | ').slice(0, 100));
+    const favCue = await (await fetch(`${BASE}/api/do?cue=fav-only`)).json();
+    await sleep(200);
+    check('a preset-less cue launches the scene and falls back to /favslots/<slot+1>', favCue.ok === true && oscMsgs.length === 3 && oscText(oscMsgs[1]).includes('/scenes/primitiv_logik') && oscText(oscMsgs[2]).includes('/favslots/4'), oscMsgs.map(oscText).join(' | ').slice(-60));
+    const cu404 = await fetch(`${BASE}/api/do?cue=nope`);
+    const ce404 = await cu404.json();
+    check('unknown cue → 404 JSON with the available ids', cu404.status === 404 && ce404.ok === false && Array.isArray(ce404.cues) && ce404.cues.includes('test-cue'), JSON.stringify(ce404).slice(0, 80));
+    check('the repo ships the LIVE cue pack', existsSync(join(ROOT, 'lib', 'synesthesia-presets', 'live-cues.json')));
+
     // ---- the launchd template ships with the repo
     check('launchd template + swift hotkey source are in the repo', existsSync(join(ROOT, 'lib', 'midi-evolver', 'launchd', 'com.kai.twin-tools.plist')) && existsSync(join(ROOT, 'scripts', 'twin-hotkeys.swift')));
 
@@ -109,4 +159,6 @@ try {
     process.exitCode = 1;
 } finally {
     if (server) server.kill('SIGKILL');
+    try { if (evolverSrv) evolverSrv.close(); } catch { /* ignore */ }
+    try { if (udp) udp.close(); } catch { /* ignore */ }
 }

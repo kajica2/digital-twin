@@ -159,11 +159,42 @@ try {
         })(),
     }));
     check('the recorder is on the page', hasControls.btn && hasControls.wave && hasControls.time && hasControls.status);
-    check('the waveform canvas has real geometry', !!hasControls.waveSize && hasControls.waveSize.w > 200 && hasControls.waveSize.h >= 80,
+    check('the waveform canvas is a tall canvas (not a 120px strip)',
+        !!hasControls.waveSize && hasControls.waveSize.w > 200 && hasControls.waveSize.h >= 200,
         JSON.stringify(hasControls.waveSize));
     const initialStatus = await page.$eval('#recStatus', (el) => el.textContent);
-    check('the status promises MP3 · 320 kbps and auto-download', /MP3 · 320 kbps/.test(initialStatus) && /download/i.test(initialStatus),
+    check('the status promises MP3 · 320 kbps kept in the browser — not an automatic download',
+        /MP3 · 320 kbps/.test(initialStatus) && /kept in this browser/i.test(initialStatus) && !/downloads? automatically/i.test(initialStatus),
         initialStatus);
+
+    // ---- 1b. the source picker — which microphone the take comes from ---
+    await page.waitForFunction(() => {
+        const sel = document.getElementById('recSource');
+        return sel && sel.options.length >= 1;
+    }, { timeout: 5000 });
+    const source = await page.evaluate(() => {
+        const sel = document.getElementById('recSource');
+        return {
+            label: (document.querySelector('label[for="recSource"]') || {}).textContent || '',
+            options: [...sel.options].map((o) => ({ value: o.value, text: o.text })),
+            disabled: sel.disabled,
+        };
+    });
+    check('the recorder has a Source picker whose first option is Default microphone',
+        /Source/i.test(source.label) && source.options[0] && source.options[0].value === '' && /Default microphone/.test(source.options[0].text),
+        JSON.stringify(source));
+    // The fake device set offers labelled inputs — the same list a real
+    // browser shows after the microphone permission is granted.
+    let sourceWait = true;
+    try {
+        await page.waitForFunction(() => document.getElementById('recSource').options.length >= 2, { timeout: 5000 });
+    } catch { sourceWait = false; }
+    const sourceOptions = await page.$$eval('#recSource option', (os) => os.map((o) => ({ value: o.value, text: o.text })));
+    check('the connected audio inputs are listed as options', sourceWait && sourceOptions.length >= 2,
+        sourceOptions.map((o) => o.text).join(', '));
+    check('no duplicate or bare "default" entries', sourceOptions.every((o) => o.value !== 'default')
+        && new Set(sourceOptions.map((o) => o.value)).size === sourceOptions.length,
+        JSON.stringify(sourceOptions.map((o) => o.value)));
 
     // Baseline: how much of the canvas is inked before recording (the centre line).
     const inkBefore = await page.evaluate(() => {
@@ -203,24 +234,33 @@ try {
         return { x: r.x, y: r.y, width: r.width, height: r.height };
     }) });
 
-    // ---- 3. stop → MP3 · 320 kbps → download ---------------------------
+    // ---- 3. stop → MP3 · 320 kbps → SAVED, not auto-downloaded ----------
     await page.click('#recBtn');
     await page.waitForFunction(
         () => /MP3 · 320 kbps ·/.test(document.getElementById('recStatus').textContent),
         { timeout: 90000 },
     );
     const finalStatus = await page.$eval('#recStatus', (el) => el.textContent);
-    check('after Stop the status reports MP3 · 320 kbps with the take length', /✓ MP3 · 320 kbps · \d+\.\d+ s · \d+ KB — downloaded recording-\d{8}-\d{6}\.mp3/.test(finalStatus),
+    check('after Stop the status reports MP3 · 320 kbps saved in this browser',
+        /✓ MP3 · 320 kbps · \d+\.\d+ s · \d+ KB — saved in this browser as recording-\d{8}-\d{6}\.mp3/.test(finalStatus),
         finalStatus);
 
-    // The download lands in the temp dir.
+    // Stopping must NOT hand the browser a file. Give any stray download a
+    // second to appear — then prove the temp dir is still empty.
+    await sleep(1000);
+    const strayDownloads = readdirSync(DOWNLOAD_DIR).filter((f) => /^recording-/.test(f));
+    check('stopping does NOT download automatically', strayDownloads.length === 0, strayDownloads.join(', '));
+
+    // Now the per-take ⬇ Download button is the way a file leaves this page.
+    await page.waitForFunction(() => document.querySelectorAll('#recTakes .rec-take').length === 1, { timeout: 5000 }).catch(() => {});
+    await page.click('#recTakes .rec-take:first-child [data-act="download"]');
     let files = [];
     for (let i = 0; i < 60; i++) {
         files = readdirSync(DOWNLOAD_DIR).filter((f) => /^recording-\d{8}-\d{6}\.mp3$/.test(f));
         if (files.length && !files.some((f) => f.endsWith('.crdownload'))) break;
         await sleep(250);
     }
-    check('the MP3 downloaded itself with the timestamped name', files.length === 1, files.join(', '));
+    check('the per-take Download button downloads the MP3 with the timestamped name', files.length === 1, files.join(', '));
 
     if (files.length) {
         const file = join(DOWNLOAD_DIR, files[0]);
@@ -243,27 +283,169 @@ try {
         await import('node:fs/promises').then((fs) => fs.copyFile(file, join(ARTIFACTS, files[0])));
     }
 
+    // ---- 3b. the take is saved in this browser (IndexedDB) ---------------
+    const readTakes = () => page.evaluate(() => new Promise((resolve, reject) => {
+        const req = indexedDB.open('dt-recordings', 1);
+        req.onerror = () => reject(req.error || new Error('could not open dt-recordings'));
+        req.onsuccess = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('takes')) { db.close(); resolve([]); return; }
+            const tx = db.transaction('takes', 'readonly');
+            const all = tx.objectStore('takes').getAll();
+            all.onsuccess = () => {
+                db.close();
+                resolve(all.result.map((t) => ({
+                    id: t.id, name: t.name, size: t.size, durationSec: t.durationSec,
+                    type: t.blob && t.blob.type, blobSize: t.blob && t.blob.size,
+                })));
+            };
+            all.onerror = () => { db.close(); reject(all.error); };
+        };
+    }));
+    await page.waitForFunction(() => document.querySelectorAll('#recTakes .rec-take').length >= 1, { timeout: 5000 }).catch(() => {});
+    const savedAfterFirst = await readTakes();
+    check('the take is saved in this browser (IndexedDB) with its MP3 blob',
+        savedAfterFirst.length === 1 && savedAfterFirst[0].blobSize > 8000 && savedAfterFirst[0].type === 'audio/mpeg',
+        JSON.stringify(savedAfterFirst));
+    const listAfterFirst = await page.$$eval('#recTakes .rec-take .rec-take-name', (els) => els.map((e) => e.textContent));
+    check('the saved take appears in the Saved takes list', listAfterFirst.length === 1
+        && /^recording-\d{8}-\d{6}\.mp3$/.test(listAfterFirst[0]), listAfterFirst.join(', '));
+    check('"Download all" is enabled once there is a take',
+        await page.$eval('#recTakesDownloadAll', (b) => !b.disabled));
+
     await page.screenshot({ path: join(ARTIFACTS, 'dashboard-recorder.png'), clip: await page.$eval('#recorder', (el) => {
         const r = el.getBoundingClientRect();
         return { x: r.x, y: r.y, width: r.width, height: r.height };
     }) });
 
-    // ---- 4. once more — a fresh recording still works after one finished --
+    // ---- 4. once more — FROM A CHOSEN SOURCE ---------------------------
+    const chosen = await page.evaluate(() => {
+        const sel = document.getElementById('recSource');
+        const real = [...sel.options].find((o) => o.value && o.value !== 'default');
+        if (!real) return null;
+        sel.value = real.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        // Spy on getUserMedia so the constraint is MEASURED, not assumed.
+        const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        window.__recGum = [];
+        navigator.mediaDevices.getUserMedia = (c) => { window.__recGum.push(c); return orig(c); };
+        return { value: real.value, text: real.text, stored: localStorage.getItem('dt-rec-source') };
+    });
+    check('a real audio input can be chosen in the picker', !!chosen && chosen.value.length > 0, JSON.stringify(chosen));
+    check('the choice is remembered (localStorage dt-rec-source)', !!chosen && chosen.stored === chosen.value,
+        chosen && chosen.stored);
+
     await page.click('#recBtn');
     await page.waitForFunction(() => /Recording…/.test(document.getElementById('recStatus').textContent), { timeout: 10000 });
+    const gum = await page.evaluate(() => window.__recGum && window.__recGum[0]);
+    check('getUserMedia is asked for the chosen device (deviceId exact)',
+        !!gum && gum.audio && gum.audio.deviceId && gum.audio.deviceId.exact === chosen.value,
+        JSON.stringify(gum));
     await sleep(600);
     await page.click('#recBtn');
     await page.waitForFunction(
         () => /MP3 · 320 kbps ·/.test(document.getElementById('recStatus').textContent),
         { timeout: 90000 },
     );
-    let second = [];
-    for (let i = 0; i < 60; i++) {
-        second = readdirSync(DOWNLOAD_DIR).filter((f) => /^recording-\d{8}-\d{6}\.mp3$/.test(f));
-        if (second.length >= 2) break;
-        await sleep(250);
+    check('a second recording from the chosen source reports saved (no download)',
+        /saved in this browser as recording-\d{8}-\d{6}\.mp3/.test(await page.$eval('#recStatus', (el) => el.textContent)),
+        await page.$eval('#recStatus', (el) => el.textContent));
+
+    await page.waitForFunction(() => document.querySelectorAll('#recTakes .rec-take').length === 2, { timeout: 5000 }).catch(() => {});
+    const savedAfterSecond = await readTakes();
+    check('both takes are saved in the browser', savedAfterSecond.length === 2,
+        JSON.stringify(savedAfterSecond.map((t) => t.name)));
+    const stillOneDownload = readdirSync(DOWNLOAD_DIR).filter((f) => /^recording-\d{8}-\d{6}\.mp3$/.test(f)).length;
+    check('the second stop did not add a download either', stillOneDownload === 1, `${stillOneDownload} file(s)`);
+
+    // ---- 4a. Download all is ONE zip holding every saved take -----------
+    await page.click('#recTakesDownloadAll');
+    let zips = [];
+    for (let i = 0; i < 80; i++) {
+        zips = readdirSync(DOWNLOAD_DIR)
+            .filter((f) => /^recording-takes-\d{8}-\d{6}\.zip$/.test(f) && !f.includes('.crdownload'));
+        if (zips.length) break;
+        await sleep(200);
     }
-    check('a second recording also completes and downloads', second.length >= 2, second.join(', '));
+    check('"Download all" downloads a zip', zips.length === 1, zips.join(', '));
+    if (zips.length) {
+        const zipPath = join(DOWNLOAD_DIR, zips[0]);
+        const py = spawnSync('python3', ['-c',
+            'import zipfile,sys,json; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({"bad": z.testzip(), "files": [{"name": i.filename, "size": i.file_size} for i in z.infolist()]}))',
+            zipPath], { encoding: 'utf8' });
+        let zinfo = null;
+        try { zinfo = JSON.parse(py.stdout); } catch { /* unreadable output */ }
+        const stored = (await readTakes()).map((t) => ({ name: t.name, size: t.size }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+        const zipped = zinfo ? zinfo.files.map((f) => ({ name: f.name, size: f.size }))
+            .sort((a, b) => a.name.localeCompare(b.name)) : [];
+        check('the zip holds every saved take, byte-for-byte (CRC verified)',
+            !!zinfo && zinfo.bad === null && JSON.stringify(zipped) === JSON.stringify(stored),
+            JSON.stringify({ zipped, stored, bad: zinfo && zinfo.bad }));
+    }
+
+    // ---- 4b. the choice survives a reload --------------------------------
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction((id) => {
+        const sel = document.getElementById('recSource');
+        return sel && sel.options.length >= 2 && sel.value === id;
+    }, { timeout: 8000 }, chosen.value).catch(() => {});
+    const afterReload = await page.$eval('#recSource', (el) => ({ value: el.value, text: el.selectedOptions[0] ? el.selectedOptions[0].text : '' }));
+    check('after a reload the chosen source is still selected', afterReload.value === chosen.value,
+        JSON.stringify(afterReload));
+
+    // ---- 4c. the library survives the reload: play, rename, delete --------
+    await page.waitForFunction(() => document.querySelectorAll('#recTakes .rec-take').length === 2, { timeout: 8000 }).catch(() => {});
+    const listedAfterReload = await page.$$eval('#recTakes .rec-take .rec-take-name', (els) => els.map((e) => e.textContent));
+    check('both saved takes are still listed after a reload', listedAfterReload.length === 2,
+        listedAfterReload.join(', '));
+
+    await page.click('#recTakes .rec-take:first-child [data-act="play"]');
+    let played = null;
+    try {
+        await page.waitForFunction(() => {
+            const p = document.getElementById('recPlayer');
+            return p && !p.hidden && !!p.src && !p.paused && p.currentTime > 0.15;
+        }, { timeout: 8000 });
+        played = await page.evaluate(() => {
+            const p = document.getElementById('recPlayer');
+            return { scheme: p.src.split(':')[0], paused: p.paused, currentTime: p.currentTime, duration: p.duration };
+        });
+    } catch { played = null; }
+    check('a saved take plays back in the browser (audio element, time advancing)',
+        !!played && played.scheme === 'blob' && played.paused === false
+            && played.currentTime > 0.15 && played.duration >= 0.5,
+        JSON.stringify(played));
+    await page.evaluate(() => { try { document.getElementById('recPlayer').pause(); } catch { /* none */ } });
+
+    page.once('dialog', (d) => { d.accept('named take'); });
+    await page.click('#recTakes .rec-take:first-child [data-act="rename"]');
+    await page.waitForFunction(() => {
+        const n = document.querySelector('#recTakes .rec-take .rec-take-name');
+        return n && n.textContent === 'named take.mp3';
+    }, { timeout: 5000 }).catch(() => {});
+    const renamedInList = await page.evaluate(() => document.querySelector('#recTakes .rec-take .rec-take-name').textContent);
+    const takesAfterRename = await readTakes();
+    check('renaming a take updates the list and the stored record',
+        renamedInList === 'named take.mp3' && takesAfterRename.some((t) => t.name === 'named take.mp3'),
+        JSON.stringify({ renamedInList, stored: takesAfterRename.map((t) => t.name) }));
+
+    await page.click('#recTakes .rec-take:first-child [data-act="delete"]');
+    await page.waitForFunction(() => document.querySelectorAll('#recTakes .rec-take').length === 1, { timeout: 5000 }).catch(() => {});
+    const afterDelete = await readTakes();
+    const listedAfterDelete = await page.$$eval('#recTakes .rec-take .rec-take-name', (els) => els.map((e) => e.textContent));
+    check('deleting a take removes it from the list and the browser store',
+        afterDelete.length === 1 && listedAfterDelete.length === 1 && listedAfterDelete[0] !== 'named take.mp3',
+        JSON.stringify({ stored: afterDelete.map((t) => t.name), listed: listedAfterDelete }));
+
+    await page.click('#recTakes .rec-take:first-child [data-act="delete"]');
+    await page.waitForFunction(() => document.querySelectorAll('#recTakes .rec-take').length === 0, { timeout: 5000 }).catch(() => {});
+    const emptyState = await page.evaluate(() => ({
+        visible: document.getElementById('recTakesEmpty').style.display !== 'none',
+        allDisabled: document.getElementById('recTakesDownloadAll').disabled,
+    }));
+    check('with no takes left the empty state shows and Download all is disabled',
+        emptyState.visible && emptyState.allDisabled, JSON.stringify(emptyState));
 
     // ---- 5. no console errors -------------------------------------------
     check('the page logs 0 console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));

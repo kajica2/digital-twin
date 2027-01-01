@@ -11,6 +11,10 @@
 //   ⌃⌥R      randomize                     ⌃⌥C  recenter
 //   ⌃⌥E      reseed
 //
+//   ⌃⌥⌘1..4  LIVE performance cues (twin-tools /api/do?cue=<id>): evolver look + glitches +
+//            Synesthesia scene/preset recall in one keypress — Ink Bloom · Ghost Lines ·
+//            Bass Tunnel · Meditate  (defined in ~/.kai/presets/live-cues.json)
+//
 // Same URLs the iOS Shortcuts app uses ("Get Contents of URL" → http://<mac>:8765/api/do?preset=3).
 //
 //   ⌃⌥⇧1..9  toggle enable of the twin's persistent workers (twin-tools, first 9 by name):
@@ -32,6 +36,9 @@ let kinds = ["snap", "jump", "stutter", "chop", "flicker", "invert", "shuffle", 
 struct Hot { let key: Int; let mods: Int; let path: String; let label: String }
 let ctrlOpt = controlKey | optionKey
 let ctrlOptShift = controlKey | optionKey | shiftKey
+let ctrlOptCmd = controlKey | optionKey | cmdKey
+let cues = [("ink-bloom", "LIVE — Ink Bloom"), ("ghost-lines", "LIVE — Ghost Lines"),
+            ("bass-tunnel", "LIVE — Bass Tunnel"), ("meditate", "Meditate")]
 let digitKeys = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
 
 var hots: [Hot] = [
@@ -52,6 +59,7 @@ var hots: [Hot] = [
 if argv.contains("--list") {
     for h in hots { print(h.label) }
     print("⌃⌥⇧1..9  toggle the twin's workers (twin-tools, first 9): " + toolsBase + "/api/tools")
+    print("⌃⌥⌘1..4  LIVE cues (evolver + Synesthesia preset): " + toolsBase + "/api/do?cue=<id>")
     exit(0)
 }
 
@@ -75,6 +83,9 @@ func fetchTools() -> [(id: String, name: String)] {
 let toolList = fetchTools()
 for (i, t) in toolList.enumerated() {
     hots.append(Hot(key: digitKeys[i], mods: ctrlOptShift, path: "TOOLS:toggle=" + t.id, label: "⌃⌥⇧\(i + 1) toggle \(t.name)"))
+}
+for (i, c) in cues.enumerated() {
+    hots.append(Hot(key: digitKeys[i], mods: ctrlOptCmd, path: "TOOLS:cue=" + c.0, label: "⌃⌥⌘\(i + 1) cue \(c.1)"))
 }
 
 func stamp() -> String {

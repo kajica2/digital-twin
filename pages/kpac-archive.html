@@ -8,9 +8,14 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>kpac.org · Wayback Archive · Digital Twin</title>
-  <meta name="description" content="Forty-four archived snapshots of kpac.org, scraped from the Wayback Machine and rendered as a documentary archive of a defunct artists' collective (1999 to 2026).">
+  <title>kpac.org · Wayback Archive (1999–2021) · Digital Twin</title>
+  <meta name="description" content="Forty-four archived snapshots of kpac.org, scraped from the Wayback Machine and rendered as a documentary archive of a defunct artists' collective (1999 to 2021) — with screenshots, relics, and a timeline.">
   <link rel="canonical" href="https://kajica2.github.io/digital-twin/pages/kpac-archive.html">
+  <meta property="og:title" content="kpac.org · Wayback Archive (1999–2021)">
+  <meta property="og:description" content="Forty-four archived snapshots of a defunct artists' collective, with real screenshots from the Wayback Machine and the relics its pages kept.">
+  <meta property="og:image" content="https://kajica2.github.io/digital-twin/assets/kpac-archive/shots/20010331180302.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -333,6 +338,153 @@
     }
     footer a:hover { color: var(--primary); }
 
+    /* ============================================================
+       7. THE RECORD — screenshots, relics, and the data charts
+       ============================================================ */
+    .hero-strip {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px; margin-top: 44px; max-width: 960px;
+    }
+    .strip-shot {
+      display: flex; flex-direction: column;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); overflow: hidden;
+      box-shadow: var(--shadow-sm); padding: 0; text-align: left; cursor: pointer;
+      transition: border-color var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast);
+    }
+    .strip-shot:hover { border-color: var(--primary); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .strip-shot img {
+      display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+      object-fit: cover; object-position: top; background: var(--bg-warm);
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .strip-shot span {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.03em;
+      color: var(--ink-faint); padding: 10px 14px;
+    }
+    .strip-shot b { color: var(--ink-muted); font-weight: 600; }
+
+    /* Chart card: timeline + era share */
+    .chart-card {
+      margin: 26px 0 0; padding: 22px 24px 18px;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    }
+    .chart-head {
+      display: flex; flex-wrap: wrap; align-items: baseline;
+      justify-content: space-between; gap: 8px 16px; margin-bottom: 10px;
+    }
+    .chart-title {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--primary);
+    }
+    .chart-sub { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); }
+    .timeline-svg { display: block; width: 100%; height: auto; }
+    .tl-band-artists { fill: var(--primary); opacity: 0.07; }
+    .tl-band-placeholder { fill: var(--ink-faint); opacity: 0.09; }
+    .tl-band-parked { fill: var(--accent); opacity: 0.07; }
+    .tl-band-label {
+      fill: var(--ink-faint); font-family: var(--font-mono); font-size: 9px;
+      font-weight: 600; letter-spacing: 0.13em;
+    }
+    .tl-axis { stroke: var(--line); stroke-width: 1; }
+    .tl-year { fill: var(--ink-faint); font-family: var(--font-mono); font-size: 9.5px; }
+    .tl-count { fill: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+    .tl-bar-artists { fill: var(--primary); }
+    .tl-bar-placeholder { fill: var(--ink-faint); }
+    .tl-bar-parked { fill: var(--accent); }
+    .tl-bar-group:hover .tl-bar { filter: brightness(1.12); }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 0;
+      list-style: none; font-family: var(--font-mono); font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .legend li { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .swatch-artists { background: var(--primary); }
+    .swatch-placeholder { background: var(--ink-faint); }
+    .swatch-parked { background: var(--accent); }
+
+    .share-svg { display: block; width: 100%; height: 24px; margin-top: 16px; }
+    .share-artists { fill: var(--primary); }
+    .share-placeholder { fill: var(--ink-faint); }
+    .share-parked { fill: var(--accent); }
+    .share-caption {
+      display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px;
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted);
+    }
+    .share-caption b { color: var(--ink); font-weight: 600; }
+
+    /* Screenshot gallery: the real Wayback replays */
+    .shots {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px; margin-top: 8px;
+    }
+    .shot {
+      display: flex; flex-direction: column;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);
+      padding: 0; text-align: left; cursor: pointer;
+      transition: border-color var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast);
+    }
+    .shot:hover { border-color: var(--primary); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .shot img {
+      display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+      object-fit: cover; object-position: top; background: var(--bg-warm);
+    }
+    .shot-meta { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 14px; }
+    .shot-date {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em;
+      color: var(--ink-faint);
+    }
+    .shot-name {
+      font-family: var(--font-display); font-size: 18px; line-height: 1.22; color: var(--ink);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .shot-era {
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--primary-2);
+    }
+    [data-theme="dark"] .shot-era { color: var(--primary); }
+
+    /* Relics: the images the captured pages carried */
+    .relics {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: 14px; margin-top: 8px;
+    }
+    .relic {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); padding: 16px 14px 14px; margin: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      gap: 12px; box-shadow: var(--shadow-sm);
+    }
+    .relic img {
+      display: block; max-width: 100%; width: auto; height: auto;
+      max-height: 108px; object-fit: contain;
+      background: var(--bg-warm); border-radius: var(--radius-sm);
+    }
+    .relic figcaption {
+      font-family: var(--font-mono); font-size: 10.5px; line-height: 1.45;
+      letter-spacing: 0.02em; color: var(--ink-faint); text-align: center;
+    }
+    .relic figcaption b { display: block; color: var(--ink); font-weight: 600; }
+
+    /* Snapshot card thumbnail (only snapshots with a shot get one) */
+    .snap-thumb {
+      margin: -18px -20px 2px; overflow: hidden;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      border-bottom: 1px solid var(--line-soft); background: var(--bg-warm);
+    }
+    .snap-thumb img { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top; }
+
+    /* Modal screenshot */
+    .modal-shot {
+      display: block; width: 100%; height: auto; margin: 16px 0 4px;
+      border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--bg-warm);
+    }
+    .modal-shot[hidden] { display: none; }
+
     @media (max-width: 720px) {
       .page { padding: 0 20px 72px; }
       .nav-inner { padding: 12px 20px; }
@@ -340,6 +492,10 @@
       .nav-links { display: none; }
       .modal { padding: 24px 24px; }
       .modal-body { max-height: 50vh; }
+      .hero-strip { grid-template-columns: 1fr; }
+      .shots { grid-template-columns: 1fr; }
+      .relics { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+      .chart-card { padding: 16px 14px 12px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -355,6 +511,8 @@
       <div class="nav-brand"><b>kpac</b> <span>wayback archive</span></div>
       <div class="nav-links">
         <a href="#eras">Eras</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#relics">Relics</a>
         <a href="#snapshots">Snapshots</a>
         <a href="https://web.archive.org/web/*/http://kpac.org/" rel="noopener">Source</a>
         <a href="https://kajica2.github.io/digital-twin/" rel="noopener">Digital Twin</a>
@@ -370,26 +528,43 @@
   <main class="page" id="main">
     <header class="hero">
       <span class="kicker">Internet Archive · Wayback Machine</span>
-      <h1 class="h-display">kpac.org, <em>1999 to 2026</em></h1>
+      <h1 class="h-display">kpac.org, <em>1999 to 2021</em></h1>
       <p class="lede">
-        Forty-four archived snapshots of a defunct artists' collective, scraped from the Wayback Machine and surfaced as Obsidian notes. The site ran as a working collective for a decade, then collapsed to a placeholder, then was sold to a domain parker.
+        Forty-four archived snapshots of a defunct artists' collective, scraped from the Wayback Machine and surfaced as Obsidian notes. The site ran as a working collective for a decade, then collapsed to a placeholder, then was sold to a domain parker. Eight of the snapshots are here as screenshots, alongside the images the pages themselves carried, and a chart of the whole record.
       </p>
 
       <div class="hero-stats">
         <div class="stat"><div class="stat-num">44</div><div class="stat-label">snapshots</div></div>
         <div class="stat"><div class="stat-num">3</div><div class="stat-label">eras</div></div>
-        <div class="stat"><div class="stat-num">27y</div><div class="stat-label">span</div></div>
-        <div class="stat"><div class="stat-num">56 KB</div><div class="stat-label">text captured</div></div>
+        <div class="stat"><div class="stat-num">22y</div><div class="stat-label">span</div></div>
+        <div class="stat"><div class="stat-num">43 KB</div><div class="stat-label">text captured</div></div>
       </div>
 
       <div class="hero-actions">
         <a class="btn btn-primary" href="#snapshots">Browse snapshots</a>
+        <a class="btn" href="#screenshots">See the screenshots</a>
         <a class="btn" href="https://github.com/kajica2/digital-twin" rel="noopener">View on GitHub</a>
+      </div>
+
+      <div class="hero-strip" aria-label="Three snapshots from the archive">
+        <button type="button" class="strip-shot" data-shot="20010331180302">
+          <img src="../assets/kpac-archive/shots/20010331180302.jpg" alt="Screenshot of kpac.org on 31 March 2001 — the artists' collective homepage" width="1024" height="698">
+          <span><b>2001</b> · the collective at full volume</span>
+        </button>
+        <button type="button" class="strip-shot" data-shot="20131105070702">
+          <img src="../assets/kpac-archive/shots/20131105070702.jpg" alt="Screenshot of kpac.org on 5 November 2013 — an empty WordPress placeholder" width="1024" height="1068" loading="lazy">
+          <span><b>2013</b> · a single unfinished WordPress post</span>
+        </button>
+        <button type="button" class="strip-shot" data-shot="20170925104720">
+          <img src="../assets/kpac-archive/shots/20170925104720.jpg" alt="Screenshot of kpac.org on 25 September 2017 — a parked domain page" width="1024" height="698" loading="lazy">
+          <span><b>2017</b> · the domain parked for sale</span>
+        </button>
       </div>
     </header>
 
     <section class="section" id="eras" aria-labelledby="eras-h">
       <h2 class="h-section" id="eras-h">Three eras of kpac.org</h2>
+      <p class="section-sub">Forty-four unique snapshots, sorted by year into three acts: a decade of the collective, a quiet placeholder, and the domain after it lapsed. The chart below counts every snapshot in the archive by the year it was captured.</p>
       <div class="eras">
         <article class="era">
           <span class="era-range">1999 to 2008</span>
@@ -400,7 +575,7 @@
           <div class="era-count">38 snapshots</div>
         </article>
         <article class="era">
-          <span class="era-range">2009 to 2016 · 2025 to present</span>
+          <span class="era-range">2009 to 2016</span>
           <h3 class="era-name">Minimal placeholder</h3>
           <p class="era-desc">
             The collective had stopped updating. The site was reduced to near-empty pages, sometimes just a single line. The domain still resolved, but the people were gone.
@@ -408,13 +583,295 @@
           <div class="era-count">3 snapshots</div>
         </article>
         <article class="era">
-          <span class="era-range">2017 to 2024</span>
+          <span class="era-range">2017 to 2021</span>
           <h3 class="era-name">Parked domain</h3>
           <p class="era-desc">
             The domain had expired and was being sold by a parking service. The "content" is dense JavaScript rendering the price tag. Visible text is mostly "this website is for sale."
           </p>
           <div class="era-count">3 snapshots</div>
         </article>
+      </div>
+
+      <figure class="chart-card">
+        <div class="chart-head">
+          <span class="chart-title">Snapshots by year · 1999–2021</span>
+          <span class="chart-sub">44 captures · 16 active years</span>
+        </div>
+        <svg class="timeline-svg" viewBox="0 0 920 300" role="img" aria-labelledby="timeline-title timeline-desc" preserveAspectRatio="xMidYMid meet">
+          <title id="timeline-title">Snapshots per year, 1999 to 2021</title>
+          <desc id="timeline-desc">Bar chart of 44 archived snapshots across 23 years, coloured by era. 2001 has the most: 10 snapshots. 2003 has 9, 2004 has 8, and the remaining years hold 0 to 2 each. The database holds 38 artists'-collective snapshots, 3 placeholder snapshots and 3 parked-domain snapshots.</desc>
+          <rect class="tl-band tl-band-artists" x="6.0" y="10" width="394.8" height="274" rx="10"/>
+          <text class="tl-band-label" x="16.0" y="28">ARTISTS' COLLECTIVE · 1999–2008</text>
+          <rect class="tl-band tl-band-placeholder" x="400.8" y="10" width="315.8" height="274" rx="10"/>
+          <text class="tl-band-label" x="410.8" y="28">PLACEHOLDER · 2009–2016</text>
+          <rect class="tl-band tl-band-parked" x="716.6" y="10" width="197.4" height="274" rx="10"/>
+          <text class="tl-band-label" x="726.6" y="28">PARKED · 2017–2021</text>
+          <line class="tl-axis" x1="6" y1="252" x2="914" y2="252"/>
+          <text class="tl-year" x="25.7" y="272" text-anchor="middle">1999</text>
+          <g class="tl-bar-group"><title>1999 · 1 snapshot · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="14.7" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="25.7" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="65.2" y="272" text-anchor="middle">2000</text>
+          <g class="tl-bar-group"><title>2000 · 2 snapshots · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="54.2" y="220.0" width="22" height="32" rx="4"/>
+            <text class="tl-count" x="65.2" y="214.0" text-anchor="middle">2</text>
+          </g>
+          <text class="tl-year" x="104.7" y="272" text-anchor="middle">2001</text>
+          <g class="tl-bar-group"><title>2001 · 10 snapshots · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="93.7" y="92.0" width="22" height="160" rx="4"/>
+            <text class="tl-count" x="104.7" y="86.0" text-anchor="middle">10</text>
+          </g>
+          <text class="tl-year" x="144.2" y="272" text-anchor="middle">2002</text>
+          <g class="tl-bar-group"><title>2002 · 1 snapshot · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="133.2" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="144.2" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="183.7" y="272" text-anchor="middle">2003</text>
+          <g class="tl-bar-group"><title>2003 · 9 snapshots · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="172.7" y="108.0" width="22" height="144" rx="4"/>
+            <text class="tl-count" x="183.7" y="102.0" text-anchor="middle">9</text>
+          </g>
+          <text class="tl-year" x="223.1" y="272" text-anchor="middle">2004</text>
+          <g class="tl-bar-group"><title>2004 · 8 snapshots · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="212.1" y="124.0" width="22" height="128" rx="4"/>
+            <text class="tl-count" x="223.1" y="118.0" text-anchor="middle">8</text>
+          </g>
+          <text class="tl-year" x="262.6" y="272" text-anchor="middle">2005</text>
+          <g class="tl-bar-group"><title>2005 · 2 snapshots · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="251.6" y="220.0" width="22" height="32" rx="4"/>
+            <text class="tl-count" x="262.6" y="214.0" text-anchor="middle">2</text>
+          </g>
+          <text class="tl-year" x="302.1" y="272" text-anchor="middle">2006</text>
+          <g class="tl-bar-group"><title>2006 · 2 snapshots · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="291.1" y="220.0" width="22" height="32" rx="4"/>
+            <text class="tl-count" x="302.1" y="214.0" text-anchor="middle">2</text>
+          </g>
+          <text class="tl-year" x="341.6" y="272" text-anchor="middle">2007</text>
+          <g class="tl-bar-group"><title>2007 · 1 snapshot · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="330.6" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="341.6" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="381.0" y="272" text-anchor="middle">2008</text>
+          <g class="tl-bar-group"><title>2008 · 2 snapshots · artists</title>
+            <rect class="tl-bar tl-bar-artists" x="370.0" y="220.0" width="22" height="32" rx="4"/>
+            <text class="tl-count" x="381.0" y="214.0" text-anchor="middle">2</text>
+          </g>
+          <text class="tl-year" x="420.5" y="272" text-anchor="middle">2009</text>
+          <text class="tl-year" x="460.0" y="272" text-anchor="middle">2010</text>
+          <text class="tl-year" x="499.5" y="272" text-anchor="middle">2011</text>
+          <text class="tl-year" x="539.0" y="272" text-anchor="middle">2012</text>
+          <text class="tl-year" x="578.4" y="272" text-anchor="middle">2013</text>
+          <g class="tl-bar-group"><title>2013 · 1 snapshot · placeholder</title>
+            <rect class="tl-bar tl-bar-placeholder" x="567.4" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="578.4" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="617.9" y="272" text-anchor="middle">2014</text>
+          <g class="tl-bar-group"><title>2014 · 1 snapshot · placeholder</title>
+            <rect class="tl-bar tl-bar-placeholder" x="606.9" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="617.9" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="657.4" y="272" text-anchor="middle">2015</text>
+          <text class="tl-year" x="696.9" y="272" text-anchor="middle">2016</text>
+          <g class="tl-bar-group"><title>2016 · 1 snapshot · placeholder</title>
+            <rect class="tl-bar tl-bar-placeholder" x="685.9" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="696.9" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="736.3" y="272" text-anchor="middle">2017</text>
+          <g class="tl-bar-group"><title>2017 · 1 snapshot · parked</title>
+            <rect class="tl-bar tl-bar-parked" x="725.3" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="736.3" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="775.8" y="272" text-anchor="middle">2018</text>
+          <g class="tl-bar-group"><title>2018 · 1 snapshot · parked</title>
+            <rect class="tl-bar tl-bar-parked" x="764.8" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="775.8" y="230.0" text-anchor="middle">1</text>
+          </g>
+          <text class="tl-year" x="815.3" y="272" text-anchor="middle">2019</text>
+          <text class="tl-year" x="854.8" y="272" text-anchor="middle">2020</text>
+          <text class="tl-year" x="894.3" y="272" text-anchor="middle">2021</text>
+          <g class="tl-bar-group"><title>2021 · 1 snapshot · parked</title>
+            <rect class="tl-bar tl-bar-parked" x="883.3" y="236.0" width="22" height="16" rx="4"/>
+            <text class="tl-count" x="894.3" y="230.0" text-anchor="middle">1</text>
+          </g>
+        </svg>
+        <ul class="legend" aria-label="Era legend">
+          <li><span class="swatch swatch-artists"></span>Artists' collective — 38</li>
+          <li><span class="swatch swatch-placeholder"></span>Placeholder — 3</li>
+          <li><span class="swatch swatch-parked"></span>Parked domain — 3</li>
+        </ul>
+        <figcaption class="chart-sub" style="margin-top:10px">Figure 1. Every snapshot in the archive, by capture year, coloured by era. Hover a bar for the count.</figcaption>
+        <div class="chart-head" style="margin-top:24px">
+          <span class="chart-title">Era share</span>
+          <span class="chart-sub">44 snapshots</span>
+        </div>
+        <svg class="share-svg" viewBox="0 0 720 24" role="img" aria-label="Era share: 38 artists' collective, 3 placeholder, 3 parked domain — out of 44 snapshots" preserveAspectRatio="none">
+          <defs><clipPath id="share-clip"><rect x="0" y="0" width="720" height="24" rx="12"/></clipPath></defs>
+          <g clip-path="url(#share-clip)">
+          <rect class="share-artists" x="0.00" y="0" width="621.82" height="24"/>
+          <rect class="share-placeholder" x="621.82" y="0" width="49.09" height="24"/>
+          <rect class="share-parked" x="670.91" y="0" width="49.09" height="24"/>
+          </g>
+        </svg>
+        <p class="share-caption">
+          <span><b>38</b> artists' collective · 86.4%</span>
+          <span><b>3</b> placeholder · 6.8%</span>
+          <span><b>3</b> parked domain · 6.8%</span>
+        </p>
+      </figure>
+    </section>
+
+    <section class="section" id="screenshots" aria-labelledby="screenshots-h">
+      <h2 class="h-section" id="screenshots-h">The site, as it was</h2>
+      <p class="section-sub">Eight snapshots replayed from the Wayback Machine and captured in Chrome at 1024 px, the Wayback toolbar cropped out. These are the pages as a visitor found them — missing assets, broken links and all. Click any shot to enlarge.</p>
+      <div class="shots">
+        <button type="button" class="shot" data-shot="20000226094002" aria-label="Open the 26 February 2000 screenshot">
+          <img src="../assets/kpac-archive/shots/20000226094002.jpg" alt="Screenshot of the KPAC.ORG Artists' Collective homepage, 26 February 2000" width="1024" height="757" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2000-02-26</span>
+            <span class="shot-name">KPAC.ORG Artists' Collective</span>
+            <span class="shot-era">Artists' collective</span>
+          </span>
+        </button>
+        <button type="button" class="shot" data-shot="20010331180302" aria-label="Open the 31 March 2001 screenshot">
+          <img src="../assets/kpac-archive/shots/20010331180302.jpg" alt="Screenshot of the KPAC.ORG Welcome Home homepage, 31 March 2001" width="1024" height="698" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2001-03-31</span>
+            <span class="shot-name">KPAC.ORG Welcome Home!</span>
+            <span class="shot-era">Artists' collective</span>
+          </span>
+        </button>
+        <button type="button" class="shot" data-shot="20020605062306" aria-label="Open the 5 June 2002 screenshot">
+          <img src="../assets/kpac-archive/shots/20020605062306.jpg" alt="Screenshot of the CaArts.net Canadian Arts Network homepage, 5 June 2002" width="1024" height="740" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2002-06-05</span>
+            <span class="shot-name">CaArts.net Canadian Arts Network</span>
+            <span class="shot-era">Artists' collective</span>
+          </span>
+        </button>
+        <button type="button" class="shot" data-shot="20030926093821" aria-label="Open the 26 September 2003 screenshot">
+          <img src="../assets/kpac-archive/shots/20030926093821.jpg" alt="Screenshot of the Kai Productions Artists' Collective About Us page, 26 September 2003" width="1024" height="751" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2003-09-26</span>
+            <span class="shot-name">Kai Productions Artists' Collective</span>
+            <span class="shot-era">Artists' collective</span>
+          </span>
+        </button>
+        <button type="button" class="shot" data-shot="20040927025223" aria-label="Open the 27 September 2004 screenshot">
+          <img src="../assets/kpac-archive/shots/20040927025223.jpg" alt="Screenshot of the GoDaddy Coming Soon parked page, 27 September 2004" width="1024" height="1127" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2004-09-27</span>
+            <span class="shot-name">Coming Soon! — the domain parks at GoDaddy</span>
+            <span class="shot-era">Artists' collective</span>
+          </span>
+        </button>
+        <button type="button" class="shot" data-shot="20080827225746" aria-label="Open the 27 August 2008 screenshot">
+          <img src="../assets/kpac-archive/shots/20080827225746.jpg" alt="Screenshot of an Apache Index of / directory listing, 27 August 2008" width="1024" height="698" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2008-08-27</span>
+            <span class="shot-name">Index of /</span>
+            <span class="shot-era">Artists' collective</span>
+          </span>
+        </button>
+        <button type="button" class="shot" data-shot="20131105070702" aria-label="Open the 5 November 2013 screenshot">
+          <img src="../assets/kpac-archive/shots/20131105070702.jpg" alt="Screenshot of the Kai Djuric Video Blog WordPress placeholder, 5 November 2013" width="1024" height="1068" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2013-11-05</span>
+            <span class="shot-name">Kai Djuric Video Blog</span>
+            <span class="shot-era">Placeholder</span>
+          </span>
+        </button>
+        <button type="button" class="shot" data-shot="20170925104720" aria-label="Open the 25 September 2017 screenshot">
+          <img src="../assets/kpac-archive/shots/20170925104720.jpg" alt="Screenshot of the Sedo parked domain page, 25 September 2017" width="1024" height="698" loading="lazy">
+          <span class="shot-meta">
+            <span class="shot-date">2017-09-25</span>
+            <span class="shot-name">This website is for sale!</span>
+            <span class="shot-era">Parked domain</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section" id="relics" aria-labelledby="relics-h">
+      <h2 class="h-section" id="relics-h">What the archive kept</h2>
+      <p class="section-sub">Nineteen original images, fetched from the captures themselves: the KPAC.ORG header logo and wordmarks, the See · Say · Feel · News icons, the 2001 homepage feature tiles, and the artist thumbnails that filled the sidebars.</p>
+      <div class="relics">
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/k.gif" alt="KPAC.ORG square K header logo" width="63" height="63" loading="lazy">
+          <figcaption><b>K tile</b>2001 header logo</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/kpac-org-wordmark.gif" alt="KPAC.ORG wordmark" width="55" height="17" loading="lazy">
+          <figcaption><b>KPAC.ORG</b>2002 wordmark</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/caarts-logo.gif" alt="CaArts.net wordmark" width="150" height="36" loading="lazy">
+          <figcaption><b>CaArts.net</b>2002 wordmark</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/mike-kajica.jpg" alt="Mike Armitage and Kajica, homepage feature tile from 2001" width="121" height="100" loading="lazy">
+          <figcaption><b>Mike Armitage &amp; Kajica</b>2001 feature tile</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/splash-gallery.jpg" alt="Splash Gallery homepage feature tile from 2001" width="121" height="100" loading="lazy">
+          <figcaption><b>Splash Gallery</b>2001 feature tile</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/rbase.jpg" alt="R.BASE homepage feature tile from 2001" width="121" height="100" loading="lazy">
+          <figcaption><b>R.BASE</b>2001 feature tile</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/headline-jan-2001.jpg" alt="January splash headline thumbnail, 2001" width="150" height="150" loading="lazy">
+          <figcaption><b>January splash</b>2001 headline thumb</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/water.jpg" alt="Water banner from the CaArts.net page, 2002" width="385" height="180" loading="lazy">
+          <figcaption><b>Water</b>CaArts header, 2002</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/wolfie.jpg" alt="Wolf painting from the CaArts.net sidebar, 2002" width="150" height="148" loading="lazy">
+          <figcaption><b>Wolf</b>CaArts sidebar, 2002</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/icon-see.jpg" alt="See icon, 2001" width="38" height="38" loading="lazy">
+          <figcaption><b>See</b>icon, 2001</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/icon-say.jpg" alt="Say icon, 2001" width="38" height="38" loading="lazy">
+          <figcaption><b>Say</b>icon, 2001</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/icon-feel.jpg" alt="Feel icon, 2001" width="38" height="38" loading="lazy">
+          <figcaption><b>Feel</b>icon, 2001</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/icon-news.gif" alt="News icon, 2001" width="38" height="38" loading="lazy">
+          <figcaption><b>News</b>icon, 2001</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/artist-blo.gif" alt="Artist sidebar thumbnail, BLO, 2002" width="150" height="150" loading="lazy">
+          <figcaption><b>BLO</b>2002 sidebar</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/artist-tottem.gif" alt="Artist sidebar thumbnail, TOTTEM, 2002" width="150" height="150" loading="lazy">
+          <figcaption><b>TOTTEM</b>2002 sidebar</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/artist-mk.gif" alt="Artist sidebar thumbnail, MK, 2002" width="150" height="150" loading="lazy">
+          <figcaption><b>MK</b>2002 sidebar</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/artist-trp.jpg" alt="Sidebar thumbnail, TRP, 2003" width="150" height="150" loading="lazy">
+          <figcaption><b>TRP</b>2003 sidebar</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/artist-tor.jpg" alt="Sidebar thumbnail, TOR, 2003" width="150" height="150" loading="lazy">
+          <figcaption><b>TOR</b>2003 sidebar</figcaption>
+        </figure>
+        <figure class="relic">
+          <img src="../assets/kpac-archive/relics/artist-horsy.jpg" alt="Sidebar thumbnail, horse, 2003" width="165" height="165" loading="lazy">
+          <figcaption><b>Horsy</b>2003 sidebar</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -443,11 +900,14 @@
         <li>Plain-text extracted by a stdlib HTML parser, script and style stripped</li>
         <li>Archive on disk: <code>~/Documents/kpac-archive/</code> (raw, text, manifest.json)</li>
         <li>Obsidian mirror: <code>kais-vault/references/kpac-org-archive/</code> (per-snapshot notes)</li>
+        <li>Screenshots: 8 Wayback replays captured in Chrome at 1024 px, toolbar cropped — <code>assets/kpac-archive/shots/</code></li>
+        <li>Relics: 19 original images fetched from the captures themselves — <code>assets/kpac-archive/relics/</code></li>
+        <li>Charts: inline SVG generated from the same 44-snapshot array — timeline + era share</li>
       </ul>
     </section>
 
     <footer>
-      <span>44 snapshots · 1999 to 2026</span>
+      <span>44 snapshots · 1999 to 2021</span>
       <span>
         <a href="https://web.archive.org/web/*/http://kpac.org/" rel="noopener">wayback source</a>
         <span aria-hidden="true"> · </span>
@@ -462,6 +922,7 @@
       <button type="button" class="modal-close" id="modal-close" aria-label="Close">×</button>
       <div class="modal-meta" id="modal-meta"></div>
       <h2 class="modal-title" id="modal-title"></h2>
+      <img class="modal-shot" id="modal-shot" alt="" hidden>
       <div class="modal-body" id="modal-body"></div>
       <div class="modal-foot" id="modal-foot"></div>
     </div>
@@ -487,6 +948,19 @@
       const modalBody = document.getElementById('modal-body');
       const modalFoot = document.getElementById('modal-foot');
       const modalClose = document.getElementById('modal-close');
+      const modalShot = document.getElementById('modal-shot');
+
+      // Screenshots that exist for a snapshot timestamp. The file is
+      // ../assets/kpac-archive/shots/<ts>.jpg — a Wayback replay captured
+      // at 1024 px wide, the Wayback toolbar cropped out. Keep in sync
+      // with the shots/ directory: the e2e spec checks both directions
+      // (every ts here has a file, every file belongs to a ts here).
+      const SHOT_TS = new Set([
+        '20000226094002', '20010331180302', '20020605062306', '20030926093821',
+        '20040927025223', '20080827225746', '20131105070702', '20170925104720',
+      ]);
+      const shotByTs = new Map(SNAPSHOTS.map(s => [s.ts, s]));
+      const shotSrc = ts => '../assets/kpac-archive/shots/' + ts + '.jpg';
 
       let activeEra = 'all';
       let activeQuery = '';
@@ -537,7 +1011,14 @@
           card.className = 'snap';
           card.setAttribute('data-ts', s.ts);
           card.setAttribute('aria-label', 'Open snapshot ' + s.date);
+          const thumb = SHOT_TS.has(s.ts)
+            ? '<div class="snap-thumb">' +
+                '<img loading="lazy" src="' + shotSrc(s.ts) + '" ' +
+                  'alt="Screenshot of kpac.org on ' + s.date + '">' +
+              '</div>'
+            : '';
           card.innerHTML =
+            thumb +
             '<div class="snap-meta">' +
               '<span>' + s.date + '</span>' +
               '<span class="snap-era">' + eraLabel(s.era) + '</span>' +
@@ -553,20 +1034,54 @@
         }
       }
 
+      function showModal() {
+        modal.setAttribute('data-open', 'true');
+        document.body.style.overflow = 'hidden';
+        modalClose.focus();
+      }
+
       function open(s) {
+        const hasShot = SHOT_TS.has(s.ts);
         modalTitle.textContent = s.title;
         modalMeta.innerHTML =
           '<span>' + s.date + ' UTC</span>' +
           '<span>' + eraLabel(s.era) + '</span>' +
           '<span>' + s.bytes.toLocaleString() + ' bytes</span>' +
           '<span>' + s.chars.toLocaleString() + ' chars</span>';
+        modalShot.hidden = !hasShot;
+        if (hasShot) {
+          modalShot.src = shotSrc(s.ts);
+          modalShot.alt = 'Screenshot of kpac.org on ' + s.date;
+        } else {
+          modalShot.removeAttribute('src');
+          modalShot.alt = '';
+        }
         modalBody.textContent = s.text || '(empty)';
         modalFoot.innerHTML =
           '<span>SHA-256 ' + s.ts + '</span>' +
           '<span><a href="https://web.archive.org/web/' + s.ts + '/http://kpac.org/" rel="noopener">view on archive</a></span>';
-        modal.setAttribute('data-open', 'true');
-        document.body.style.overflow = 'hidden';
-        modalClose.focus();
+        showModal();
+      }
+
+      // Open a screenshot (hero strip or the #screenshots gallery). The
+      // modal shows the image at full width above its caption line.
+      function openShot(ts) {
+        const s = shotByTs.get(ts);
+        const date = s ? s.date : ts;
+        modalTitle.textContent = s ? s.title : 'kpac.org snapshot';
+        modalMeta.innerHTML =
+          '<span>' + date + ' UTC</span>' +
+          (s ? '<span>' + eraLabel(s.era) + '</span>' : '');
+        modalShot.hidden = false;
+        modalShot.src = shotSrc(ts);
+        modalShot.alt = 'Screenshot of kpac.org on ' + date;
+        modalBody.textContent =
+          'Wayback Machine replay captured at 1024 px wide; the Wayback toolbar is cropped. ' +
+          'Snapshot ' + date + ' UTC.';
+        modalFoot.innerHTML =
+          '<span>screenshot · assets/kpac-archive/shots/' + ts + '.jpg</span>' +
+          '<span><a href="https://web.archive.org/web/' + ts + '/http://kpac.org/" rel="noopener">view on archive</a></span>';
+        showModal();
       }
 
       function close() {
@@ -591,6 +1106,10 @@
       search.addEventListener('input', () => {
         activeQuery = search.value;
         render();
+      });
+
+      document.querySelectorAll('[data-shot]').forEach(btn => {
+        btn.addEventListener('click', () => openShot(btn.dataset.shot));
       });
 
       modalClose.addEventListener('click', close);
