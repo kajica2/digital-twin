@@ -408,15 +408,17 @@ async function loadStats(){
         document.getElementById('storageInfo').textContent=free.toFixed(1)+'GB free';
     }
 }
+function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderActivity(jobs){
     const l=document.getElementById('activityList');
     if(!jobs?.length){l.innerHTML='<div class="empty-state">No recent activity</div>';return}
     const icons={mj:'🎨',watermark:'🖼️',vhs:'📼',mixer:'🎛️'};
+    // j.title comes from data/jobs/catalog.json — text, not markup (2027-01-01 sweep).
     l.innerHTML=jobs.slice(0,10).map(j=>`
         <div class="activity-item">
             <div class="activity-icon">${icons[j.type]||'📄'}</div>
             <div class="activity-content">
-                <div class="activity-title">${j.title||j.type}</div>
+                <div class="activity-title">${escHtml(j.title||j.type)}</div>
                 <div class="activity-time">${new Date(j.createdAt).toLocaleString()}</div>
             </div>
             <div class="status-dot ${j.status==='complete'?'online':j.status==='failed'?'offline':'warning'}"></div>

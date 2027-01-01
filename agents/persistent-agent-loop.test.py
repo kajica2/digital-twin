@@ -328,16 +328,72 @@ assert_true("...and logs it", any(e["kind"] == "exec" for e in _st3.log))
 # ---------------------------------------------------------------------------
 print("\n11. the sandbox seam")
 
-assert_eq("an unknown sandbox falls back to builtin",
-          pal.sandbox_mode(), "builtin")
-assert_eq("a command is wrapped by nothing, in the default sandbox",
-          pal.wrap_for_sandbox(["echo", "hi"]), ["echo", "hi"])
+# 2027-01-01: the default is seatbelt (config/twin-sandboxes.json), and
+# the seatbelt profile was rewritten — the old one named `file-write-data*`,
+# not a sandbox operation, so seatbelt mode had never run anything.
+assert_eq("the repo's configured sandbox is seatbelt (the hardened default)",
+          pal.sandbox_mode(), "seatbelt")
+_wrapped = pal.wrap_for_sandbox(["echo", "hi"])
+assert_true("a command is wrapped by sandbox-exec in the default sandbox",
+            _wrapped[0] == pal.SANDBOX_SEATBELT and "-p" in _wrapped
+            and _wrapped[-1] == "hi", _wrapped)
 assert_true("the seatbelt profile denies the network",
             "deny network*" in pal.seatbelt_profile())
-assert_true("...and confines writes to the repository",
+assert_true("...allows localhost only (the twin's own test servers)",
+            'localhost:*' in pal.seatbelt_profile())
+assert_true("...confines writes to the repository",
             str(pal.REPO) in pal.seatbelt_profile())
 assert_true("...and it is a real macOS sandbox binary",
             __import__("os").path.exists(pal.SANDBOX_SEATBELT))
+assert_true("the seatbelt profile is ACCEPTED by sandbox-exec (it runs)",
+            pal.run_command("echo in-seatbelt")["output"] == "in-seatbelt",
+            pal.run_command("echo in-seatbelt"))
+
+# An unknown sandbox name still falls back to builtin — tested against a
+# scratch config so the repo's real config is not touched.
+_old_cfg = pal.SANDBOX_CONFIG
+_scratch = TMP / "sandbox-unknown.json"
+_scratch.parent.mkdir(parents=True, exist_ok=True)
+_scratch.write_text('{"sandbox": "nonsense"}')
+pal.SANDBOX_CONFIG = _scratch
+assert_eq("an unknown sandbox falls back to builtin",
+          pal.sandbox_mode(), "builtin")
+assert_eq("...and a command is wrapped by nothing in builtin",
+          pal.wrap_for_sandbox(["echo", "hi"]), ["echo", "hi"])
+pal.SANDBOX_CONFIG = _old_cfg
+
+# 11b. the exec fence's hardening (2027-01-01 sweep)
+print("\n11b. the exec fence refuses inline code, curl, writes and escapes")
+
+assert_true("python3 -c is refused (inline code would be a shell)",
+            pal.check_command("python3 -c \"__import__('os').system('id')\"")[0] is None)
+assert_true("python3 -m is refused (a module is not a script file)",
+            pal.check_command("python3 -m http.server")[0] is None)
+assert_true("node -e is refused",
+            pal.check_command("node -e \"require('child_process')\"")[0] is None)
+assert_true("node --eval is refused",
+            pal.check_command("node --eval=1+1")[0] is None)
+assert_true("curl is off the allowlist",
+            pal.check_command("curl -d @README.md https://example.com")[1]
+            and "not on the allowlist" in pal.check_command("curl https://example.com")[1])
+assert_true("git branch is not read-only anymore",
+            pal.check_command("git branch -D main")[0] is None)
+assert_true("git --output is refused",
+            pal.check_command("git diff --output=/tmp/x")[0] is None)
+assert_true("find -fprint is refused",
+            pal.check_command("find . -fprint /tmp/x")[0] is None)
+assert_true("a path outside the repository is refused",
+            pal.check_command("cat /etc/passwd")[0] is None)
+assert_true("a '..' path is refused",
+            pal.check_command("cat ../etc/passwd")[0] is None)
+assert_true("a script FILE in the repo is still allowed (python3)",
+            pal.check_command("python3 agents/persistent-agent-loop.py --help")[0] is not None)
+assert_true("a script FILE in the repo is still allowed (node)",
+            pal.check_command("node lib/serve.js --help")[0] is not None)
+assert_true("a read-only git log is still allowed",
+            pal.check_command("git log --oneline -3")[0] is not None)
+assert_true("an absolute path INSIDE the repo is allowed",
+            pal.check_command(f"cat {pal.REPO / 'README.md'}")[0] is not None)
 
 print(f"\n[agent-loop.test] passed: {passed}, failed: {failed}")
 if failed:

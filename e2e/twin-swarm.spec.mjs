@@ -246,8 +246,11 @@ async function run() {
       },
       { timeout: 10000 },
     );
+    // 2027-01-01: the QR is FETCHED with the key in the header (the server
+    // takes no ?key= anymore) and shown from a blob URL — a <img src>
+    // cannot send a header.
     const src = await page.$eval('#qr', (el) => el.getAttribute('src'));
-    if (!src || !src.includes('/api/qr.svg')) throw new Error(`the QR points at ${src}`);
+    if (!src || !src.startsWith('blob:')) throw new Error(`the QR points at ${src}`);
   });
 
   await capture('the swarm says it is live', async () => {

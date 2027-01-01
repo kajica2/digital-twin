@@ -527,7 +527,7 @@
         lede: 'One page answers the questions you actually have: is a worker alive, what work is waiting, who holds each lease, and which models are answering.',
         flow: 'watch',
         steps: [
-          ['Mint a swarm key', 'The key lives in <code>data/twin/swarm-key</code> with owner-only permissions. The command prints the URL your phone should open.'],
+          ['Mint a swarm key', 'The key lives in <code>~/.digital-twin/swarm-key</code> with owner-only permissions — outside the repository, so the static server can never serve it. The command prints the URL your phone should open.'],
           ['Open it on the phone', 'The same URL is a QR code — the dashboard draws it, and the phone can scan it from the machine itself.'],
           ['Keep it open', 'The page refreshes itself every five seconds, and stops refreshing when the tab is in the background.'],
         ],

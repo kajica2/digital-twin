@@ -318,7 +318,11 @@
         var ctrl = new AbortController();
         var timer = setTimeout(function () { ctrl.abort(); }, ms || 2500);
         opts.signal = ctrl.signal;
-        if (opts.body) opts.headers = { 'Content-Type': 'application/json' };
+        opts.headers = Object.assign({}, opts.headers || {});
+        if (opts.body) opts.headers['Content-Type'] = 'application/json';
+        // The /evolver-api proxy on the computer requires the pair token
+        // (2027-01-01) — sent as a header, never in the URL.
+        if (api.indexOf('/evolver-api') !== -1 && pairToken) opts.headers['x-pair-token'] = pairToken;
         return fetch(api + path, opts).then(function (r) {
             clearTimeout(timer);
             if (!r.ok) throw new Error('HTTP ' + r.status);
