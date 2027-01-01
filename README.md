@@ -16,6 +16,7 @@ turn ten open tabs into one calm surface.
 
 | | |
 |---|---|
+| [The Wiki](https://kajica2.github.io/digital-twin/pages/twin-wiki.html) | The whole thing explained in plain words: the four layers, the harness, the models, the swarm, the governor — with a contents rail, an infobox and a glossary. |
 | [The Swarm](https://kajica2.github.io/digital-twin/pages/twin-swarm.html) | The dashboard: workers, the queue, the fleet, the providers, and what the machine is spending. |
 | [The Network](https://kajica2.github.io/digital-twin/pages/twin-network.html) | Every twin in the network: its identity, its addresses, where it is, and what its agents are doing. |
 

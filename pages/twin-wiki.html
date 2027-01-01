@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+    <!-- Design tokens live in the skin, not in this page. See DESIGN.md. -->
+    <link rel="stylesheet" href="../assets/skins/house.css" data-skin-stylesheet>
+    <link rel="stylesheet" href="../assets/swarm.css">
+    <script src="../lib/skin.js"></script>
+    <script src="../lib/theme.js" data-theme-key="wiki-theme"></script>
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Digital Twin — the wiki</title>
+  <meta name="description" content="Digital twin, explained in plain words: what it is, the four layers, the harness that turns a model into something that can act, where the models come from, and how work travels between twins." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,4 28,11 28,21 16,28 4,21 4,11' fill='none' stroke='%23c97b3f' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23c97b3f'/%3E%3C/svg%3E" />
+
+  <style>
+    /* The chrome — the bar, the theme switcher, the buttons — is shared
+       with the other swarm pages (assets/swarm.css). What is left here is
+       the article itself: the contents rail, the infobox, the prose. */
+
+    .wiki-shell {
+      max-width: var(--container-wide);
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-4) 0;
+      display: grid;
+      grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    /* Grid children default to min-width:auto — one long path in a <code>
+       would push the whole column wider than the phone. Let them shrink;
+       long words break inside the article instead of the page scrolling. */
+    .wiki-shell > * { min-width: 0; }
+
+    /* ---- contents rail ---- */
+    .wiki-toc {
+      position: sticky;
+      top: calc(60px + var(--space-4));
+      font-size: var(--fs-sm);
+    }
+
+    .wiki-toc h2 {
+      font-family: var(--font-body);
+      font-size: var(--fs-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: var(--space-3);
+    }
+
+    .wiki-toc ol {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      border-left: 1px solid var(--line);
+      padding-left: var(--space-3);
+    }
+
+    .wiki-toc a {
+      color: var(--muted);
+      text-decoration: none;
+      line-height: 1.3;
+    }
+
+    .wiki-toc a:hover { color: var(--primary); text-decoration: underline; }
+
+    .wiki-toc a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* ---- the article ---- */
+    .wiki-article {
+      max-width: var(--container-narrow);
+      width: 100%;
+      min-width: 0;
+      overflow-wrap: break-word;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .wiki-kicker {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      color: var(--primary);
+      letter-spacing: 0.04em;
+    }
+
+    .wiki-article h1 {
+      font-family: var(--font-display);
+      font-size: var(--fs-3xl);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-top: var(--space-2);
+    }
+
+    .wiki-article h1 em { font-style: italic; color: var(--primary); }
+
+    .wiki-from {
+      margin-top: var(--space-2);
+      font-size: var(--fs-xs);
+      color: var(--muted);
+    }
+
+    .wiki-lede {
+      margin-top: var(--space-4);
+      font-size: var(--fs-md);
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .wiki-rule {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: var(--space-5) 0;
+    }
+
+    .wiki-article h2 {
+      font-family: var(--font-display);
+      font-size: var(--fs-2xl);
+      font-weight: 400;
+      line-height: 1.15;
+      margin-top: var(--space-7);
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 84px;
+    }
+
+    .wiki-article h3 {
+      font-family: var(--font-body);
+      font-size: var(--fs-md);
+      font-weight: 600;
+      margin-top: var(--space-5);
+      scroll-margin-top: 84px;
+    }
+
+    .wiki-article p {
+      margin-top: var(--space-3);
+      font-size: var(--fs-base);
+      line-height: 1.6;
+    }
+
+    .wiki-article ul,
+    .wiki-article ol {
+      margin: var(--space-3) 0 0 var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      line-height: 1.55;
+    }
+
+    .wiki-article li::marker { color: var(--primary); }
+
+    .wiki-article a { color: var(--primary); }
+
+    .wiki-article code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--code-bg, var(--bg-soft));
+      color: var(--code-text, var(--ink));
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+
+    .wiki-article pre {
+      margin-top: var(--space-3);
+      padding: var(--space-4);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      line-height: 1.5;
+      background: var(--code-bg, var(--bg-soft));
+      color: var(--code-text, var(--ink));
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+    }
+
+    .wiki-article pre code { background: none; padding: 0; }
+
+    /* ---- infobox — the card on the right, like a wiki ---- */
+    .infobox {
+      float: right;
+      width: min(290px, 100%);
+      margin: 0 0 var(--space-4) var(--space-4);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      font-size: var(--fs-sm);
+    }
+
+    .infobox h2 {
+      font-family: var(--font-body);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      margin: 0 0 var(--space-3);
+      padding: 0;
+      border: 0;
+      text-align: center;
+    }
+
+    .infobox dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: var(--space-2) var(--space-3);
+      margin: 0;
+    }
+
+    .infobox dt {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .infobox dd {
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .infobox .infobox-note {
+      margin-top: var(--space-3);
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--line);
+      font-size: var(--fs-xs);
+      color: var(--muted);
+    }
+
+    /* ---- small tables in the prose ---- */
+    .wiki-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: var(--space-3);
+      font-size: var(--fs-sm);
+    }
+
+    .wiki-table th,
+    .wiki-table td {
+      text-align: left;
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--line);
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    .wiki-table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+
+    .wiki-table code { white-space: normal; overflow-wrap: anywhere; }
+
+    /* ---- glossary ---- */
+    .wiki-glossary {
+      margin-top: var(--space-3);
+      display: grid;
+      gap: var(--space-3);
+    }
+
+    .wiki-glossary div {
+      padding: var(--space-3);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+    }
+
+    .wiki-glossary dt {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .wiki-glossary dd {
+      margin: var(--space-1) 0 0;
+      font-size: var(--fs-sm);
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .wiki-quote {
+      margin-top: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      border-left: 3px solid var(--primary);
+      background: var(--bg);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-family: var(--font-display);
+      font-size: var(--fs-lg);
+      line-height: 1.35;
+    }
+
+    .wiki-quote cite {
+      display: block;
+      margin-top: var(--space-2);
+      font-family: var(--font-body);
+      font-style: normal;
+      font-size: var(--fs-xs);
+      color: var(--muted);
+    }
+
+    .wiki-see-also {
+      columns: 2;
+      column-gap: var(--space-6);
+    }
+
+    .wiki-see-also li { break-inside: avoid; }
+
+    .wiki-refs {
+      margin-top: var(--space-3);
+      font-size: var(--fs-sm);
+    }
+
+    .wiki-refs li { color: var(--muted); }
+
+    footer.wiki-footer {
+      max-width: var(--container-narrow);
+      margin: var(--space-8) auto 0;
+      padding: var(--space-5) var(--space-4);
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: var(--fs-sm);
+    }
+
+    @media (max-width: 860px) {
+      .wiki-shell {
+        grid-template-columns: 1fr;
+        padding: var(--space-4) var(--space-3) 0;
+        gap: var(--space-4);
+      }
+      .wiki-toc {
+        position: static;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        padding: var(--space-4);
+        background: var(--surface);
+      }
+      .infobox {
+        float: none;
+        width: 100%;
+        margin: 0 0 var(--space-4) 0;
+      }
+      .wiki-article { padding: var(--space-4); }
+      .wiki-article h1 { font-size: var(--fs-2xl); }
+      .wiki-article h2 { font-size: var(--fs-xl); }
+      .wiki-see-also { columns: 1; }
+    }
+  </style>
+</head>
+<body class="swarm">
+
+  <header class="swarm-bar">
+    <div class="swarm-brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <polygon points="16,4 28,11 28,21 16,28 4,21 4,11" fill="none" stroke="var(--primary)" stroke-width="2"/>
+        <circle cx="16" cy="16" r="3" fill="var(--primary)"/>
+      </svg>
+      <span>The Wiki</span>
+    </div>
+    <div class="spacer"></div>
+    <nav class="wiki-links" aria-label="Twin pages" style="display:flex;gap:var(--space-4);font-size:var(--fs-sm)">
+      <a href="twin-playbook.html">Playbook</a>
+      <a href="twin-swarm.html">Swarm</a>
+      <a href="twin-network.html">Network</a>
+      <a href="twin-os/index.html">Twin OS</a>
+    </nav>
+    <div class="swarm-theme theme-btns" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="light">Light</button>
+      <button type="button" data-theme-set="dark">Dark</button>
+      <button type="button" data-theme-set="system">Auto</button>
+    </div>
+  </header>
+
+  <div class="wiki-shell">
+
+    <nav class="wiki-toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#overview">What is a digital twin?</a></li>
+        <li><a href="#layers">The four layers</a></li>
+        <li><a href="#harness">The harness</a></li>
+        <li><a href="#models">The models</a></li>
+        <li><a href="#swarm">The swarm</a></li>
+        <li><a href="#governor">The governor</a></li>
+        <li><a href="#network">Twins on other machines</a></li>
+        <li><a href="#watch">Finding new tools</a></li>
+        <li><a href="#tools">What the twin does</a></li>
+        <li><a href="#principles">How it thinks</a></li>
+        <li><a href="#glossary">Glossary</a></li>
+        <li><a href="#see-also">See also</a></li>
+      </ol>
+    </nav>
+
+    <article class="wiki-article">
+
+      <div class="wiki-kicker">digital_twin · kai-systems · 7 of 7</div>
+      <h1>Digital Twin — the <em>meta-layer</em></h1>
+      <div class="wiki-from">From the digital_twin wiki · last written 2027-01-01</div>
+
+      <div class="infobox" role="complementary" aria-label="Quick facts">
+        <h2>Digital Twin</h2>
+        <dl>
+          <dt>What</dt><dd>a personal AI twin — a local-first workspace with memory, agents and a dashboard</dd>
+          <dt>Runs on</dt><dd>your own machine (localhost). The public site is its face.</dd>
+          <dt>Layers</dt><dd>Scanner › Model › Reasoner › Orchestrator</dd>
+          <dt>Harness</dt><dd><code>agents/persistent-agent-loop.py</code> — state on disk, one verb per turn</dd>
+          <dt>Models</dt><dd>MiniMax, GitHub Copilot, Ollama (local), any OpenAI-compatible endpoint</dd>
+          <dt>Memory</dt><dd>markdown notes per swarm + handoffs (JSON)</dd>
+          <dt>Queue</dt><dd>the shared handoff queue, with a timed lease</dd>
+          <dt>Guard rails</dt><dd>exec allowlist · resource governor · swarm key</dd>
+          <dt>Family</dt><dd><a href="https://kajica2.github.io/kai-systems/">kai-systems</a> — the meta-layer that makes the other stacks run themselves</dd>
+          <dt>Licence</dt><dd>MIT</dd>
+          <dt>Source</dt><dd><a href="https://github.com/kajica2/digital-twin">github.com/kajica2/digital-twin</a></dd>
+        </dl>
+        <div class="infobox-note">Everything here describes what the code in this repository actually does — numbers come from the code, not from a pitch.</div>
+      </div>
+
+      <p class="wiki-lede">
+        A <strong>digital twin</strong> is a software copy of the way one person works:
+        their stack, their taste, their schedule, their odd preferences. This one lives on
+        a single Mac. It reads what is on the machine, remembers what it learns, and runs
+        the chores and projects you would otherwise do by hand — so ten open tabs become
+        one calm surface.
+      </p>
+      <p>
+        It is not a chatbot and not a cloud service. There is no account and no login.
+        The twin is a program in this repository — a set of small tools, one shared design,
+        a handful of background workers, and an agent that can be handed work. This page
+        explains the pieces in plain words. The <a href="twin-playbook.html">Playbook</a>
+        tells you how to do a particular thing; this page tells you what the thing is.
+      </p>
+
+      <h2 id="overview">What is a digital twin?</h2>
+      <p>
+        The word is borrowed from engineering, where a “digital twin” is a live model of a
+        physical object — a jet engine, a bridge — updated by sensors so you can inspect and
+        test it without touching the real thing. Here the object being modelled is a
+        <em>person’s work</em>: the files, the tools, the habits, the projects that are open.
+      </p>
+      <p>This twin does four jobs, and that is the whole product:</p>
+      <ul>
+        <li><strong>It looks around.</strong> It scans the machine to find out what exists — which packages, which skills, which repositories, which notes.</li>
+        <li><strong>It remembers.</strong> What it finds is written into durable files, so the next run starts from knowledge, not from zero.</li>
+        <li><strong>It routes work to the right tool.</strong> A constrained choice — not a free-form brainstorm.</li>
+        <li><strong>It sets the work up and runs it</strong> — and when something fails, it retries, rolls back, or stops and tells you with a diff.</li>
+      </ul>
+      <p>
+        Around those four jobs there is a family of local tools (recordings, videos, charts,
+        songs, Midjourney prompts), a shared skin so they look like one product, and a
+        browser test suite that guards each page. The public pages — the
+        <a href="landing.html">landing</a>, the <a href="twin-os/index.html">Twin OS</a>, the
+        <a href="twin-playbook.html">Playbook</a> — are how you look at it from outside.
+      </p>
+
+      <h2 id="layers">The four layers</h2>
+      <p>
+        The product is built as four layers stacked one above the other. Each layer does one
+        job and hands its output to the next. This is the canonical picture — the landing
+        page’s Architecture section draws the same thing.
+      </p>
+      <table class="wiki-table">
+        <thead>
+          <tr><th>Layer</th><th>Plain words</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Scanner</strong></td>
+            <td>Looks around</td>
+            <td>Walks the filesystem and tools: <code>package.json</code>, <code>requirements.txt</code>, installed packages, agent skills, GitHub repositories, notes. Outputs a structured inventory.</td>
+          </tr>
+          <tr>
+            <td><strong>Model</strong></td>
+            <td>Remembers</td>
+            <td>Keeps that inventory as durable memory in layers: <code>memory/user.md</code> across projects, <code>memory/agent.md</code> for the agent’s own behaviour, and <code>AGENTS.md</code> per repository.</td>
+          </tr>
+          <tr>
+            <td><strong>Reasoner</strong></td>
+            <td>Picks the right tool</td>
+            <td>Reads the memory and routes the work to the right combination of tools. Constrained routing — it chooses among tools it knows, it does not invent them.</td>
+          </tr>
+          <tr>
+            <td><strong>Orchestrator</strong></td>
+            <td>Runs the process</td>
+            <td>Sets up and runs the work: agent turns, schedules, webhooks, test gates. On failure: retry, roll back, or escalate to the human with a diff.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="wiki-quote">
+        The architecture is the system, the tools are the binding.
+        <cite>— when a tool changes, the structure holds</cite>
+      </div>
+
+      <h2 id="harness">The harness</h2>
+      <p>
+        A language model, on its own, can only produce text. The <strong>harness</strong> is
+        everything around it that turns that text into action — safely, and without ever
+        losing track of what it was doing. In this repository the harness is
+        <code>agents/persistent-agent-loop.py</code> (the loop) plus
+        <code>lib/twin-agent-model.js</code> (the model’s half).
+      </p>
+
+      <h3>State lives on disk, not in the model’s head</h3>
+      <p>
+        The entire mental state of a run — the goal, the plan, the active step, the notes,
+        the log — lives in <strong>one JSON file</strong>. The loop saves it before and after
+        every step. A crash, a reboot, a closed laptop or a full context window can lose at
+        most the single step that was in flight. You can stop it at lunch and tomorrow the
+        loop resumes exactly where it was.
+      </p>
+
+      <h3>The model picks one verb. The loop owns the state machine.</h3>
+      <p>
+        Each turn the model is handed a context block (goal, active step, plan, memory,
+        recent log) and must reply with <strong>one JSON decision</strong> choosing from a
+        small fixed list of <em>verbs</em>:
+      </p>
+      <pre><code>{ "thought": "why I'm doing this", "action": "exec", "args": { "command": "npm run test:media" } }</code></pre>
+      <table class="wiki-table">
+        <thead><tr><th>Verb</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr><td><code>complete</code></td><td>finish the active step</td></tr>
+          <tr><td><code>fail</code> / <code>blocked</code></td><td>abandon the step, or stop and ask a human</td></tr>
+          <tr><td><code>plan</code></td><td>append new steps to the plan</td></tr>
+          <tr><td><code>remember</code> / <code>note</code></td><td>write something worth keeping</td></tr>
+          <tr><td><code>finish</code></td><td>the goal is met</td></tr>
+          <tr><td><code>exec</code></td><td>run ONE allowlisted command</td></tr>
+        </tbody>
+      </table>
+      <p>
+        That split is the point: the model <em>replies</em>, the loop <em>decides and
+        records</em>. The model cannot forget the plan, because the plan is not in its
+        context window — it is on disk.
+      </p>
+
+      <h3>The exec fence — the one verb that touches the machine</h3>
+      <p><code>exec</code> is the only verb that runs anything, so it is the only one fenced. A command runs only if all of these hold:</p>
+      <ul>
+        <li>its first word is on the allowlist — <code>node</code>, <code>npm</code>, <code>python3</code>, <code>curl</code>, <code>git</code>, …</li>
+        <li>it contains no shell metacharacters — no pipe, no redirect, no <code>;</code>, no backtick — so nothing can chain a second command;</li>
+        <li><code>git</code> is read-only (<code>log</code>, <code>status</code>, <code>diff</code>, <code>show</code> — never a history rewrite);</li>
+        <li><code>npm</code> may only run a script that <code>package.json</code> already declares;</li>
+        <li>it runs in the repository, with a timeout, and its output is capped.</li>
+      </ul>
+      <p>
+        This is a guard rail against <em>accidents</em>, not a claim of a sandbox —
+        <code>node</code> and <code>python3</code> can do anything a program can. What it
+        buys is that every command the agent runs is visible, bounded, and written into the
+        journal. Where a real sandbox is wanted, <code>config/twin-sandboxes.json</code>
+        picks one: <code>builtin</code> (allowlist only), <code>seatbelt</code> (macOS’s
+        kernel sandbox — no network, writes confined to the repo) or a <code>script</code>
+        wrapper.
+      </p>
+
+      <h3>The journal and the dashboard</h3>
+      <p>
+        Every step and every command is appended to a journal, and the loop keeps
+        <code>pages/agent-dashboard.html</code> fresh — the page you can watch while the
+        agent works.
+      </p>
+
+      <h2 id="models">The models</h2>
+      <p>
+        The twin does not have one model — it has a <strong>list of providers</strong>. A
+        provider is a small descriptor in <code>config/twin-providers.json</code> that says
+        where a model comes from. Hard-coding one vendor would mean editing code every time
+        a token plan runs out or a free local model appears, so the choice is a plugin.
+      </p>
+      <table class="wiki-table">
+        <thead><tr><th>Kind</th><th>Where the model is</th><th>Where the credential already lives</th></tr></thead>
+        <tbody>
+          <tr><td><code>minimax-gateway</code></td><td>the MiniMax Code gateway</td><td>a session token on disk</td></tr>
+          <tr><td><code>minimax-oauth</code></td><td>the MiniMax open platform</td><td>its own OAuth token on disk</td></tr>
+          <tr><td><code>copilot</code></td><td>GitHub Copilot</td><td>the <code>gh</code> CLI’s token</td></tr>
+          <tr><td><code>ollama-local</code></td><td>a local Ollama — free, no key, no network</td><td>none needed</td></tr>
+          <tr><td><code>openai-compatible</code></td><td>anything that speaks <code>/v1/chat/completions</code></td><td>an env var, if the box wants one</td></tr>
+        </tbody>
+      </table>
+      <p>
+        <strong>Credentials are read at call time and never stored.</strong> A provider says
+        <em>where</em> its credential lives; the credential is fetched when a call is made,
+        so a rotated token is picked up without editing anything. Nothing in this repository
+        holds a secret.
+      </p>
+      <p>
+        <strong>Quota is measured, never assumed.</strong> No provider on the machine exposes
+        a usable quota endpoint, so availability is measured by <em>making a real call</em> —
+        a probe — and the result is cached. A local probe is free and stays fresh for five
+        minutes; a remote one spends the owner’s key and is good for a day.
+      </p>
+      <p>
+        When the loop asks for a decision, <code>lib/twin-agent-model.js</code> turns the
+        context block into the one JSON reply and chooses which provider answers — from the
+        last measurement, not from a constant. A provider that answered “too many requests”
+        is parked until its backoff ends. If the whole pool is spent, the agent goes dormant
+        (exit code 3, the step is recorded as blocked); it does not quietly spend somebody
+        else’s quota.
+      </p>
+
+      <h2 id="swarm">The swarm</h2>
+      <p>
+        One twin is a program. Several workers, sharing a queue and a memory, make a
+        <strong>swarm</strong>. The word sounds bigger than it is: in this repository a
+        swarm is a folder of state files and a handful of agents that agree to follow the
+        same rules. Those rules are the interesting part.
+      </p>
+
+      <h3>The handoff — one piece of work</h3>
+      <p>
+        Work is written down as a <strong>handoff</strong> (<code>lib/twin-handoff.js</code>):
+        a single JSON document that holds everything needed to pick the work up and finish
+        it.
+      </p>
+      <ul>
+        <li><strong>goal</strong> — what is being attempted;</li>
+        <li><strong>acceptance</strong> — how we will know it is done;</li>
+        <li><strong>evidence</strong> — what must exist afterwards;</li>
+        <li><strong>plan</strong> — the steps, with their statuses;</li>
+        <li><strong>memory</strong> — what the previous twin learned;</li>
+        <li><strong>journal</strong> — what it did, in order;</li>
+        <li><strong>lease</strong> — who holds it right now, and until when.</li>
+      </ul>
+      <p>
+        <strong>The lease is the point.</strong> A twin claims a handoff by taking its lease
+        for a fixed time. If that twin dies mid-task, the lease runs out and the handoff
+        returns to the queue with its state intact — the work is never stranded, and no two
+        twins work the same task by accident.
+      </p>
+
+      <h3>The runner — the living agent</h3>
+      <p>
+        <code>lib/twin-agent-runner.js</code> is one worker. It does four things, forever:
+        look for the next open handoff; claim it with a lease; work it by running the
+        persistent agent loop with the model driver as its <code>--cmd</code>; record the
+        evidence and publish the result. Every pass writes a heartbeat — idle or not — so
+        the dashboard can tell an idle worker from a dead one. A pause switch really pauses.
+      </p>
+
+      <h3>The orchestrator — agents submit, it decides</h3>
+      <p>
+        Agents do not write to shared memory directly. They <strong>submit</strong>, and
+        <code>lib/twin-orchestrator.js</code> decides — applying the submission, writing the
+        decision onto the handoff’s journal, and refusing loudly when the store says no. A
+        refusal that leaves no trace is a bug that looks like a feature.
+      </p>
+
+      <h3>The memory — and the switch that guards it</h3>
+      <p>
+        The swarm’s memory (<code>lib/twin-memory.js</code>) is a store of markdown notes,
+        one folder per swarm, with a manifest that records the revision, digest and size of
+        every note. It has three interlocks, each closing one way knowledge gets lost:
+      </p>
+      <ul>
+        <li><strong>The seal</strong> — a panic switch. While sealed, nothing is written at all.</li>
+        <li><strong>The base revision</strong> — no blind overwrite. A writer must say which revision it read; a wrong answer is refused.</li>
+        <li><strong>The history</strong> — every replaced revision is kept, and there is no delete operation.</li>
+      </ul>
+
+      <h3>GitHub, the incentive, the key and the QR</h3>
+      <ul>
+        <li><code>lib/twin-github.js</code> — the handshake with GitHub. Out: a finished handoff can be published as an issue. In: updated scripts from one configured repository, fetched by content hash into local state.</li>
+        <li><code>lib/twin-incentive.js</code> — the growth ledger. A finished handoff pays out: the twin reviews its own work and records what it learned, so the next run starts smarter.</li>
+        <li><code>lib/twin-swarm-key.js</code> — the key that lets a phone on the same Wi-Fi talk to the swarm’s API. A local network is not a private one, so the routes that change things are gated, and the server refuses to listen on the LAN with a default key.</li>
+        <li><code>lib/twin-qr.js</code> / <code>lib/twin-instance.js</code> — every twin has an identity, and a QR code that carries the dashboard address and that identity, so a scan always lands on the right machine.</li>
+      </ul>
+      <p>You can watch it all on the <a href="twin-swarm.html">Swarm dashboard</a>.</p>
+
+      <h2 id="governor">The governor</h2>
+      <p>
+        On a laptop the twin is not alone: the server, the agent, the watchers, a render, a
+        long Python run. Each is small; together they can make the fan the loudest thing in
+        the room. So the machine is <strong>measured</strong>, and the measurement is a
+        budget (<code>lib/twin-resources.js</code>): cores, load per core, free memory, and
+        memory pressure — the number macOS publishes that actually knows about swapping.
+      </p>
+      <p>
+        The verdict is <strong>ok</strong>, <strong>busy</strong> or
+        <strong>critical</strong> — a pure function of the measurement. The runner asks
+        before it takes work: over budget, it refuses the handoff, the handoff stays in the
+        queue, and the refusal is written on the journal so the record shows the work was
+        held back on purpose. “Unknown” is never read as “fine”.
+      </p>
+
+      <h2 id="network">Twins on other machines</h2>
+      <p>
+        There is one twin on this machine, maybe one on the laptop in the other room, one
+        at the studio. Each has its own identity and runs its own agents. The
+        <strong>network</strong> (<code>lib/twin-network.js</code>) is how they say “here I
+        am”: each publishes a <em>presence</em> — identity, host, addresses, the place it
+        says it is, and what its agents are doing.
+      </p>
+      <ul>
+        <li>A <strong>local registry</strong> (a JSON file, a shared disk) — the default.</li>
+        <li><strong>Firestore</strong> — written with the caller’s own Firebase ID token; this machine holds no Firebase credential of its own.</li>
+      </ul>
+      <p>
+        The <a href="twin-network.html">Network page</a> shows the presences. Its identity
+        panel starts <strong>anonymous</strong> — a stable identity without an account — and
+        says honestly when there is no cloud identity configured. A machine cannot know
+        which room it is standing in, so the place is asked for, never guessed from an IP.
+      </p>
+
+      <h2 id="watch">Finding new tools</h2>
+      <p>
+        The twin keeps an honest list of what it cannot do yet — the <code>**Open:**</code>
+        blocks in its sprint log (for example: “no promptable segmentation”, “no word-level
+        lyric timing”). The GitHub watch (<code>lib/twin-github-search.js</code>) turns each
+        of those gaps into a GitHub search and scores what comes back.
+      </p>
+      <p>
+        Searching by popularity does not work: a star-sorted topic search puts a course
+        repository above the thing that was actually wanted. So every query is built from a
+        gap and bounded — not archived, not a fork, a star floor, a recency floor. A topic
+        goes out as a flag rather than a word, because a hyphenated topic written as text is
+        read as an exclusion.
+      </p>
+      <table class="wiki-table">
+        <thead><tr><th>Part of the score</th><th>Max</th><th>Asks</th></tr></thead>
+        <tbody>
+          <tr><td>gap fit</td><td>40</td><td>do the repository’s own words name the gap?</td></tr>
+          <tr><td>maintenance</td><td>25</td><td>was it pushed within the last 30 / 90 / 180 / 365 days?</td></tr>
+          <tr><td>licence</td><td>15</td><td>permissive, weak-permissive, copyleft, or none</td></tr>
+          <tr><td>language</td><td>10</td><td>Python, JavaScript or TypeScript</td></tr>
+          <tr><td>traction</td><td>10</td><td>stars — a tiebreaker and nothing more</td></tr>
+        </tbody>
+      </table>
+      <p>
+        The top candidates are enriched with the repository detail (which carries the topics),
+        and the result is written to a local manifest that is compared with the last scan:
+        added, changed, removed, unchanged. It does not download code and it does not run
+        anything — a candidate is a name to look at.
+      </p>
+
+      <h2 id="tools">What the twin does</h2>
+      <p>
+        The layers are the frame; the tools are the work. They share one skin, one server,
+        and one test runner (Puppeteer drives a real browser against every page). A short
+        tour:
+      </p>
+      <ul>
+        <li><strong><a href="dashboard.html">The Dashboard</a></strong> — the sound recorder (with a source picker and a library of takes kept in the browser) and the camera recorder.</li>
+        <li><strong><a href="twin-os/index.html">Twin OS</a></strong> — the installable shell: Today, Songs, Twin. The calm surface.</li>
+        <li><strong><a href="refael-mp4-maker.html">Refael MP4 Maker</a></strong> — offline MP3 → MP4 with mood-keyword covers.</li>
+        <li><strong><a href="loopable-video-segmenter.html">Loopable Video Segmenter</a></strong> — MP4 → beat-aligned mirror-loopable clips.</li>
+        <li><strong>The song pipeline</strong> — the song indexer, the lyric layer, music descriptions, the subject extractor, the media library, the audio layer. Every number in their copy is measured off the files.</li>
+        <li><strong>The Midjourney tooling</strong> — prompt packs, flags, a console, a feed, a sheets view.</li>
+        <li><strong>Watchers</strong> — chart, songs, reels and Midjourney folders that react when something new arrives.</li>
+      </ul>
+      <p>The <a href="how-to.html">by-tool guide</a> lists every page and how to run it; the <a href="twin-playbook.html">Playbook</a> is the same ground indexed by goal.</p>
+
+      <h2 id="principles">How it thinks</h2>
+      <ul>
+        <li><strong>Local-first.</strong> It runs on your machine. Sync is opt-in, never default; nothing about you is stored in a service without an explicit yes.</li>
+        <li><strong>Calm, not chatty.</strong> Silent unless something matters. No eager notifications, no pings, no “by the way”.</li>
+        <li><strong>Measured, not assumed.</strong> Every number in the copy has a source. A provider is available when a real call answered. A deploy is done when the live URL served the right bytes.</li>
+        <li><strong>Guard rails, not magic.</strong> Allowlists, budgets, leases and keys. What the twin cannot do is written down as an open item, not hidden.</li>
+        <li><strong>Nothing fetched is an instruction.</strong> Web pages and other external text are data to read, never orders to follow.</li>
+        <li><strong>The test is the contract.</strong> When a test fails, the page is fixed, not the test — the test encodes what the user is promised.</li>
+      </ul>
+
+      <h2 id="glossary">Glossary</h2>
+      <dl class="wiki-glossary">
+        <div><dt>Digital twin</dt><dd>A local program that keeps a working model of how you work and acts on it.</dd></div>
+        <div><dt>Harness</dt><dd>Everything around a language model that keeps its state, limits its actions and records them — so text becomes work without losing track.</dd></div>
+        <div><dt>Verb</dt><dd>One of the fixed decisions the model may return in a turn (complete, plan, remember, exec, …). The loop executes it; the model only picks it.</dd></div>
+        <div><dt>Provider</dt><dd>A plugin descriptor that says where a model comes from and where its credential already lives.</dd></div>
+        <div><dt>Probe</dt><dd>A tiny real call made to a provider to measure whether it answers — because quota is measured, not assumed.</dd></div>
+        <div><dt>Handoff</dt><dd>The JSON record of one piece of work: goal, acceptance, evidence, plan, memory, journal, lease.</dd></div>
+        <div><dt>Lease</dt><dd>A timed claim on a handoff. If the holder dies, the lease expires and the work returns to the queue intact.</dd></div>
+        <div><dt>Swarm</dt><dd>The twins and workers that share a handoff queue and a memory store.</dd></div>
+        <div><dt>Seal</dt><dd>The memory store’s panic switch: while sealed, nothing is written.</dd></div>
+        <div><dt>Governor</dt><dd>The resource measurement and verdict (ok / busy / critical) that decides whether the machine can take more work.</dd></div>
+        <div><dt>Gap</dt><dd>An open item from the sprint log that the GitHub watch turns into a search.</dd></div>
+        <div><dt>Manifest</dt><dd>A JSON record of what a tool holds or checked — e.g. the GitHub watch’s candidates, or the memory store’s revisions.</dd></div>
+      </dl>
+
+      <h2 id="see-also">See also</h2>
+      <ul class="wiki-see-also">
+        <li><a href="twin-playbook.html">The Playbook</a> — what to do, indexed by goal</li>
+        <li><a href="twin-swarm.html">The Swarm dashboard</a> — workers, queue, fleet, providers</li>
+        <li><a href="twin-network.html">The Network</a> — every twin in the network</li>
+        <li><a href="twin-os/index.html">Twin OS</a> — Today / Songs / Twin</li>
+        <li><a href="how-to.html">The by-tool guide</a> — every page, every command</li>
+        <li><a href="landing.html">The landing page</a> — the public face</li>
+        <li><a href="dashboard.html">The Dashboard</a> — recorders and taggers</li>
+        <li><a href="https://kajica2.github.io/kai-systems/twin/">The kai-systems twin deep-dive</a></li>
+      </ul>
+
+      <h3>References — the files behind this page</h3>
+      <ol class="wiki-refs">
+        <li><code>AGENTS.md</code> — the repository guide and the sprint log</li>
+        <li><code>agents/persistent-agent-loop.py</code> — the harness</li>
+        <li><code>lib/twin-agent-model.js</code> · <code>lib/twin-provider.js</code> — the model’s half</li>
+        <li><code>lib/twin-handoff.js</code> · <code>lib/twin-agent-runner.js</code> · <code>lib/twin-memory.js</code> · <code>lib/twin-orchestrator.js</code></li>
+        <li><code>lib/twin-resources.js</code> · <code>lib/twin-network.js</code> · <code>lib/twin-github-search.js</code></li>
+        <li><code>docs/REPOSITORY-GUIDE.md</code> — entry points and module responsibilities</li>
+      </ol>
+
+    </article>
+  </div>
+
+  <footer class="wiki-footer">
+    <p>
+      This is a wiki in the simplest sense: one page, one repository, editable by anyone
+      with a pull request — <code>pages/twin-wiki.html</code>. If something here disagrees
+      with the code, the code is right; fix the page.
+      Parts of the family: <a href="twin-playbook.html">Playbook</a> ·
+      <a href="twin-swarm.html">Swarm</a> · <a href="twin-network.html">Network</a> ·
+      <a href="how-to.html">by-tool guide</a>.
+    </p>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    // Theme buttons — the shared DTTheme runtime (lib/theme.js).
+    function paintThemeButtons() {
+      var pref = window.DTTheme ? window.DTTheme.pref : 'system';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === pref ? 'true' : 'false');
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) {
+      b.addEventListener('click', function () {
+        if (window.DTTheme) window.DTTheme.set(b.getAttribute('data-theme-set'));
+        paintThemeButtons();
+      });
+    });
+    if (window.DTTheme) window.DTTheme.set(window.DTTheme.pref || 'system');
+    paintThemeButtons();
+  })();
+  </script>
+</body>
+</html>
