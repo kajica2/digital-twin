@@ -557,6 +557,35 @@ The bunny cut out of the Felt Bunny release frames is in
 `assets/releases/felt-bunny/subject/`. The reference is
 [`docs/SUBJECT-EXTRACT.md`](docs/SUBJECT-EXTRACT.md).
 
+## Engrave a media file and read a text aloud
+
+One command turns a media file into an engraved music PDF — and, if you
+pass a text, a spoken MP3 beside it. The "talking score":
+
+```bash
+npm run engrave -- media.mp4 --text "Here is the melody, read aloud." \
+  --out ./out --title "Talking Fixture" --voice Samantha
+
+npm run engrave -- media.mp4 --out ./out      # the score alone
+npm run test:engrave                          # 229 checks
+```
+
+`lib/engrave/engrave.py` decodes the media with ffmpeg, finds the melody
+by autocorrelation, measures the tempo (median inter-onset, refined by a
+least-squares fit of the sixteenth grid), writes MusicXML with **exact**
+4/4 measures (notes crossing a barline are tied), and engraves it to PDF
+with MuseScore (`mscore`). `say` speaks the text to AIFF, ffmpeg encodes
+it to MP3 (libmp3lame), and ffprobe/volumedetect verify the result before
+it is called done. `manifest.json` records the measurements with
+basenames only — no absolute paths.
+
+Two measured details worth knowing: `say -v <unknown>` exits **0** and
+says the line in the default voice, so the module validates the voice
+against `say -v '?'` first; and `say -v '?'` is not column-aligned (long
+names get one space, one region is `ar_001`), so the parser allows both.
+
+The reference is [`docs/ENGRAVE.md`](docs/ENGRAVE.md).
+
 ## Run the Suno mutator
 
 Send a Suno link, get custom variants of the song behind it — the same

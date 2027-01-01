@@ -1428,3 +1428,89 @@ push the whole column out. Fixed with `.wiki-shell > * { min-width: 0 }`,
 
 **Open:** the deploy-test loop needs the commit pushed — the spec is wired in CI
 and the page is served from `pages/twin-wiki.html`.
+
+### 2027-01-01 — sprint 0.112 (the talking score — media engraved, text spoken)
+
+Asked: *"Let's create a comprehensive test for engraving music PDF from media
+creating text to speech MP3"* ✓ ✓.
+
+**Shipped:**
+
+- **`lib/engrave/engrave.py`** — the talking score ✓ ✓. A media file is
+  decoded (ffmpeg → mono PCM), pitched by autocorrelation, quantised to the
+  sixteenth grid, written as MusicXML and engraved to PDF by MuseScore
+  (`mscore`); a text is spoken by macOS `say` and encoded to MP3
+  (libmp3lame). Both halves write into one folder with `manifest.json` —
+  basenames only, no absolute paths ✓ ✓.
+- **`lib/engrave/engrave.test.py`** — **229 checks** ✓ ✓, the comprehensive
+  test: pure units, a synthesized melody muxed into an MP4, real MuseScore
+  engraving, real `say` → MP3, the CLI, and the refusals.
+- **`docs/ENGRAVE.md`** — the reference ✓ ✓.
+- **npm** — `engrave`, `test:engrave` ✓ ✓; in `test:all` and in
+  `NON_PORTABLE` (macOS `say`, MuseScore, poppler) ✓ ✓ — `test:unit` stays
+  portable.
+
+**The pipeline (media → PDF):** decode → pitch (autocorrelation; the
+SMALLEST strong peak wins, so a pure tone does not read an octave low) →
+tempo (median inter-onset folded to 60–160 bpm, then a least-squares fit of
+the sixteenth grid) → quantise (overlaps truncated at the next onset;
+duplicate onsets keep the longer note) → MusicXML (notes crossing a barline
+split into tied notes; every duration decomposed into expressible note
+values; every measure checked to hold exactly 4/4 before writing) →
+MuseScore → probe (`%PDF-`, pages via pdfinfo, creator, bytes) ✓ ✓.
+
+**The pipeline (text → MP3):** `say -f text -o aiff` → `ffmpeg -codec:a
+libmp3lame` → verify (ffprobe says mp3, duration > 0, volumedetect mean not
+silent) ✓ ✓.
+
+**FOUR THINGS MEASURED THE HARD WAY, all fixed at the source ✓ ✓:**
+
+1. **`say` does NOT refuse an unknown voice ✓ ✓.** `say -v
+   NoSuchVoiceXYZ -o out.aiff "test"` exits **0**, writes 26 KB of audio,
+   and the voice is the default — a typo'd voice silently ships the wrong
+   voice ✓ ✓. The module validates the name against `say -v '?'` FIRST
+   and refuses ✓ ✓. The test pins it: no file is written on refusal ✓ ✓.
+2. **`say -v '?'` is not column-aligned ✓ ✓.** `\s{2,}` parsed **74 of
+   184** lines — long names get a single space ("Eddy (German (Germany))
+   de_DE") and ONE region is numeric (`ar_001` — Majed) ✓ ✓. The parser
+   now uses `\s+` and allows a numeric region: **184 of 184** ✓ ✓.
+3. **The first envelope merged notes ✓ ✓.** A 2048-sample (93 ms) RMS
+   frame plus a 2-frame gap tolerance swallowed the 0.15 s silence and
+   read two notes as one ✓ ✓. The edge detector is now its own fine
+   envelope (256-sample window, 64-sample hop, ~11 ms gap close), and the
+   pitch frames live inside the note's middle 60% ✓ ✓.
+4. **Onsets read frame starts, ~8 ms early ✓ ✓.** Moved to the
+   frame centre; the fixture's refined tempo now reads **100.22 bpm**
+   against the 100.0 that was recorded ✓ ✓.
+
+**VERIFIED — the test is the witness, and it re-measures independently ✓ ✓:**
+
+- **Fixture** — 8 notes C4 E4 G4 C5 B4 G4 E4 C4 at 100 bpm, written as a
+  WAV and muxed into an **MP4 with a real h264 + AAC track** (ffprobe
+  checked) so the input really is media ✓ ✓.
+- **The score** — 8/8 pitches exact; onsets within 50 ms; hz within 1 Hz;
+  MusicXML = **2 measures, each exactly 16 sixteenths**; PDF = 1 page,
+  **MuseScore Studio 4.7.8**, title "Melody Fixture" ✓ ✓; rasterised at
+  100 dpi, **0.783% dark** (a blank page is 0) ✓ ✓.
+- **The speech** — MP3 2.50 s, mean **−16.5 dB**, peak −2.2 dB ✓ ✓; 3×
+  text = 7.91 s; rate 110 = 2.74 s vs rate 300 = 1.57 s ✓ ✓; the test's
+  own ffprobe and volumedetect calls agree with the manifest ✓ ✓.
+- **Negative control** — dropping the barline tie clause (`or continues`)
+  fails **2** checks and exits 1; restored, green again ✓ ✓.
+- `npm run test:engrave` → **229/229** ✓ ✓ · `npm run test:test-chain` →
+  **15/15** (131 suites reachable, `test:engrave` exempted with its reason)
+  ✓ ✓.
+
+**Open:**
+
+- **Monophonic, single staff** ✓ ✓ — chords and polyphony collapse to one
+  note per onset; no source separation.
+- **No key detection** ✓ ✓ — the staff is written in C major / A minor
+  (`fifths 0`, sharps spelled).
+- **No speech-to-text** ✓ ✓ — the MP3 speaks the text passed on the
+  command line; the media's speech is not transcribed (no STT model is
+  cached on this machine).
+- Unchanged: the `.kai/` durability call, the woody-shaw chart variants,
+  the Vercel custom domain, the MJ cookie jar expiry, the hub board's
+  completion misattribution, a reel's slug still derived from its mutable
+  POST-sheet title.
