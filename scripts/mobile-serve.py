@@ -33,6 +33,7 @@ import argparse
 import http.server
 import json
 import os
+import re
 import secrets
 import socket
 import ssl
@@ -43,6 +44,56 @@ import urllib.error
 import urllib.request
 
 PROXY_PREFIX = "/evolver-api"
+
+# ---------------------------------------------------------------------------
+# The static allowlist (2027-01-01 sweep) — the SAME rules as lib/serve-paths.js.
+#
+#   The mobile server answered ANY file under the served directory (a
+#   SimpleHTTPRequestHandler): .git, data/credits.sqlite, the run-time state
+#   — all of it — to anyone on the Wi-Fi. Now: dot segments refused, the
+#   site's own roots allowed, lib/ one level deep + lib/render, and data/
+#   limited to the catalog files the pages fetch. Everything else is a 404.
+# ---------------------------------------------------------------------------
+
+SITE_ROOTS = {"pages", "assets", "vendor", "docs", "twin-os"}
+DATA_ALLOW = {
+    "data/songs/catalog.json",
+    "data/songs/catalog-jazz-solos.json",
+    "data/flux/loops-catalog.json",
+    "data/gallery/catalog.json",
+    "data/jobs/catalog.json",
+    "data/mj/index.json",
+    "data/twin/state.json",
+    "data/twin/media-manifest.json",
+    "data/twin/toolset.json",
+}
+LIB_SUBDIRS = {"render"}
+_ROOT_FILE = re.compile(r"^(?:[A-Za-z0-9][A-Za-z0-9._-]*\.(?:html|md)|favicon\.(?:ico|svg))$", re.I)
+_LIB_FILE = re.compile(r"\.(?:js|mjs|json)$", re.I)
+
+
+def servable_path(path: str) -> bool:
+    """May the mobile server answer this static path?"""
+    clean = str(path or "").split("?")[0].split("#")[0]
+    if "\x00" in clean or "\\" in clean:
+        return False
+    segs = [s for s in clean.split("/") if s]
+    if not segs:
+        return True
+    if any(s.startswith(".") for s in segs):
+        return False
+    first = segs[0]
+    if first in SITE_ROOTS:
+        return True
+    if first == "lib":
+        if len(segs) == 2:
+            return bool(_LIB_FILE.search(segs[1]))
+        return len(segs) >= 3 and segs[1] in LIB_SUBDIRS
+    if first == "data":
+        return "/".join(segs) in DATA_ALLOW
+    if len(segs) == 1:
+        return bool(_ROOT_FILE.match(first))
+    return False
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -87,7 +138,7 @@ class Pair:
         except Exception:
             pass
         if len(self.token) < 8:
-            self.token = secrets.token_hex(4)          # 8 hex chars
+            self.token = secrets.token_hex(16)         # 32 hex chars (was 8 — 32 bits, 2027-01-01)
             self.save()
 
     def save(self) -> None:
@@ -183,10 +234,35 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     default_host = "127.0.0.1:8443"
 
     def pair_url_for_request(self):
-        """The pair URL uses the Host the browser used to reach /pair — so it works for
-        localhost, the LAN IP, or a tunnel domain in front of this server."""
-        host = self.headers.get("Host") or self.default_host
-        return f"{self.scheme}://{host}/pages/mobile.html?pair={self.pair.token}"
+        """The pair URL the server printed. NOT the Host header: reflecting
+        Host let a caller pick the address the QR pointed at (2027-01-01)."""
+        return self.pair_url
+
+    def _is_local_client(self):
+        """Is this request from the computer itself (loopback or its own IP)?"""
+        addr = self.client_address[0] if self.client_address else ""
+        if addr.startswith("::ffff:"):
+            addr = addr[7:]
+        if addr in ("127.0.0.1", "::1"):
+            return True
+        try:
+            if addr == lan_ip():
+                return True
+        except Exception:
+            pass
+        try:
+            if addr in socket.gethostbyname_ex(socket.gethostname())[2]:
+                return True
+        except Exception:
+            pass
+        return False
+
+    def _local_only_denied(self):
+        """403 for a LAN caller on a route that is for the computer only."""
+        if self._is_local_client():
+            return False
+        self._send(403, json.dumps({"ok": False, "error": "local-only — open this on the computer running the twin"}))
+        return True
 
     def log_message(self, fmt, *args):  # quieter: only proxy errors + page loads
         first = args[0] if args else ""
@@ -196,9 +272,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, x-pair-token")
 
     def _proxy(self, method: str):
+        # The proxy reaches the local MIDI evolver. It is on the LAN on
+        # purpose (the phone is the client), so it is gated by the pair
+        # token — which the paired page sends as x-pair-token (2027-01-01).
+        tok = (self.headers.get("x-pair-token") or "").strip()
+        expected = getattr(self.pair, "token", "") or ""
+        if not expected or not secrets.compare_digest(tok, expected):
+            return self._send(403, json.dumps({"ok": False,
+                              "error": "missing or wrong pair token — open the paired page"}))
         target = self.evolver.rstrip("/") + self.path[len(PROXY_PREFIX):]
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else None
@@ -257,18 +341,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         path, _, query = self.path.partition("?")
         if path == "/pair" or path == "/pair/":
+            # The pairing page shows the token in its QR: the computer only.
+            if self._local_only_denied():
+                return
             url = self.pair_url_for_request()
-            self.pair_url = url
             html = PAIR_PAGE.replace("__QR__", qr_svg(url)).replace("__URL__", url)
             return self._send(200, html, "text/html; charset=utf-8")
         if path == "/api/pair/status":
+            if self._local_only_denied():
+                return
             return self._send(200, json.dumps(self._pair_status()))
         if path.endswith("/pages/mobile.html") and "pair=" in query and self.pair is not None:
             tok = query.split("pair=", 1)[1].split("&", 1)[0]
-            if tok == self.pair.token:
+            if secrets.compare_digest(tok, self.pair.token):
                 self.pair.mark_paired(self.headers.get("User-Agent", ""))
         if self.path.startswith(PROXY_PREFIX):
             return self._proxy("GET")
+        # The static allowlist — the mobile server used to answer the whole
+        # directory, dotfiles and runtime state included (2027-01-01).
+        if not servable_path(path):
+            return self.send_error(404, "Not Found")
         return super().do_GET()
 
     def do_POST(self):  # noqa: N802
