@@ -46,7 +46,7 @@ const CWD = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 // Replaced by statusline-generator with the package root of the CLI that
 // installed this helper. This survives custom npm prefixes and bundled Node
 // runtimes whose process.execPath belongs to a different tree (#2811).
-const BAKED_INSTALL_ROOT = "/Users/kaidejuricmasscmbook/.npm/_npx/9806d7724c607a8d/node_modules/@claude-flow/cli";
+const BAKED_INSTALL_ROOT = require("path").join(require("os").homedir(), ".npm/_npx/9806d7724c607a8d/node_modules/@claude-flow/cli");
 
 // ─── Delegation cache ───────────────────────────────────────────
 // Cache the CLI JSON result so rapid prompt re-renders (Claude Code

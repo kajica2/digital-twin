@@ -86,7 +86,7 @@ inbox, supported-extension filtering, case-insensitive matching
 lockfile unblock, stale-by-mtime lockfile unblock, mixed states,
 deterministic ordering, lockFor hash stability, and a real-file
 AIFF parse against
-`/Users/kaidejuricmasscmbook/Downloads/adoresoundcloudver (2).aif`
+`~/Downloads/adoresoundcloudver (2).aif`
 (format=aif, sampleRate=44100, channels=2, durationSec > 50s).
 
 ## End-to-end (filesystem) e2e

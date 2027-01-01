@@ -289,6 +289,11 @@ jobs:
           cd "$GITHUB_WORKSPACE/e2e" && node twin-playbook.spec.mjs
           cd "$GITHUB_WORKSPACE/e2e" && node twin-wiki.spec.mjs
 
+          # The 2027-01-01 security sweep as a live regression gate: spawns the
+          # real server and proves the static allowlist, the /api/mj/* loopback
+          # gate, the removed CORS wildcard and the keyed swarm API.
+          cd "$GITHUB_WORKSPACE/e2e" && node twin-security.spec.mjs
+
           # The sound recorder on the dashboard spawns its own server (the
           # page imports /lib/render/audio-plan.mjs and the vendored
           # ffmpeg.wasm core, which the static deploy serves too) and uses

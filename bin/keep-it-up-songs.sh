@@ -7,7 +7,7 @@
 # Each song's lyrics and tags come from lib/keep-it-up-songs.js, which
 # splits the source text into the generator's two inputs.
 set -uo pipefail
-REPO="/Users/kaidejuricmasscmbook/Documents/digital_twin"
+REPO="${HOME}/Documents/digital_twin"
 cd "$REPO" || exit 1
 
 GO=0

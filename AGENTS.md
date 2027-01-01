@@ -752,7 +752,7 @@ and the measurement runs at C speed ✓ ✓.
 
 **ALSO FIXED — a hardcoded absolute path in a tracked file ✓ ✓.**
 `lib/story/clip_score.py` carried
-`cache_dir='/Users/kaidejuricmasscmbook/.cache/clip-interrogator'` ✓ ✓ —
+`cache_dir='~/.cache/clip-interrogator'` ✓ ✓ —
 one person's username in a public repository ✓ ✓, in a file the subject
 extractor now depends on ✓ ✓. It is `CLIP_CACHE_DIR` with a
 `~`-expanded default ✓ ✓.
@@ -1514,3 +1514,110 @@ silent) ✓ ✓.
   the Vercel custom domain, the MJ cookie jar expiry, the hub board's
   completion misattribution, a reel's slug still derived from its mutable
   POST-sheet title.
+
+### 2027-01-01 — sprint 0.113 (the security sweep — and the hardening that followed)
+
+Asked: *"do a security sweep of the twin and plan hardening, also check if
+there are any secrets exposed"* — then: *"do all three, test after each"*.
+
+**THE SWEEP (live-tested against the running server, LAN address included):**
+
+- **H1 — the static server served the whole repo tree.** From the LAN:
+  `/.git/HEAD` 200, `.git/config` 200, `/data/credits.sqlite` 200,
+  `/data/twin/handoffs.json` 200, `/config/twin-providers.json` 200,
+  `/logs/server.launchd.log` 200, `/.secrets-baseline.json` 200,
+  `/.claude/settings.json` 200. And `data/twin/swarm-key` (404 that day —
+  the key was not created yet) would have been served the moment it was.
+- **H2 — the exec fence admitted arbitrary code.** `python3 -c
+  "__import__('os').system(…)"` passed every check; `node -e` too; `curl
+  -d @file https://…` exfiltrated; `git branch -D` and `git diff
+  --output=` were "read-only"; paths outside the repo were readable. And
+  the default sandbox was `builtin` — while the `seatbelt` profile was
+  INVALID (`file-write-data*` is not a sandbox operation; rc 65), so that
+  mode had never run a command.
+- **M1 — `/api/mj/*` had no auth, CORS `*`** — GET/POST/DELETE the prompt
+  library from the LAN or any visited website (verified: GET 200, DELETE
+  reached the store, preflight allowed DELETE with `*`).
+- **M2 — swarm key**: in served tree, accepted in `?key=`, embedded in the
+  QR + dashboard URL, compared with `!==`.
+- **M3 — a random bearer token created a `users` row** on every read.
+- **M4 — reflected XSS** in the directory listing:
+  `/lib/render/%3Cimg…%3E/..` rendered `<img onerror>`.
+- **M5 — mobile-serve.py**: whole repo over 0.0.0.0:8443, evolver proxy
+  unauthenticated, `/pair` open to the LAN, Host reflected, 8-hex token.
+- **M6 — `/api/health` leaked absolute paths** (dbPath, ffmpeg path).
+- **Secrets**: `data/suno-cookies.txt` still publicly readable at
+  `raw.githubusercontent.com/…/cd434e4/data/suno-cookies.txt` → 200
+  (baselined, pending-rotation). Independent scan: no `AIza…`, `sk-…`,
+  `gh*_…`, `xox…`, `AKIA…`, private-key blocks or JWTs in tracked files or
+  in any commit. **Found while fixing**: a hardcoded imgbb API key in
+  `pages/mj-style-prefix.html:533` (public page — owner decision).
+- **L**: no security headers; dashboard innerHTML on `j.title`; 34 tracked
+  files with the absolute home path; no rate limiting.
+
+**SHIPPED — P0 (the live exposure):**
+
+- **`lib/serve-paths.js`** — the static allowlist: dot segments refused,
+  `pages/ assets/ vendor/ docs/ twin-os/`, `lib/` one level + `lib/render/`,
+  `data/` ONLY the 9 catalog files the pages fetch, root `*.html`/`*.md` +
+  favicons. The server checks the request AND the resolved target.
+  **`lib/serve-paths.test.js` — 14 checks.**
+- **`lib/serve.js`** — the allowlist wired in; `listDir` escapes the pathname
+  (the XSS); `nosniff` + `Referrer-Policy: no-referrer` + `frame-ancestors`
+  on every static response, a locked-down CSP on the listing page.
+- **Swarm key moved out of the repo** → `~/.digital-twin/swarm-key` (0600);
+  a legacy in-repo key is migrated out and deleted. `twin-swarm-key.test.js`
+  — 6 checks.
+- **`/api/mj/*` loopback-only** (+ `application/json` required for writes →
+  no simple-POST CSRF); **the global CORS `*` removed**; the preflight grants
+  nothing. **`lib/api/router-security.test.mjs`.**
+- **Exec fence**: `curl` off the allowlist; `git branch` out; `--output`
+  refused; `find` `-fprint`/`-ok` refused; `python3 -c/-m/-i` and `node
+  -e/--eval/-p/...` refused; absolute paths outside the repo and `..`
+  refused. **Default sandbox → `seatbelt`** and the profile rewritten in
+  valid SBPL (loopback only, writes only in the repo) — `echo` runs under
+  it and an outside write is denied.
+- **Health**: no absolute paths. **Dashboard**: `j.title` escaped.
+
+**SHIPPED — P1 (next):**
+
+- `userForToken` no longer creates on read → `findUser` (reads are 401 for
+  an unknown token; only the admin grant creates a user); **rate limit**
+  300 requests/min per address → 429 + `retry-after`.
+- Swarm key: `timingSafeEqual`; **no `?key=` in the API** (header/Bearer
+  only); the key rides in the URL fragment (`#key=`), the page keeps it in
+  sessionStorage (a reload survives), strips it from the address bar, and
+  the QR image is fetched with the header into a blob URL. `isAdmin` is
+  constant-time too.
+- **mobile-serve.py**: the same static allowlist; `/pair` and
+  `/api/pair/status` local-only; the evolver proxy requires the pair token
+  (`x-pair-token`, the page sends it); no Host reflection; 32-hex token.
+- **`e2e/twin-security.spec.mjs`** — the sweep as a live regression gate
+  (real server, plain fetch: 40 checks), wired into `pages-test.yml`.
+
+**SHIPPED — P2 (hygiene):**
+
+- Fetched scripts under `data/twin/scripts` are no longer reachable (not on
+  the allowlist) — pinned by a test.
+- **All 34 tracked files scrubbed** of `/Users/kaide…` (39 occurrences → `~`;
+  the two shell scripts use `${HOME}`).
+- **`.github/workflows/secrets-rotation.yml`** runs `test:secrets --strict`
+  in CI — red while the baselined suno leak is un-rotated (its own workflow
+  so it cannot mask the other gates). **GitHub secret scanning + push
+  protection enabled** on the repo.
+- The live launchd server was restarted and re-checked from the LAN address:
+  every one of the previously-readable paths is 404, `/api/mj/prompts` 403,
+  `/api/health` clean, the pages still 200.
+
+**Verified:** after P0 — `serve-paths` 14, `serve-guard` 17, `twin-swarm-key`
+6, `router-security`, `agent-loop` 83, twin unit suites, e2e: mj-console,
+twin-swarm, twin-network, twin-playbook, twin-wiki, floating-toolset,
+landing, twin-os. After P1 — twin-swarm, twin-network, mobile-pair, mj-console,
+dashboard-recorder, twin-wiki, twin-playbook, landing, twin-os,
+`twin-security` 40; after P2 — the affected unit suites + `test-chain` 15,
+`agents-md-budget` 12, `page-contract` 8, `root-pages` 8.
+
+**Open (owner's call):** rotate the suno cookies and mark the baseline
+`rotated`; the imgbb key in `pages/mj-style-prefix.html` (client-side by
+design, public — move the upload behind the server or rotate it); the
+fetched-scripts exec approval.

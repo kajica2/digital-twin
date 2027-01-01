@@ -14,7 +14,7 @@
 # Each stage checks the one before it, and the script stops on the
 # first failure rather than carrying on with a broken input.
 set -uo pipefail
-REPO="/Users/kaidejuricmasscmbook/Documents/digital_twin"
+REPO="${HOME}/Documents/digital_twin"
 cd "$REPO" || exit 1
 
 log() { printf '\n=== %s ===\n' "$1"; }

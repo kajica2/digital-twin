@@ -50,7 +50,7 @@ Measured at plan time (not assumed):
 **Step 1: Measure the split point**
 
 ```bash
-cd /Users/kaidejuricmasscmbook/Documents/digital_twin
+cd ~/Documents/digital_twin
 wc -c AGENTS.md
 grep -n "^### 20" AGENTS.md | head -20
 ```
@@ -483,7 +483,7 @@ git commit -m "test: every page is guarded, or the gap is written down"
 Run, in order:
 
 ```bash
-cd /Users/kaidejuricmasscmbook/Documents/digital_twin
+cd ~/Documents/digital_twin
 npm run test:all      # the 91+ suites
 npm run verify        # landing + twin-os + twin-os-songs e2e
 cd e2e && PORT=5180 node how-to.spec.mjs && node twin-os.spec.mjs
