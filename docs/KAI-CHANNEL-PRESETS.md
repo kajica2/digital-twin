@@ -70,3 +70,9 @@ channel strip setting if wanted.
 
 Both are Logic documents (not tracked in this repo — they live in the
 user's Logic library).
+
+## Trumpet presets
+
+Ten trumpet channel-strip settings built from the Warm Room starting point
+(Pro-Q 4 → Timeless 3 → Pro-R 2, plus two Pro-Q 4 → Pro-R 2-only strips)
+are documented in [KAI-TRUMPET-PRESETS.md](KAI-TRUMPET-PRESETS.md).
