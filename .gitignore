@@ -143,6 +143,11 @@ data/twin/network/
 data/twin/scripts/
 data/twin/github-scripts.json
 
+# The GitHub watch — the candidates a field scan surfaced, scored against
+# the gap that found them, and what the last scan saw. Runtime state on
+# THIS machine (it records what the live API said that day), not code.
+data/twin/github-watch.json
+
 # The showcase PDF is a GENERATED artefact (tools/build-showcase-pdf.py).
 # It is 2.4 MB of the release frames re-encoded at print resolution, and
 # it is rebuilt from the same files in a few seconds — so it does not

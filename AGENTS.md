@@ -1271,3 +1271,160 @@ second of file that is silent ✓ ✓.
   the Vercel custom domain, the MJ cookie jar expiry, the hub board's
   completion misattribution, a reel's slug still derived from its
   mutable POST-sheet title.
+
+### 2026-12-30 — sprint 0.109 (the field scan — GitHub asked for the gaps, not the stars)
+
+Asked: *"what's the best way to query for useful GitHub resources that we can
+grow with"* ✓ ✓.
+
+**THE PROBLEM.** `twin-github.js` talks to one repo — the owner's own,
+scripts only. There was no way to find something on GitHub that answers a
+gap the twin already knows it has. The first naive query proved the point:
+`gh search repos "topic:segmentation stars:>2000"` puts a course repo at
+#1 (26k ★), a Jetson guide at #5, next to the repo that was actually
+wanted. Stars are a popularity prior, not a fit signal.
+
+**Shipped:**
+
+- **`lib/twin-github-search.js`** ✓ ✓ — the field scan. `buildQueries` (pure)
+  turns a gap into bounded `gh search repos` argvs ✓ ✓; `scoreCandidate`
+  (pure, 0–100 with a breakdown) scores a candidate against the gap that
+  brought it ✓ ✓; `hashRecord` + `diffWatch` compare runs ✓ ✓;
+  `runWatch` is the whole pipeline with an injectable `exec`, so it is
+  tested offline ✓ ✓.
+- **`lib/twin-github-search.test.js`** — **41 checks** ✓ ✓, no network.
+- **`config/github-watch.json`** — 8 gaps seeded from the sprint log's
+  `**Open:**` blocks (promptable segmentation, forced alignment,
+  inpainting, subtitle layer, video blending, transcription, audio
+  normalisation, silence trimming) ✓ ✓.
+- **`docs/GITHUB-WATCH.md`** — the reference ✓ ✓.
+- **npm** — `github:watch`, `test:twin-github-search` ✓ ✓, in `test:all`
+  and `test:unit` ✓ ✓. `data/twin/github-watch.json` is gitignored ✓ ✓.
+
+**THE ONE HARD-WON QUERY DECISION ✓ ✓.** A topic goes out as a `--topic`
+flag, never a `topic:...` query word ✓ ✓. GitHub reads
+`topic:segment-anything` as `topic:segment` NOT `anything` ✓ ✓ — verified:
+the free-text form returned `public-apis/public-apis` (507k ★) first, and
+the flag form returned the right set ✓ ✓. `buildQueries` emits the flag and
+the test pins it ✓ ✓.
+
+**THE SCORE ✓ ✓:** gapFit 40 (the repo's words name the gap) + maintenance 25
+(pushed ≤30/90/180/365 days) + licence 15 (permissive 15, weak 10, copyleft
+5, none 0) + language 10 (Python/JS/TS) + traction 10 (stars, a tiebreaker
+and nothing more) ✓ ✓. A repo whose words never mention the gap is flagged
+`fit-unconfirmed` — a number is not a match ✓ ✓.
+
+**VERIFIED END TO END, AGAINST THE LIVE API ✓ ✓:**
+
+- **The sweep** — 23 queries across 8 gaps → **23/23 ok, 74 candidates,
+  20.3 s**, no rate limit hit ✓ ✓.
+- **The top of the table** — faster-whisper 100, whisperX 75,
+  Montreal-Forced-Aligner 75, open-mmlab/PowerPaint 77, openai/whisper 77 ✓ ✓
+  — every one names the gap that brought it ✓ ✓.
+- **A gap can come back empty ✓ ✓** — `silence-trimming` returned 0: the
+  fresh, starred candidates do not exist at the floor ✓ ✓ (checked by hand:
+  the 885★ one last shipped in 2024) ✓ ✓.
+- **The 30-a-minute limit, in the wild ✓ ✓** — an accidental partial run hit
+  it after 8 queries ✓ ✓; the manifest is `partial: true`, the failed queries
+  are named with their reason ✓ ✓, and the 74 candidates from the previous
+  run were carried forward ✓ ✓ — a failed query removed nothing ✓ ✓.
+- **The retry ✓ ✓** — with `waitForReset` a rate-limited query reads the reset
+  from `gh api rate_limit`, sleeps, retries once ✓ ✓; tested with a fake
+  sleep ✓ ✓.
+- **The manifest** — 64 KB, gitignored ✓ ✓; `firstSeen` survives rescans ✓ ✓;
+  `sha` is over `{fullName, pushedAt, licence, archived}` — stars are outside
+  it and compared separately (≥25% = traction) ✓ ✓.
+- `npm run test:twin-github-search` → **41/41** ✓ ✓.
+
+**Open:**
+
+- **No code is downloaded and nothing is run ✓ ✓** — a candidate is a metadata
+  record ✓ ✓; the same boundary `twin-github.js` draws around scripts ✓ ✓.
+- **No scheduled sweep ✓ ✓** — the scan runs when the owner runs
+  `npm run github:watch` ✓ ✓.
+- **No adoption evidence yet ✓ ✓** — `gh search code` (who actually imports it)
+  is the natural next signal ✓ ✓.
+- **8 gaps, one query per topic + up to 2 keywords ✓ ✓** — the config is sized
+  for the 30-a-minute budget ✓ ✓; a bigger gap list will need a paced sweep ✓ ✓.
+- Unchanged: the `.kai/` durability call, the woody-shaw chart variants, the
+  Vercel custom domain, the MJ cookie jar expiry, the hub board's completion
+  misattribution, a reel's slug still derived from its mutable POST-sheet title.
+
+### 2026-12-30 — sprint 0.110 (the sound recorder — choose the source, keep the take)
+
+Asked: *"add option of what source to use for sound recorder"*, then *"also save
+[to] local browser storage, allow playback and CRUD"* and *"add download button
+for downloading or download all takes you have"*.
+
+**Shipped (all in `pages/dashboard.html`, the Sound Recorder section):**
+
+- **Source picker** ✓ ✓ — `#recSource` lists every `audioinput` from
+  `enumerateDevices()` after the default, deduped by `deviceId` (the bare
+  `default` entry is skipped — our "Default microphone" is the same thing).
+  The choice persists in `localStorage.dt-rec-source` and is passed to
+  `getUserMedia` as `deviceId: { exact }` ✓ ✓. A `devicechange` listener
+  re-renders; an unplugged source falls back to the default with a sentence
+  saying so ✓ ✓. Labels are blank until the first permission grant — the
+  picker renders `Microphone N` then re-renders with real names ✓ ✓.
+- **Saved takes** ✓ ✓ — every finished MP3 is kept in **IndexedDB**
+  (`dt-recordings` → `takes`; localStorage is ~5 MB, a take is 320 kbps) ✓ ✓.
+  The list survives a reload; each row has ▶ Play (loads the blob into
+  `#recPlayer`), ⬇ Download, ✎ Rename (prompt), × Delete ✓ ✓.
+- **⬇ Download all** ✓ ✓ — ONE zip (`recording-takes-<stamp>.zip`):
+  a dependency-free STORED zip writer (~60 lines, CRC32), because browsers
+  prompt on several automatic downloads and headless Chrome silently drops
+  a re-download of an existing name ✓ ✓ (measured: 2 → 2 files).
+- **e2e** — `e2e/dashboard-recorder.spec.mjs` grew from 18 to **38 checks** ✓ ✓:
+  the picker's options, the `getUserMedia` constraint, the localStorage
+  round-trip, the reload, IndexedDB contents, the zip (CRC verified with
+  Python's `zipfile.testzip`), playback (blob URL, `currentTime` advancing),
+  rename, delete, the empty state.
+
+**Changed on request:** the waveform canvas is **240 px tall** (was 120) ✓ ✓,
+and **Stop no longer auto-downloads** ✓ ✓ — the take is saved to the browser
+and only ⬇ Download / ⬇ Download all writes a file ✓ ✓. The e2e asserts the
+temp download dir is still empty one second after Stop, and that the per-take
+⬇ Download is what lands a file (probed: mp3 · 320 kbps · 1.68 s) ✓ ✓.
+
+**Two bugs caught by running it:** the play/pause handler rebuilt the whole
+list (puppeteer — and a human — gets "Node is detached from document"); it now
+updates the glyphs in place ✓ ✓. And the first Download-all (multiple anchors)
+was blocked by the duplicate-name rule above — the zip is the fix ✓ ✓.
+
+**Verified:** `e2e/dashboard-recorder.spec.mjs` → **38/38** ✓ ✓.
+
+### 2027-01-01 — sprint 0.111 (the wiki — digital twin in common terms)
+
+Asked: *"create a github pages explaining digital twin in common terms outlining
+the harness, models etc like a wiki page"*.
+
+**Shipped:**
+
+- **`pages/twin-wiki.html`** ✓ ✓ — a wiki-style article on the same chrome as the
+  swarm family (house.css + swarm.css + theme.js, same sticky bar and theme
+  buttons): a Contents rail on the left (sticky on desktop, stacked card on
+  phones), an infobox of quick facts on the right, twelve sections (what is a
+  digital twin, the four layers, the harness, the models, the swarm, the
+  governor, twins on other machines, finding new tools, what the twin does, how
+  it thinks, glossary, see also), and a References list pointing at the files the
+  page describes ✓ ✓.
+- **`e2e/twin-wiki.spec.mjs`** — **12 checks** ✓ ✓: 200 + title, article has
+  ≥10 sections, **every Contents link resolves and every section is in the
+  Contents**, infobox ≥8 facts, the article names the harness / models / swarm,
+  **every internal link resolves on the server**, the theme buttons switch the
+  skin, the phone layout stacks with no horizontal overflow, 0 console errors ✓ ✓.
+- **CI** — the spec runs in `pages-test.yml` after the playbook ✓ ✓.
+- **Links** — README's "Start here" table and the playbook footer point at the
+  wiki ✓ ✓.
+
+**One thing caught by running the spec:** on a 390 px viewport the article was
+691 px wide — a grid child's `min-width:auto` let one long path in a `<code>`
+push the whole column out. Fixed with `.wiki-shell > * { min-width: 0 }`,
+`overflow-wrap` on the article and wrapping table cells — the phone check went
+**overflow 313 px → 0** ✓ ✓.
+
+**Verified:** `e2e/twin-wiki.spec.mjs` 12/12 · `skin-lint` 0 errors ·
+`page-contract` 8/8 (the new page is guarded by its spec) · `root-pages` 8/8 ✓ ✓.
+
+**Open:** the deploy-test loop needs the commit pushed — the spec is wired in CI
+and the page is served from `pages/twin-wiki.html`.
