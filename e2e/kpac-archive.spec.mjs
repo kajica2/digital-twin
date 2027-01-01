@@ -78,9 +78,18 @@ try {
     stats.length === 4 && /^44 snapshots$/i.test(stats[0]) && /^3 eras$/i.test(stats[1])
       && /^22y span$/i.test(stats[2]) && /^43 KB text captured$/i.test(stats[3]),
     stats.join(' | '));
-  check('the era cards state the data\'s ranges (no 2025+, no 2024)',
-    !/2025/.test(bodyText) && !/2017 to 2024/.test(bodyText) && /1999 to 2008/.test(bodyText)
-      && /2009 to 2016/.test(bodyText) && /2017 to 2021/.test(bodyText));
+  // The range is a property of the era cards, not of arbitrary archived text,
+  // byte/character counts, or other copy in the page.
+  const eras = await page.evaluate(() => Array.from(document.querySelectorAll('#eras .era')).map(card => ({
+    range: card.querySelector('.era-range')?.textContent.trim(),
+    count: card.querySelector('.era-count')?.textContent.trim(),
+  })));
+  check('the three era cards state the exact ranges and counts',
+    JSON.stringify(eras) === JSON.stringify([
+      {range:'1999 to 2008',count:'38 snapshots'},
+      {range:'2009 to 2016',count:'3 snapshots'},
+      {range:'2017 to 2021',count:'3 snapshots'},
+    ]), JSON.stringify(eras));
 
   // ------------------------------------------------------------------
   // 2. Nav links land on real sections
@@ -204,8 +213,8 @@ try {
   check('a snapshot with a shot shows the screenshot in the modal',
     !modal.shotHidden && modal.shotOk && /shots\/20010331180302\.jpg$/.test(modal.shotSrc),
     `${modal.shotSrc} ok=${modal.shotOk}`);
-  check('the modal footer carries the SHA and the archive link',
-    /SHA-256 20010331180302/.test(modal.foot) && /view on archive/.test(modal.foot));
+  check('the modal footer carries the actual capture timestamp and archive link',
+    /Capture timestamp 20010331180302/.test(modal.foot) && /view on archive/.test(modal.foot));
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.getElementById('modal').getAttribute('data-open') === 'false', { timeout: 3000 });
   check('Escape closes the modal', true);
@@ -250,20 +259,48 @@ try {
     }));
     return imgs.map(i => ({
       src: i.getAttribute('src'),
-      ok: i.complete && i.naturalWidth > 0,
+      group: i.closest('.hero-strip') ? 'hero'
+        : i.closest('#screenshots .shot') ? 'gallery'
+        : i.closest('#grid .snap-thumb') ? 'thumbnail'
+        : i.closest('.relic') ? 'relic' : 'other',
+      ok: i.complete && i.naturalWidth > 0 && i.naturalHeight > 0,
       w: i.naturalWidth,
       h: i.naturalHeight,
+      declaredW: Number(i.getAttribute('width')),
+      declaredH: Number(i.getAttribute('height')),
     }));
   });
   const broken = imgState.filter(i => !i.ok);
-  check('every image with a src loaded (39 total)', imgState.length === 39 && broken.length === 0,
-    broken.length ? broken.map(i => i.src).join(', ') : `${imgState.length} images`);
+  // Eight files are deliberately reused as 3 hero images, 8 gallery
+  // images and 8 grid thumbnails; 19 separate relics make 38 elements.
+  const groupCount = name => imgState.filter(i => i.group === name).length;
+  check('all 38 source-bearing images loaded in the expected groups',
+    imgState.length === 38 && broken.length === 0
+      && groupCount('hero') === 3 && groupCount('gallery') === 8
+      && groupCount('thumbnail') === 8 && groupCount('relic') === 19
+      && groupCount('other') === 0,
+    broken.length ? broken.map(i => i.src).join(', ') :
+      `${imgState.length} images; hero/gallery/thumb/relic/other = ${['hero','gallery','thumbnail','relic','other'].map(groupCount).join('/')}`);
   const shotImgs = imgState.filter(i => /\/shots\//.test(i.src));
-  check('all 8 screenshots decoded at 1024 px wide (not placeholders)',
-    shotImgs.length === 8 && shotImgs.every(i => i.w === 1024 && i.h >= 690),
+  const timestamps = imgs => imgs.map(i => i.src.match(/\/shots\/(\d{14})\.jpg$/)?.[1] || '').sort();
+  const sameSet = (a,b) => JSON.stringify(a.slice().sort()) === JSON.stringify(b.slice().sort());
+  check('gallery and thumbnail each contain exactly the eight captured screenshots, hero contains the selected three',
+    shotImgs.length === 19
+      && sameSet(timestamps(shotImgs.filter(i => i.group === 'gallery')), SHOT_TS)
+      && sameSet(timestamps(shotImgs.filter(i => i.group === 'thumbnail')), SHOT_TS)
+      && sameSet(timestamps(shotImgs.filter(i => i.group === 'hero')), ['20010331180302','20131105070702','20170925104720'])
+      && sameSet([...new Set(timestamps(shotImgs))], SHOT_TS),
+    `${shotImgs.length} occurrences; ${[...new Set(timestamps(shotImgs))].length} distinct screenshots`);
+  check('all 19 screenshot occurrences decoded at 1024 px wide (8 distinct real shots)',
+    shotImgs.length === 19 && shotImgs.every(i => i.ok && i.w === 1024 && i.h >= 690),
     shotImgs.map(i => `${i.w}x${i.h}`).join(' '));
+  const declaredShots = shotImgs.filter(i => i.group === 'hero' || i.group === 'gallery');
+  check('hero and gallery screenshot dimensions match declared sizes',
+    declaredShots.length === 11 && declaredShots.every(i => i.w === i.declaredW && i.h === i.declaredH),
+    declaredShots.filter(i => i.w !== i.declaredW || i.h !== i.declaredH).map(i => i.src).join(', '));
   const relicImgs = imgState.filter(i => /\/relics\//.test(i.src));
-  check('all 19 relic images loaded', relicImgs.length === 19 && relicImgs.every(i => i.ok),
+  check('all 19 distinct relic images loaded', relicImgs.length === 19
+    && new Set(relicImgs.map(i => i.src)).size === 19 && relicImgs.every(i => i.ok),
     `${relicImgs.length} relics`);
   const relicRendered = await page.evaluate(() => Array.from(document.querySelectorAll('.relic img'))
     .map(i => ({ src: i.getAttribute('src'), nw: i.naturalWidth, aw: Number(i.getAttribute('width')) })));
